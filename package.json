@@ -1,0 +1,1 @@
+{"description":"Rozgar Pakistan online server — shared data for all phones (zero dependencies, Node >= 18)","engines":{"node":">=18"},"main":"server.js","name":"rozgar-pakistan-online","scripts":{"start":"node server.js"},"version":"1.0.0"}

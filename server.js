@@ -1,0 +1,232 @@
+// Rozgar Pakistan — ONLINE server (deploy-ready, zero dependencies, Node >= 18)
+// Rebuilt from the live fullstack artifact "rozgar-pakistan" (live v77) actions:
+// signup, login, sendinboxmessage, listinbox, startcall, pollcall, answerCall,
+// getincomingcall, endcallsignal, logcall, sendotpcode, verifyotpcode,
+// touchpresence, getpresence, listprofiles, verifyprofile, adminreviewverification,
+// adminsetblocked, listfriends, sendfriendrequest, respondfriendrequest,
+// addreview, listreviews, adminlistbadreviews, createjob, listjobs, gethomestats.
+// Data: one shared JSON file (data/db.json). On Render FREE there is NO persistent
+// disk, so data is lost on restart/redeploy — fine for the 2-4 person test, NOT
+// for production. Free Postgres on Render expires after ~30 days (see README).
+// OTP: Gmail SMTP (smtp.gmail.com:465) is BLOCKED on Render Free (and on Railway
+// Free/Trial/Hobby). So OTP email here goes via an HTTPS email API when
+// BREVO_API_KEY (or RESEND_API_KEY) is set; otherwise the code is only written
+// to the server log (local test mode, ALLOW_TEST_OTP=1) and NEVER returned to
+// the client. The owner's Gmail App Password is NOT used on Render Free.
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+const DB_FILE = path.join(__dirname, 'data', 'db.json');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const ALLOW_TEST_OTP = process.env.ALLOW_TEST_OTP === '1';
+const OTP_MINUTES = 20;
+
+function loadDb() {
+  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
+  catch (e) {
+    return { profiles: [], messages: [], calls: [], otps: [], friends: [],
+             reviews: [], jobs: [], sessions: {}, settings: { appEmail: 'rozgerpakistan@gmail.com' } };
+  }
+}
+let db = loadDb();
+function saveDb() { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
+
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const uid = () => crypto.randomBytes(8).toString('hex');
+const now = () => Date.now();
+function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
+function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 25 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
+function auth(req, b) { const t = (b && b.token) || req.headers['x-token']; if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
+function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return rest; }
+function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
+
+// --- HTTPS email API (Brevo first, Resend second). No SMTP on free tiers. ---
+async function sendEmailHttps(to, subject, text) {
+  const payload = JSON.stringify({ to, subject, text });
+  const key = process.env.BREVO_API_KEY;
+  if (key) {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ sender: { name: 'Rozgar Pakistan', email: db.settings.appEmail }, to: [{ email: to }], subject, textContent: text }) });
+    return r.ok;
+  }
+  if (process.env.RESEND_API_KEY) {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Rozgar Pakistan <' + db.settings.appEmail + '>', to: [to], subject, text }) });
+    return r.ok;
+  }
+  return false;
+}
+
+const routes = {
+  // ---------- auth ----------
+  'POST /api/signup': (b) => {
+    const name = String(b.fullName || '').trim();
+    const contact = String(b.email || b.mobile || '').trim();
+    if (!name || !contact || !b.password) return { ok: false, error: 'Name, email/mobile aur password zaroori hain.' };
+    const isEmail = contact.includes('@');
+    const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
+    if (dup) return { ok: false, error: 'Already Use', field: 'contact' };
+    const salt = uid(); const id = uid();
+    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', facePhoto: '', blocked: 0, createdAt: now(), lastSeen: 0 };
+    db.profiles.push(p); saveDb();
+    const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
+    return { ok: true, token, profile: pubProfile(p) };
+  },
+  'POST /api/login': (b) => {
+    const c = String(b.email || '').trim();
+    const p = db.profiles.find(x => c.includes('@') ? x.email.toLowerCase() === c.toLowerCase() : (x.mobile && normPhone(x.mobile) === normPhone(c)));
+    if (!p || p.passwordHash !== sha(p.salt + (b.password || ''))) return { ok: false, error: 'Email/number ya password ghalat hai.' };
+    if (p.blocked) return { ok: false, error: 'Ye account block hai. Owner se rabta karein.' };
+    const token = uid(); db.sessions[token] = { profileId: p.id, createdAt: now() }; saveDb();
+    return { ok: true, token, profile: pubProfile(p) };
+  },
+  // ---------- OTP (20 min, auto-verify on client after 6 digits) ----------
+  'POST /api/sendotpcode': async (b) => {
+    const email = String(b.email || '').trim();
+    if (!email.includes('@')) return { ok: false, error: 'Sahi email likhein.' };
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    db.otps = db.otps.filter(o => o.email !== email);
+    db.otps.push({ email, code: sha(code), expiresAt: now() + OTP_MINUTES * 60 * 1000 }); saveDb();
+    const sent = await sendEmailHttps(email, 'Rozgar Pakistan verification code', 'Aap ka Rozgar Pakistan verification code: ' + code + '\nYe code 20 minute tak valid hai.');
+    if (!sent) {
+      if (ALLOW_TEST_OTP) { console.log('[TEST OTP] ' + email + ' -> ' + code + ' (sirf local test mode mein log mein; production mein kabhi client ko nahi bheja jata)'); return { ok: true, sent: false, note: 'Email provider set nahi — code server log mein hai (test mode).' }; }
+      return { ok: false, error: 'Email bhejne wala provider set nahi hai (Brevo/Resend API key). Owner se kahein ke wo key lagayein — Render Free par Gmail SMTP band hai.' };
+    }
+    return { ok: true, sent: true };
+  },
+  'POST /api/verifyotpcode': (b) => {
+    const o = db.otps.find(x => x.email === String(b.email || '').trim());
+    if (!o || o.expiresAt < now()) return { ok: false, error: 'Code expire ho gaya — dobara bhejein.' };
+    if (o.code !== sha(String(b.code || '').trim())) return { ok: false, error: 'Ghalat code — dobara likhein.' };
+    const p = db.profiles.find(x => x.email === String(b.email || '').trim());
+    if (p) { p.otpVerified = 1; saveDb(); }
+    return { ok: true };
+  },
+  // ---------- profiles / workers ----------
+  'GET /api/listprofiles': (b, q) => {
+    const me = auth(null, b);
+    let list = db.profiles.filter(p => !p.blocked);
+    if (q.trade) list = list.filter(p => p.trade === q.trade);
+    if (q.city) list = list.filter(p => p.city === q.city);
+    // Customer ko sirf Owner-verified worker dikhta hai; unverified kahin nahi.
+    if (!me || me.role === 'customer') list = list.filter(p => p.role === 'worker' && p.verified === 1);
+    return { ok: true, profiles: list.map(pubProfile) };
+  },
+  'GET /api/getprofile': (b, q) => ({ ok: true, profile: pubProfile(db.profiles.find(p => p.id === q.id)) || null }),
+  'POST /api/updateprofile': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    ['mobile', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
+    if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubProfile(me) };
+  },
+  'POST /api/verifyprofile': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (!me.otpVerified) return { ok: false, error: 'Pehle Email OTP verify karein.' };
+    if (me.role === 'worker' && (!b.cnicFront || !b.cnicBack || !b.facePhoto)) return { ok: false, error: 'Worker ko CNIC front/back aur face photo dena lazmi hai.' };
+    me.verifyPending = 1; me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; saveDb();
+    return { ok: true, note: 'Verification Owner ko bheji gayi — wo 24 ghante mein approve/reject karega.' };
+  },
+  // ---------- inbox / chat (shared server — dono taraf dikhta hai) ----------
+  'POST /api/sendinboxmessage': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
+    if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
+    if (b.kind === 'photo' && (b.size || 0) > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
+    if (b.kind === 'video' && ((b.size || 0) > 20 * 1024 * 1024 || (b.duration || 0) > 60)) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
+    const m = { id: uid(), fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', createdAt: now() };
+    db.messages.push(m); saveDb(); return { ok: true, message: m };
+  },
+  'GET /api/listinbox': (b, q) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const peerId = q.peerId;
+    let msgs = db.messages.filter(m => (m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id));
+    const calls = db.calls.filter(c => (c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
+    return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };
+  },
+  'GET /api/inboxlist': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const peers = {}; db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (other) peers[other] = m; });
+    return { ok: true, chats: Object.entries(peers).map(([id, last]) => ({ peer: pubProfile(db.profiles.find(p => p.id === id)), last })) };
+  },
+  // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
+  'POST /api/startcall': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
+    db.calls.push(c); saveDb(); return { ok: true, call: c };
+  },
+  'GET /api/getincomingcall': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const c = db.calls.filter(x => x.calleeId === me.id && x.state === 'ringing' && now() - x.createdAt < 60000).pop();
+    return { ok: true, call: c ? { ...c, caller: pubProfile(db.profiles.find(p => p.id === c.callerId)) } : null };
+  },
+  'GET /api/pollcall': (b, q) => {
+    const c = db.calls.find(x => x.id === q.callId); if (!c) return { ok: true, state: 'none' };
+    if (c.state === 'ringing' && now() - c.createdAt > 60000) { c.state = 'noanswer'; saveDb(); }
+    return { ok: true, state: c.state };
+  },
+  'POST /api/answercall': (b) => {
+    const me = auth(null, b); const c = db.calls.find(x => x.id === b.callId && x.calleeId === (me && me.id));
+    if (!c || c.state !== 'ringing') return { ok: false, error: 'Call ab ringing nahi hai.' };
+    c.state = b.accept ? 'accepted' : 'declined'; if (!b.accept) c.state = 'missed'; c.answeredAt = now(); saveDb(); return { ok: true, state: c.state };
+  },
+  'POST /api/endcallsignal': (b) => {
+    const c = db.calls.find(x => x.id === b.callId); if (!c) return { ok: false, error: 'Call nahi mili.' };
+    if (c.state === 'accepted' && c.answeredAt) c.durationMin = Math.max(1, Math.round((now() - c.answeredAt) / 60000));
+    if (c.state === 'ringing') c.state = 'missed';
+    else c.state = 'ended'; saveDb(); return { ok: true, state: c.state, durationMin: c.durationMin || 0 };
+  },
+  'POST /api/logcall': (b) => ({ ok: true }),
+  // ---------- presence ----------
+  'POST /api/touchpresence': (b) => { const me = auth(null, b); if (!me) return { ok: false }; me.lastSeen = now(); saveDb(); return { ok: true }; },
+  'POST /api/gooffline': (b) => { const me = auth(null, b); if (!me) return { ok: false }; me.lastSeen = 0; saveDb(); return { ok: true }; },
+  'GET /api/getpresence': (b, q) => {
+    const ids = String(q.ids || '').split(',').filter(Boolean);
+    return { ok: true, presence: ids.map(id => { const p = db.profiles.find(x => x.id === id); return { id, online: !!p && p.lastSeen > 0 && now() - p.lastSeen < 45000 }; }) };
+  },
+  // ---------- friends / reviews / jobs ----------
+  'POST /api/sendfriendrequest': (b) => { const me = auth(null, b); if (!me) return { ok: false }; if (db.friends.find(f => (f.a === me.id && f.b === b.toId) || (f.a === b.toId && f.b === me.id))) return { ok: true, note: 'Pehle se hai.' }; db.friends.push({ id: uid(), a: me.id, b: b.toId, state: 'pending', createdAt: now() }); saveDb(); return { ok: true }; },
+  'POST /api/respondfriendrequest': (b) => { const me = auth(null, b); const f = db.friends.find(x => x.id === b.id && x.b === me.id); if (!f) return { ok: false }; f.state = b.accept ? 'accepted' : 'rejected'; saveDb(); return { ok: true }; },
+  'GET /api/listfriends': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const mine = db.friends.filter(f => f.a === me.id || f.b === me.id); return { ok: true, friends: mine.map(f => ({ ...f, other: pubProfile(db.profiles.find(p => p.id === (f.a === me.id ? f.b : f.a))) })) }; },
+  'POST /api/addreview': (b) => { const me = auth(null, b); if (!me) return { ok: false }; if (me.id === b.workerId) return { ok: false, error: 'Khud ko review nahi.' }; db.reviews = db.reviews.filter(r => !(r.by === me.id && r.workerId === b.workerId)); db.reviews.push({ id: uid(), by: me.id, workerId: b.workerId, stars: Math.max(1, Math.min(5, +b.stars || 5)), text: b.text || '', createdAt: now() }); saveDb(); return { ok: true }; },
+  'GET /api/listreviews': (b, q) => { const list = db.reviews.filter(r => r.workerId === q.workerId); return { ok: true, reviews: list, avg: list.length ? (list.reduce((s, r) => s + r.stars, 0) / list.length).toFixed(1) : null }; },
+  'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },
+  'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
+  'GET /api/gethomestats': () => ({ ok: true, users: db.profiles.length, workers: db.profiles.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open').length }),
+  // ---------- owner (PIN via env OWNER_PIN; test default 1234 — production mein zaroor badlein) ----------
+  'POST /api/adminreviewverification': (b) => {
+    if (String(b.ownerPin || '') !== (process.env.OWNER_PIN || '1234')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
+    if (b.approve) { p.verified = 1; p.verifyPending = 0; } else { p.verified = 0; p.verifyPending = 0; p.rejectReason = b.reason || ''; }
+    saveDb(); return { ok: true };
+  },
+  'POST /api/adminsetblocked': (b) => {
+    if (String(b.ownerPin || '') !== (process.env.OWNER_PIN || '1234')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
+    p.blocked = b.blocked ? 1 : 0; saveDb(); return { ok: true };
+  },
+  'GET /api/adminlistbadreviews': (b) => ({ ok: true, bad: db.reviews.filter(r => r.stars <= 2) }),
+  'GET /api/health': () => ({ ok: true, service: 'rozgar-pakistan-online', time: new Date().toISOString(), users: db.profiles.length }),
+  'GET /api/whoami': (b) => { const me = auth(null, b); return me ? { ok: true, profile: pubProfile(me) } : { ok: false, error: 'Not logged in.' }; },
+};
+
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const key = req.method + ' ' + u.pathname;
+  if (routes[key]) {
+    try {
+      const b = req.method === 'GET' ? {} : await body(req);
+      const q = Object.fromEntries(u.searchParams.entries());
+      b.token = b.token || q.token || req.headers['x-token'];
+      const out = await routes[key](b, q);
+      return send(res, 200, out);
+    } catch (e) { return send(res, 500, { ok: false, error: String(e && e.message || e) }); }
+  }
+  // static client
+  let fp = path.join(PUBLIC_DIR, u.pathname === '/' ? 'index.html' : u.pathname);
+  if (!fp.startsWith(PUBLIC_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) fp = path.join(PUBLIC_DIR, 'index.html');
+  const ext = path.extname(fp);
+  res.writeHead(200, { 'Content-Type': ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'text/html; charset=utf-8' });
+  fs.createReadStream(fp).pipe(res);
+});
+server.listen(PORT, () => console.log('Rozgar Pakistan online server on :' + PORT));

@@ -1,0 +1,23 @@
+# Render free web service for Rozgar Pakistan online server.
+# Plan: free — $0, no credit card required to create free instances.
+# Limits (verified Nov 2026): sleeps after 15 min idle (~60s cold start),
+# 750 free instance hours/workspace/month, NO persistent disk (data/db.json
+# is lost on restart/redeploy — test use only), free Postgres expires ~30 days.
+# CRITICAL: Render Free BLOCKS outbound SMTP ports 25/465/587, so Gmail SMTP
+# OTP does NOT work here. Set BREVO_API_KEY (free Brevo account, 300 emails/day)
+# or RESEND_API_KEY for OTP email via HTTPS. Without it, OTP codes are only
+# written to the server log (local test mode) and sign-up cannot email codes.
+services:
+  - type: web
+    name: rozgar-pakistan-online
+    env: node
+    plan: free
+    buildCommand: "npm install --omit=dev || true"
+    startCommand: "node server.js"
+    envVars:
+      - key: ALLOW_TEST_OTP
+        value: "0"
+      - key: OWNER_PIN
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false

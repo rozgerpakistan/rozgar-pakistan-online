@@ -1,0 +1,64 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rozgar Pakistan — Online</title><script src="data.js"></script>
+<style>body{font-family:system-ui;margin:0;background:#0b3d2e;color:#fff}header{background:#062b1f;padding:12px;text-align:center}header h1{margin:0;font-size:22px}.card{background:#fff;color:#111;border-radius:12px;padding:14px;margin:10px}.btn{background:#0b7a3e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:16px;width:100%;margin-top:8px}input,select,textarea{width:100%;padding:10px;margin:6px 0;border:1px solid #999;border-radius:8px;font-size:16px;box-sizing:border-box}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.trade{background:#e8f5e9;border-radius:10px;padding:10px;text-align:center;cursor:pointer}.small{font-size:13px;color:#555}.bubble{max-width:80%;padding:8px 10px;border-radius:12px;margin:6px}.me{background:#dcf8c6;margin-left:auto}.them{background:#fff}.miss{color:#d92d20;font-weight:bold}.red{color:#d92d20}nav{position:fixed;bottom:0;left:0;right:0;background:#062b1f;display:flex}nav button{flex:1;background:none;border:0;color:#fff;padding:12px;font-size:15px}</style></head>
+<body><header><h1>Rozgar Pakistan</h1><div id="hdrSub" class="small" style="color:#cfe8d8">Online — doosre phone se bhi baat hoti hai</div>
+<button onclick="toggleLang()" style="margin-top:6px">English / اردو</button></header>
+<main style="padding-bottom:60px" id="app"></main>
+<nav><button onclick="show('home')">Home</button><button onclick="show('friends')">Friends</button><button onclick="show('inbox')">Inbox</button><button onclick="show('profile')">Profile</button></nav>
+<script>
+let me=null, token=localStorage.getItem('rp_token')||'', lang='ur', view='home', peer=null, pollTimer=null, presenceTimer=null;
+const T={ur:{signup:'Sign Up',login:'Login',name:'Full Name (CNIC wala)',contact:'Email ya Mobile Number',pass:'Password',home:'Ghar baithe rozgar dhoondein, bahar jane ki zaroorat nahi'},en:{signup:'Sign Up',login:'Login',name:'Full Name (as on CNIC)',contact:'Email or Mobile Number',pass:'Password',home:'Find work from home, no need to go out'}};
+function t(k){return T[lang][k]||k}
+function toggleLang(){lang=lang==='ur'?'en':'ur';render()}
+function speak(txt){try{const u=new SpeechSynthesisUtterance(txt);u.lang='ur-PK';speechSynthesis.speak(u)}catch(e){}}
+async function api(path,body,method){const r=await fetch(path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json','x-token':token},body:body?JSON.stringify(body):undefined});return r.json()}
+async function render(){const app=document.getElementById('app');
+ if(!me){app.innerHTML=`<div class="card"><h2>${t('signup')} / ${t('login')}</h2><p class="small">${t('home')}</p>
+ <input id="fName" placeholder="${t('name')}"><input id="fContact" placeholder="${t('contact')}"><input id="fPass" type="password" placeholder="${t('pass')}">
+ <select id="fRole"><option value="customer">Customer</option><option value="worker">Worker / Karigar</option></select>
+ <button class="btn" onclick="doSignup()">${t('signup')}</button><button class="btn" style="background:#14532d" onclick="doLogin()">${t('login')}</button><p id="authMsg" class="red"></p>
+ <p class="small">OTP: pehle Email OTP bhejein, code 20 minute valid hai. Code Inbox mein aata hai, na mile to Spam check karein.</p>
+ <input id="otpEmail" placeholder="Email for OTP"><button class="btn" style="background:#666" onclick="sendOtp()">Send OTP by Email</button>
+ <input id="otpCode" placeholder="6-digit code" maxlength="6" oninput="if(this.value.length==6)verifyOtp()"><p id="otpMsg"></p></div>`;return}
+ if(view==='home'){const st=await api('/api/gethomestats');app.innerHTML=`<div class="card"><b>${me.fullName}</b> ${me.verified?'<span style="color:#1877F2">✓</span>':'<span class="red">Not Verified</span>'}<br><span class="small">Users: ${st.users} | Workers: ${st.workers} | Open jobs: ${st.openJobs}</span></div>
+ <div class="card"><div class="grid">${TRADES.map(tr=>`<div class="trade" onclick="openTrade('${tr[0]}')">${tr[2]}<br>${tr[0]}<br><span class="small">${tr[1]}</span></div>`).join('')}</div></div>
+ <div class="card"><h3>Kaam dhoondein</h3><label>Province</label><select id="pProv" onchange="fillCities()"><option value="">--</option>${Object.keys(CITIES).map(p=>`<option>${p}</option>`).join('')}</select>
+ <label>City</label><select id="pCity"></select><button class="btn" onclick="listWorkers()">Workers dikhayein</button><div id="workerList"></div></div>`}
+ if(view==='inbox'){const d=await api('/api/inboxlist');app.innerHTML=`<div class="card"><h2>Inbox</h2>${(d.chats||[]).map(c=>`<div onclick="openChat('${c.peer.id}')" style="border-bottom:1px solid #ddd;padding:8px;cursor:pointer"><b>${c.peer.fullName}</b> ${c.peer.verified?'✓':''}<br><span class="small">${c.last.text||c.last.kind}</span></div>`).join('')||'<p class="small">Abhi koi chat nahi.</p>'}</div>`}
+ if(view==='profile'){app.innerHTML=`<div class="card"><h2>${me.fullName}</h2><p class="small">${me.role} | ${me.province||''} ${me.city||''} ${me.mohalla||''}</p><p>${me.verified?'✓ Verified':(me.role==='worker'?'Not Verified — jab tak verify nahi, koi customer rabta nahi kar sakega.':'Customer — email OTP se verified, koi tick nahi.')}</p><button class="btn" onclick="logout()">Logout</button></div>`}
+ if(view==='friends'){const d=await api('/api/listfriends');app.innerHTML=`<div class="card"><h2>Friends</h2>${(d.friends||[]).map(f=>`<div>${f.other?f.other.fullName:'?'} — ${f.state}</div>`).join('')||'<p class="small">Koi friend nahi.</p>'}</div>`}
+}
+function fillCities(){const p=document.getElementById('pProv').value;document.getElementById('pCity').innerHTML=(CITIES[p]||[]).map(c=>`<option>${c}</option>`).join('')}
+async function listWorkers(){const city=document.getElementById('pCity').value;const d=await api('/api/listprofiles?city='+encodeURIComponent(city));document.getElementById('workerList').innerHTML=(d.profiles||[]).map(w=>`<div style="border-top:1px solid #ddd;padding:8px"><b>${w.fullName}</b> ✓ ${w.trade}<br><span class="small">${w.province} → ${w.city} → ${w.mohalla||''}</span><br><button class="btn" onclick="openChat('${w.id}')">Message / Call</button></div>`).join('')||'<p class="small">Is sheher mein koi verified worker nahi.</p>'}
+function openTrade(tr){show('home');setTimeout(()=>{document.getElementById('workerList').innerHTML='<p class="small">Trade: '+tr+' — pehle Province aur City chunein.</p>'},100)}
+function show(v){view=v;render()}
+async function doSignup(){const r=await api('/api/signup',{fullName:document.getElementById('fName').value,email:document.getElementById('fContact').value,password:document.getElementById('fPass').value,role:document.getElementById('fRole').value});if(!r.ok){document.getElementById('authMsg').textContent=r.error;return}token=r.token;localStorage.setItem('rp_token',token);me=r.profile;startLoops();render()}
+async function doLogin(){const r=await api('/api/login',{email:document.getElementById('fContact').value,password:document.getElementById('fPass').value});if(!r.ok){document.getElementById('authMsg').textContent=r.error;return}token=r.token;localStorage.setItem('rp_token',token);me=r.profile;startLoops();render()}
+async function sendOtp(){const r=await api('/api/sendotpcode',{email:document.getElementById('otpEmail').value});document.getElementById('otpMsg').textContent=r.ok?(r.sent?'Code bhej diya gaya.':'Code bhej diya (test mode — server log dekhein).'):r.error}
+async function verifyOtp(){const r=await api('/api/verifyotpcode',{email:document.getElementById('otpEmail').value,code:document.getElementById('otpCode').value});document.getElementById('otpMsg').textContent=r.ok?'OTP verify ho gaya.':'Ghalat code.'}
+function logout(){localStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);render()}
+async function openChat(id){peer=id;const d=await api('/api/listinbox?peerId='+id);const app=document.getElementById('app');
+ app.innerHTML=`<div class="card"><h2>Chat</h2><div id="chatBox">${(d.messages||[]).map(m=>`<div class="bubble ${m.fromId===me.id?'me':'them'}">${m.kind==='call'?`<span class="${m.state==='missed'?'miss':''}">${m.state==='missed'?'📞 Missed voice call — Tap to call back':'📞 Voice call'+(m.duration?' / '+m.duration+' min':'')}</span>`:m.text||m.kind}</div>`).join('')}</div>
+ <input id="chatText" placeholder="Message likhein..."><button class="btn" onclick="sendMsg()">Send</button>
+ <button class="btn" style="background:#0b7a3e" onclick="startCall()">📞 Call</button>
+ <button class="btn" style="background:#666" onclick="sendVoice()">🎤 Voice message</button>
+ <input type="file" id="chatFile" accept="image/*,video/*" onchange="sendMedia(this)">
+ <p class="small">Photo 5 MB tak, video 1 minute / 20 MB tak. Call History sirf isi chat ke andar dikhti hai.</p>
+ <button class="btn" style="background:#999" onclick="show('inbox')">← Wapas Inbox</button><div id="callBox"></div></div>`;
+ pollTimer=setInterval(async()=>{const dd=await api('/api/listinbox?peerId='+id);const box=document.getElementById('chatBox');if(box)box.innerHTML=(dd.messages||[]).map(m=>`<div class="bubble ${m.fromId===me.id?'me':'them'}">${m.kind==='call'?`<span class="${m.state==='missed'?'miss':''}">${m.state==='missed'?'📞 Missed voice call — Tap to call back':'📞 Voice call'+(m.duration?' / '+m.duration+' min':'')}</span>`:m.text||m.kind}</div>`).join('')},3000)}
+async function sendMsg(){const txt=document.getElementById('chatText').value;if(!txt)return;await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt});document.getElementById('chatText').value=''}
+async function sendVoice(){const r=await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 Voice message'});alert(r.ok?'Voice message bheja gaya (test note).':'Error: '+r.error)}
+async function sendMedia(inp){const f=inp.files[0];if(!f)return;const kind=f.type.startsWith('video')?'video':'photo';if(kind==='photo'&&f.size>5*1024*1024){alert('Photo 5 MB se zyada nahi.');return}if(kind==='video'&&f.size>20*1024*1024){alert('Video 20 MB se zyada nahi.');return}const r=await api('/api/sendinboxmessage',{toId:peer,kind,text:kind+' file: '+f.name,size:f.size});alert(r.ok?'File bheji gayi.':'Error: '+r.error)}
+async function startCall(){const r=await api('/api/startcall',{toId:peer});if(!r.ok){alert(r.error);return}document.getElementById('callBox').innerHTML='<p>Calling... (60 second ringing)</p><button class="btn" style="background:#d92d20" onclick="endCall(\''+r.call.id+'\')">End Call</button>';
+ const iv=setInterval(async()=>{const p=await api('/api/pollcall?callId='+r.call.id);if(p.state==='accepted'){document.getElementById('callBox').innerHTML='<p style="color:green">Call connected — baat karein.</p><button class="btn" style="background:#d92d20" onclick="endCall(\''+r.call.id+'\')">End Call</button>';clearInterval(iv)}if(p.state==='declined'||p.state==='noanswer'||p.state==='ended'){document.getElementById('callBox').innerHTML='<p class="red">Call: '+p.state+'</p>';clearInterval(iv)}},2000)}
+async function endCall(id){await api('/api/endcallsignal',{callId:id});document.getElementById('callBox').innerHTML=''}
+function startLoops(){presenceTimer=setInterval(()=>api('/api/touchpresence',{}),15000);api('/api/touchpresence',{});
+ setInterval(async()=>{if(!me)return;const d=await api('/api/getincomingcall');if(d.call){if(confirm('Incoming call from '+d.call.caller.fullName+' — Answer karein?')){await api('/api/answercall',{callId:d.call.id,accept:true});alert('Call accepted.')}else{await api('/api/answercall',{callId:d.call.id,accept:false})}}},5000)}
+(async()=>{if(token){const r=await fetch('/api/getprofile?id=',{headers:{'x-token':token}}).catch(()=>null);}
+// restore session via a tiny login-less check: try listprofiles with token
+if(token){const d=await api('/api/listprofiles');if(d.ok){/* session alive; load own profile from token via inboxlist */const i=await api('/api/inboxlist');/* me set below from a profile fetch */}
+// simplest: ask server who I am
+const who=await fetch('/api/whoami',{headers:{'x-token':token}}).then(r=>r.json()).catch(()=>({ok:false}));
+if(who.ok){me=who.profile;startLoops()}else{token='';localStorage.removeItem('rp_token')}
+render()})();
+</script></body></html>

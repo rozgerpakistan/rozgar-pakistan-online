@@ -204,15 +204,24 @@ const routes = {
     if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
     if (b.kind === 'photo' && (b.size || 0) > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
     if (b.kind === 'video' && ((b.size || 0) > 20 * 1024 * 1024 || (b.duration || 0) > 60)) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
-    const m = { id: uid(), fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', createdAt: now() };
+    const m = { id: uid(), fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, createdAt: now() };
     db.messages.push(m); saveDb(); return { ok: true, message: m };
   },
   'GET /api/listinbox': (b, q) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const peerId = q.peerId;
     let msgs = db.messages.filter(m => (m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id));
+    let _chg = false; msgs.forEach(m => { if (m.toId === me.id && !m.read) { m.read = 1; _chg = true; } }); if (_chg) saveDb();
     const calls = db.calls.filter(c => (c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
     return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };
+  },
+  'GET /api/unread': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const un = db.messages.filter(m => m.toId === me.id && !m.read);
+    const byPeer = {}; un.forEach(m => { byPeer[m.fromId] = (byPeer[m.fromId] || 0) + 1; });
+    const latest = un.length ? un[un.length - 1] : null;
+    const lp = latest ? db.profiles.find(p => p.id === latest.fromId) : null;
+    return { ok: true, total: un.length, byPeer, latest: latest ? { peerId: latest.fromId, peerName: lp ? lp.fullName : '', kind: latest.kind, text: latest.text || '', createdAt: latest.createdAt } : null };
   },
   'GET /api/inboxlist': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
@@ -271,13 +280,14 @@ const routes = {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const data = String(b.data || '');
     if (!data.startsWith('data:')) return { ok: false, error: 'File data nahi mili.' };
-    const m = data.match(/^data:([^;]+);base64,(.+)$/);
+    const m = data.match(/^data:([^,]+);base64,(.+)$/);
     if (!m) return { ok: false, error: 'File data ghalat hai.' };
     const buf = Buffer.from(m[2], 'base64');
     const kind = b.kind || 'photo';
     if (kind === 'photo' && buf.length > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
     if (kind === 'video' && buf.length > 20 * 1024 * 1024) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
-    const ext = (m[1].split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
+    const mime = (m[1].split(';')[0] || '');
+    const ext = (mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
     const name = uid() + '.' + ext;
     const dir = path.join(DATA_DIR, 'media');
     fs.mkdirSync(dir, { recursive: true });

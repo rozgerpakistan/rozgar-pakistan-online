@@ -155,6 +155,11 @@ let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=
 let callState=null, callTimer=null, callSecs=0, micStream=null, micOn=true, spkOn=true, ringAudio=null;
 let deviceId=localStorage.getItem('rp_device')||'';
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
+// Device name: phone model from the browser (real IMEI is not readable from a web page —
+// the app uses this per-device ID instead, like the Android ID in the APK).
+function guessDeviceName(){var ua=navigator.userAgent||'';if(/iPhone/.test(ua))return 'iPhone';if(/iPad/.test(ua))return 'iPad';var m=ua.match(/\(([^)]+)\)/);if(m){var parts=m[1].split(';').map(function(s){return s.trim()});var last=parts[parts.length-1];if(last&&!/^(Linux|Android|U;)/.test(last))return last}try{if(navigator.userAgentData&&navigator.userAgentData.platform)return navigator.userAgentData.platform}catch(e){}return navigator.platform||''}
+let deviceName=guessDeviceName();
+if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){navigator.userAgentData.getHighEntropyValues(['model']).then(function(d){if(d.model)deviceName=d.model}).catch(function(){})}
 try{localStorage.removeItem('rp_theme')}catch(e){}
 if(window.matchMedia){var _sysMq=matchMedia('(prefers-color-scheme: dark)');var _sysMqH=function(e){theme=e.matches?'dark':'light';applyTheme()};if(_sysMq.addEventListener)_sysMq.addEventListener('change',_sysMqH);else if(_sysMq.addListener)_sysMq.addListener(_sysMqH)}
 const PRIVACY=typeof PRIVACY_URL!=='undefined'?PRIVACY_URL:'';
@@ -261,7 +266,7 @@ async function doSignup(){
   if(pass.length<6){fieldErr('ePass',t('atLeast'));ok=false}else fieldErr('ePass','');
   if(pass!==pass2){fieldErr('ePass2',t('confirmPass'));ok=false}else fieldErr('ePass2','');
   if(!ok)return;
-  const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:'customer',deviceId});
+  const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:'customer',deviceId,deviceName,gps:lastGps});
   if(!r.ok){if(r.field==='contact')fieldErr('eContact',r.error||t('alreadyUse'));else fieldErr('eContact',r.error);return}
   storeToken(r.token,true);me=r.profile;view='profile';verifyRole=me.role||'customer';startLoops();render();
 }
@@ -270,13 +275,13 @@ async function doLogin(){
   const remember=document.getElementById('aRemember')?document.getElementById('aRemember').checked:true;
   if(!contact){fieldErr('eContact',t('reqEmail'));return}
   if(!pass){fieldErr('ePass',t('atLeast'));return}
-  const r=await api('/api/login',{email:contact,password:pass,deviceId,gps:lastGps});
+  const r=await api('/api/login',{email:contact,password:pass,deviceId,deviceName,gps:lastGps});
   if(!r.ok){fieldErr('ePass',r.error);return}
   storeToken(r.token,remember);me=r.profile;verifyRole=me.role||'customer';view='home';startLoops();render();
 }
 function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(presenceTimer);clearInterval(incomingTimer);authMode='login';view='home';render()}
 let lastGps=null;
-function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{lastGps={lat:p.coords.latitude,lng:p.coords.longitude}},()=>{},{timeout:8000})}
+function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{lastGps={lat:p.coords.latitude,lng:p.coords.longitude};if(me)api('/api/updateprofile',{gps:lastGps}).catch(()=>{})},()=>{},{timeout:8000})}
 /* ================= home: design 16, deep green, profile top, 3-per-row ================= */
 async function renderHome(app){
   const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
@@ -576,7 +581,7 @@ function renderOwner(app){
   +'<h3>'+t('reports')+' ('+(d.reports||[]).length+')</h3>'
   +((d.reports||[]).length?(d.reports||[]).map(r=>'<div class="listitem">'+esc(r.text||'')+' <span class="small">'+timeStr(r.createdAt)+'</span></div>').join(''):'<p class="small">—</p>')
   +'<h3>'+t('allUsers')+' ('+(d.users||[]).length+')</h3>'
-  +((d.users||[]).map(u=>'<div class="listitem"><div class="row"><div class="grow"><div>'+nameHtml(u)+'</div><div class="small">'+esc(u.email||'')+' '+esc(u.mobile||'')+' • '+esc([u.province,u.city,u.mohalla].filter(Boolean).join(' → '))+'</div><div class="small">'+t('deviceGps')+': '+esc(u.deviceId||'—')+' '+(u.lastGps?('📍 '+u.lastGps.lat+','+u.lastGps.lng):'')+'</div></div><button class="btn small '+(u.blocked?'':'red')+'" onclick="adminBlock(\''+u.id+'\','+(u.blocked?0:1)+')">'+(u.blocked?t('unblock'):t('block'))+'</button></div></div>').join('')||'')
+  +((d.users||[]).map(u=>'<div class="listitem"><div class="row"><div class="grow"><div>'+nameHtml(u)+'</div><div class="small">'+esc(u.email||'')+' '+esc(u.mobile||'')+' • '+esc([u.province,u.city,u.mohalla].filter(Boolean).join(' → '))+'</div><div class="small">'+t('deviceGps')+': '+esc(u.deviceName||'')+' • '+esc(u.deviceId||'—')+' '+(u.lastGps?('📍 '+u.lastGps.lat+','+u.lastGps.lng):'')+'</div></div><button class="btn small '+(u.blocked?'':'red')+'" onclick="adminBlock(\''+u.id+'\','+(u.blocked?0:1)+')">'+(u.blocked?t('unblock'):t('block'))+'</button></div></div>').join('')||'')
   +'</div>';
 }
 async function ownerLogin(){

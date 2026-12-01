@@ -40,6 +40,35 @@ if (!Array.isArray(db.pushSubs)) db.pushSubs = [];
 if (!Array.isArray(db.fcmTokens)) db.fcmTokens = [];
 if (!Array.isArray(db.posts)) db.posts = [];
 if (!Array.isArray(db.resetOtps)) db.resetOtps = [];
+if (!Array.isArray(db.deleteOtps)) db.deleteOtps = [];
+// Delete = 30 din ki mohlat (restore), phir hamesha ke liye khatam.
+const DELETE_KEEP_MS = 30 * 24 * 3600 * 1000;
+function isDeleted(p) { return !!(p && p.deletedAt); }
+function isDeletedId(id) { const p = db.profiles.find(x => x.id === id); return !!(p && p.deletedAt); }
+// 30 din se zyada pehle delete hue accounts hamesha ke liye khatam — posts/chats samet.
+// Chalti hai: server start par, aur jab bhi Owner panel khulta hai (adminpanel load).
+function purgeDeleted() {
+  const cut = now() - DELETE_KEEP_MS;
+  const gone = db.profiles.filter(p => p.deletedAt && p.deletedAt <= cut);
+  if (!gone.length) return 0;
+  const ids = new Set(gone.map(p => p.id));
+  const emails = new Set(gone.map(p => (p.email || '').toLowerCase()));
+  db.profiles = db.profiles.filter(p => !ids.has(p.id));
+  for (const tk of Object.keys(db.sessions)) if (ids.has(db.sessions[tk].profileId)) delete db.sessions[tk];
+  db.posts = (db.posts || []).filter(x => !ids.has(x.userId));
+  db.reviews = (db.reviews || []).filter(x => !ids.has(x.by) && !ids.has(x.workerId));
+  db.reports = (db.reports || []).filter(x => !ids.has(x.by) && !ids.has(x.targetId));
+  db.friends = (db.friends || []).filter(x => !ids.has(x.a) && !ids.has(x.b));
+  db.jobs = (db.jobs || []).filter(x => !ids.has(x.by));
+  db.messages = (db.messages || []).filter(x => !ids.has(x.fromId) && !ids.has(x.toId));
+  db.calls = (db.calls || []).filter(x => !ids.has(x.callerId) && !ids.has(x.calleeId));
+  db.otps = (db.otps || []).filter(x => !emails.has((x.email || '').toLowerCase()));
+  db.resetOtps = (db.resetOtps || []).filter(x => !emails.has((x.email || '').toLowerCase()));
+  db.deleteOtps = (db.deleteOtps || []).filter(x => !emails.has((x.email || '').toLowerCase()));
+  db.pushSubs = (db.pushSubs || []).filter(x => !ids.has(x.profileId));
+  db.fcmTokens = (db.fcmTokens || []).filter(x => !ids.has(x.profileId));
+  saveDb(); return gone.length;
+}
 function saveDb() { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -63,6 +92,9 @@ function ownerPinOk(pin) {
 // woh kisi se bhi rabta kar sakta hai, chahe uska account worker ho.
 function isOwnerAccount(p){ return !!(p && p.email && db.settings && db.settings.appEmail && String(p.email).toLowerCase()===String(db.settings.appEmail).toLowerCase()); }
 const now = () => Date.now();
+// Server start par 30 din se zyada pehle delete hue accounts hamesha ke liye khatam.
+// (Yahan hai — `now` ke BAAD — warna `now` TDZ mein hota aur server start hi na hota.)
+purgeDeleted();
 // Client IP: Suga/proxy ke peeche x-forwarded-for mein asli IP hota hai, warna socket IP.
 function clientIp(req){const f=String((req&&req.headers&&req.headers['x-forwarded-for'])||'').split(',')[0].trim();if(f)return f;return (req&&req.socket&&req.socket.remoteAddress)||'';}
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
@@ -77,7 +109,7 @@ function pubPost(p, me) { if (!p) return null; return { id: p.id, userId: p.user
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
 function isSuspended(p) { return !!(p && p.suspendedUntil && p.suspendedUntil > now()); }
 function suspendText(p) { return 'Ye account ' + new Date(p.suspendedUntil).toLocaleString() + ' tak suspend hai. Tab tak message, request ya call nahi kar sakte.'; }
-function blockSuspended(p) { if (!p) return null; if (p.blocked) return 'Ye account block hai. Owner se rabta karein.'; if (isSuspended(p)) return suspendText(p); return null; }
+function blockSuspended(p) { if (!p) return null; if (p.deletedAt) return 'Ye account delete hai — 30 din ke andar restore ho sakta hai.'; if (p.blocked) return 'Ye account block hai. Owner se rabta karein.'; if (isSuspended(p)) return suspendText(p); return null; }
 
 let nodemailer = null; try { nodemailer = require('nodemailer'); } catch (e) { /* Suga par npm install se aata hai; na ho to baqi provider chalte hain */ }
 
@@ -233,6 +265,14 @@ const routes = {
     const c = String(b.email || '').trim();
     const p = db.profiles.find(x => c.includes('@') ? x.email.toLowerCase() === c.toLowerCase() : (x.mobile && normPhone(x.mobile) === normPhone(c)));
     if (!p || p.passwordHash !== sha(p.salt + (b.password || ''))) return { ok: false, error: 'Email/number ya password ghalat hai.' };
+    // SELF-RESTORE ON LOGIN (user ka apna faisla, 2 Dec 2026): agar account delete hue 30 din
+    // se kam hue hain to login par account khud-bakhud wapis restore ho jata hai — Owner ki
+    // zaroorat nahi, data waisa ka waisa. 30 din guzar gaye to account hamesha ke liye khatam.
+    let _restored = false;
+    if (p.deletedAt) {
+      if (now() - p.deletedAt > DELETE_KEEP_MS) { purgeDeleted(); return { ok: false, error: '30 din guzar gaye — account hamesha ke liye delete ho gaya.' }; }
+      p.deletedAt = 0; _restored = true;
+    }
     const _bs = blockSuspended(p); if (_bs) return { ok: false, error: _bs };
     // One ID, one mobile: a login from a different device moves the session there —
     // the old device's sessions are removed, so the same ID cannot stay live on two mobiles.
@@ -246,7 +286,7 @@ const routes = {
     if (b.gps) p.lastGps = b.gps;
     p.lastLoginAt = now(); p.lastIp = clientIp(req); saveDb();
     const token = uid(); db.sessions[token] = { profileId: p.id, createdAt: now() }; saveDb();
-    return { ok: true, token, profile: pubOwnProfile(p) };
+    return { ok: true, token, profile: pubOwnProfile(p), restored: _restored };
   },
   // ---------- OTP (20 min, auto-verify on client after 6 digits) ----------
   'POST /api/sendotpcode': async (b) => {
@@ -309,14 +349,14 @@ const routes = {
   // ---------- profiles / workers ----------
   'GET /api/listprofiles': (b, q) => {
     const me = auth(null, b);
-    let list = db.profiles.filter(p => !p.blocked && !isSuspended(p));
+    let list = db.profiles.filter(p => !p.blocked && !isSuspended(p) && !p.deletedAt);
     if (q.trade) list = list.filter(p => p.trade === q.trade);
     if (q.city) list = list.filter(p => p.city === q.city);
     // Customer ko sirf Owner-verified worker dikhta hai; unverified kahin nahi.
     if (!me || me.role === 'customer') list = list.filter(p => p.role === 'worker' && p.verified === 1);
     return { ok: true, profiles: list.map(p => (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p)) };
   },
-  'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
+  'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p || p.deletedAt) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     // Verified worker ka naam/CNIC kabhi change nahi — client se aaye to bhi reject (unverified worker ki verification flow ko ye guard nahi rokta).
@@ -383,6 +423,7 @@ const routes = {
     const _s1 = blockSuspended(me); if (_s1) return { ok: false, error: _s1 };
     if (isSuspended(to)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
     if (to.blocked) return { ok: false, error: 'Woh account block hai.' };
+    if (to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
     // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
     if (me.role === 'customer' && to.role === 'customer') return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
     // Worker kabhi doosre worker se rabta nahi kar sakta — sirf customer se.
@@ -428,6 +469,7 @@ const routes = {
   'POST /api/startcall': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
     const _to = db.profiles.find(p => p.id === b.toId); if (!_to) return { ok: false, error: 'Woh banda nahi mila.' };
+    if (_to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
     if (!isOwnerAccount(me) && me.role === 'worker' && _to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
     db.calls.push(c); saveDb();
@@ -467,7 +509,7 @@ const routes = {
   'POST /api/sendfriendrequest': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (db.friends.find(f => (f.a === me.id && f.b === b.toId) || (f.a === b.toId && f.b === me.id))) return { ok: true, note: 'Pehle se hai.' }; db.friends.push({ id: uid(), a: me.id, b: b.toId, state: 'pending', createdAt: now() }); saveDb(); return { ok: true }; },
   'POST /api/respondfriendrequest': (b) => { const me = auth(null, b); const f = db.friends.find(x => x.id === b.id && x.b === me.id); if (!f) return { ok: false }; f.state = b.accept ? 'accepted' : 'rejected'; saveDb(); return { ok: true }; },
   'GET /api/listfriends': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const mine = db.friends.filter(f => f.a === me.id || f.b === me.id); return { ok: true, friends: mine.map(f => ({ ...f, other: pubProfile(db.profiles.find(p => p.id === (f.a === me.id ? f.b : f.a))) })) }; },
-  'POST /api/addreview': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (me.id === b.workerId) return { ok: false, error: 'Khud ko review nahi.' }; const _w = db.profiles.find(p => p.id === b.workerId); db.reviews = db.reviews.filter(r => !(r.by === me.id && r.workerId === b.workerId)); db.reviews.push({ id: uid(), by: me.id, byName: me.fullName, workerId: b.workerId, workerName: _w ? _w.fullName : '', stars: Math.max(1, Math.min(5, +b.stars || 5)), text: b.text || '', createdAt: now() }); saveDb(); return { ok: true }; },
+  'POST /api/addreview': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (me.id === b.workerId) return { ok: false, error: 'Khud ko review nahi.' }; const _w = db.profiles.find(p => p.id === b.workerId); if (_w && _w.deletedAt) return { ok: false, error: 'Ye account delete hai.' }; db.reviews = db.reviews.filter(r => !(r.by === me.id && r.workerId === b.workerId)); db.reviews.push({ id: uid(), by: me.id, byName: me.fullName, workerId: b.workerId, workerName: _w ? _w.fullName : '', stars: Math.max(1, Math.min(5, +b.stars || 5)), text: b.text || '', createdAt: now() }); saveDb(); return { ok: true }; },
   'GET /api/listreviews': (b, q) => { const list = db.reviews.filter(r => r.workerId === q.workerId).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })); return { ok: true, reviews: list, avg: list.length ? (list.reduce((s, r) => s + r.stars, 0) / list.length).toFixed(1) : null }; },
   // ---------- work posts (Facebook-style: photo + optional text, Like + Comments only, NO Share) ----------
   'POST /api/createpost': (b) => {
@@ -487,7 +529,7 @@ const routes = {
     const me = auth(null, b);
     // Private posts are visible ONLY to their own owner; everyone else sees Public posts only.
     // Old posts without a privacy field count as Public.
-    const list = (db.posts || []).filter(p => p.userId === q.userId && (p.privacy !== 'private' || (me && me.id === p.userId))).sort((a, c) => c.createdAt - a.createdAt);
+    const list = (db.posts || []).filter(p => p.userId === q.userId && !isDeletedId(p.userId) && (p.privacy !== 'private' || (me && me.id === p.userId))).sort((a, c) => c.createdAt - a.createdAt);
     return { ok: true, posts: list.map(p => pubPost(p, me)) };
   },
   'POST /api/editpost': (b) => {
@@ -543,8 +585,8 @@ const routes = {
     return { ok: true, comments: (p.comments || []).slice().sort((a, c) => a.createdAt - c.createdAt) };
   },
   'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },
-  'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
-  'GET /api/gethomestats': () => ({ ok: true, users: db.profiles.length, workers: db.profiles.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open').length }),
+  'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => !isDeletedId(j.by) && (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
+  'GET /api/gethomestats': () => { const live = db.profiles.filter(p => !p.deletedAt); return { ok: true, users: live.length, workers: live.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open' && !isDeletedId(j.by)).length }; },
   'GET /api/version': () => { try { return { ok: true, v: String(fs.statSync(path.join(__dirname, 'public', 'index.html')).mtimeMs) }; } catch (e) { return { ok: true, v: '1' }; } },
   // ---------- media upload (photo / video / voice files land on the server) ----------
   'POST /api/uploadmedia': (b) => {
@@ -604,6 +646,7 @@ const routes = {
   'GET /api/adminpanel': (b, q) => {
     if (!ownerPinSet()) return { ok: false, error: 'no_pin', pinSet: false };
     if (!ownerPinOk(q.pin || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    purgeDeleted(); // 30 din guzar gaye hon to woh accounts ab hamesha ke liye khatam
     // Self-heal: kisi customer ko ghalti se verified/tick ya pending mil gaya ho to hata dein — customer ko kabhi blue tick nahi.
     let _fixed = false; db.profiles.forEach(x => { if (x.role !== 'worker' && (x.verified === 1 || x.verifyPending === 1)) { x.verified = 0; x.verifyPending = 0; _fixed = true; } }); if (_fixed) saveDb();
     const pending = db.profiles.filter(p => p.verifyPending === 1 || p.pendingName).map(p => {
@@ -611,7 +654,7 @@ const routes = {
     });
     const bad = db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' }));
     const reports = (db.reports || []).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', byEmail: r.byEmail || (db.profiles.find(p => p.id === r.by) || {}).email || '', byMobile: r.byMobile || (db.profiles.find(p => p.id === r.by) || {}).mobile || '' }));
-    return { ok: true, pending, bad, reports, users: db.profiles.map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
+    return { ok: true, pending, bad, reports, users: db.profiles.filter(p => !p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }), deleted: db.profiles.filter(p => p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
   },
   'POST /api/adminreviewverification': (b) => {
     if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
@@ -632,6 +675,67 @@ const routes = {
     p.suspendedUntil = hours > 0 ? now() + hours * 3600 * 1000 : 0;
     if (hours > 0) { for (const tk of Object.keys(db.sessions)) if (db.sessions[tk].profileId === p.id) delete db.sessions[tk]; }
     saveDb(); return { ok: true, suspendedUntil: p.suspendedUntil };
+  },
+  // Owner deletes a user (worker or customer, from the inside profile only) — SOFT delete:
+  // account 30 din ke liye Deleted box mein jata hai, restore ho sakta hai; 30 din ke baad
+  // purgeDeleted() use hamesha ke liye khatam kar deta hai (posts/chats samet). PIN-checked,
+  // aur Owner ka apna account (rozgerpakistan@gmail.com) kabhi delete nahi ho sakta.
+  // 30 din ke andar: account login nahi kar sakta, lists mein nahi dikhta, posts/chats chhupe
+  // rehte hain (delete nahi hote) — Restore par sab kuch waisa ka waisa wapis aa jata hai.
+  'POST /api/deleteuser': (b) => {
+    if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
+    if (isOwnerAccount(p)) return { ok: false, error: 'Owner ka apna account delete nahi ho sakta.' };
+    if (p.deletedAt) return { ok: false, error: 'Ye account pehle se delete hai.' };
+    p.deletedAt = now();
+    for (const tk of Object.keys(db.sessions)) if (db.sessions[tk].profileId === p.id) delete db.sessions[tk];
+    saveDb(); return { ok: true, deletedAt: p.deletedAt };
+  },
+  // Owner restores a deleted account from the Deleted box — sirf 30 din ke andar.
+  'POST /api/restoreuser': (b) => {
+    if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false, error: 'Account nahi mila — shayad 30 din guzar gaye.' };
+    if (!p.deletedAt) return { ok: false, error: 'Ye account delete nahi hai.' };
+    if (now() - p.deletedAt > DELETE_KEEP_MS) { purgeDeleted(); return { ok: false, error: '30 din guzar gaye — account hamesha ke liye delete ho gaya.' }; }
+    p.deletedAt = 0; saveDb(); return { ok: true };
+  },
+  // Self-delete OTP: user ke APNE email par 6-digit code, 20 min valid — verification OTP
+  // wala hi email path (Brevo/Resend/Gmail SMTP). Code alag store (db.deleteOtps) mein hai
+  // taaki verification OTP se takrao na ho. Bina is OTP ke /api/deletemyaccount kabhi
+  // delete nahi karta. Owner ka apna account kabhi nahi.
+  'POST /api/requestdeleteotp': async (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (isOwnerAccount(me)) return { ok: false, error: 'Owner ka apna account delete nahi ho sakta.' };
+    if (me.deletedAt) return { ok: false, error: 'Ye account pehle se delete hai.' };
+    const email = String(me.email || '').trim();
+    if (!email.includes('@')) return { ok: false, error: 'Apne account mein pehle email add karein.' };
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    if (!Array.isArray(db.deleteOtps)) db.deleteOtps = [];
+    db.deleteOtps = db.deleteOtps.filter(o => o.email !== email);
+    db.deleteOtps.push({ email, code: sha(code), expiresAt: now() + OTP_MINUTES * 60 * 1000 }); saveDb();
+    const sent = await sendEmailHttps(email, 'Rozgar Pakistan — account delete code', 'Aap ka Rozgar Pakistan account delete karne ka code: ' + code + '\nYe code 20 minute tak valid hai. Agar aap ne ye request nahi ki to is email ko ignore karein.');
+    if (!sent) {
+      if (ALLOW_TEST_OTP) { console.log('[TEST DELETE OTP] ' + email + ' -> ' + code + ' (sirf local test mode mein log mein; production mein kabhi client ko nahi bheja jata)'); return { ok: true, sent: false, note: 'Email provider set nahi — code server log mein hai (test mode).' }; }
+      return { ok: false, error: 'Email bhejne wala provider set nahi hai (Brevo/Resend/SendGrid API key ya Gmail App Password). Owner se kahein ke wo key lagayein.' };
+    }
+    return { ok: true, sent: true };
+  },
+  // User deletes HIS OWN account from the Verification tab (Option 2 link) — OTP LAZMI:
+  // bina sahi delete-OTP ke kabhi delete nahi hota. SAME soft-delete flow: 30 din ke liye
+  // Deleted box mein jata hai; 30 din ke andar dobara login par khud-bakhud restore, ya
+  // Owner restore kar sakta hai. Owner apna account khud bhi delete nahi kar sakta.
+  'POST /api/deletemyaccount': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (isOwnerAccount(me)) return { ok: false, error: 'Owner ka apna account delete nahi ho sakta.' };
+    if (me.deletedAt) return { ok: false, error: 'Ye account pehle se delete hai.' };
+    const email = String(me.email || '').trim();
+    const o = (db.deleteOtps || []).find(x => x.email === email);
+    if (!o || o.expiresAt < now()) return { ok: false, error: 'Code expire ho gaya — dobara bhejein.' };
+    if (o.code !== sha(String(b.otp || '').trim())) return { ok: false, error: 'Ghalat code — dobara likhein.' };
+    db.deleteOtps = (db.deleteOtps || []).filter(x => x.email !== email);
+    me.deletedAt = now();
+    for (const tk of Object.keys(db.sessions)) if (db.sessions[tk].profileId === me.id) delete db.sessions[tk];
+    saveDb(); return { ok: true, deletedAt: me.deletedAt };
   },
   'GET /api/adminlistbadreviews': (b) => ({ ok: true, bad: db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })) }),
   // ---------- web push ----------

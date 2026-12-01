@@ -130,16 +130,17 @@ body.dark .wa-chatbox{background-color:#0b141a}
 .bubble.photobubble img.msgimg{border-radius:10px;display:block}
 .photowrap{position:relative}
 .phototime{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.5);color:#fff;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:700}
-.vmsg{display:flex;align-items:center;gap:6px;min-width:200px}
+.vmsg{display:flex;align-items:center;gap:8px;min-width:200px}
 .vavatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#cfe8d8}
 .vplay2{background:none;border:0;color:#075E54;cursor:pointer;flex:none;padding:2px;display:flex;align-items:center;justify-content:center}
 .vplay2 svg{width:26px;height:26px;display:block}
-.vcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.vrow{display:flex;align-items:center;gap:6px;min-width:0}
-.vspeed{background:#6b7f70;color:#fff;border:0;border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer;flex:none;min-width:44px}
+.vcol{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;position:relative;min-height:52px}
+.vrow{display:flex;align-items:center;gap:6px;min-width:0;align-self:stretch}
+.vspeed{background:#6b7f70;color:#fff;border:0;border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer;flex:none;min-width:44px;align-self:center;line-height:1.2}
 .bubble.them .vspeed{background:#8696a0}
 body.dark .vspeed{background:#2a3942;color:#d1e7dd}
-.vcol .vdur{font-size:12px;color:#667781}
+.vcol .vdur{position:absolute;left:0;top:50%;transform:translateY(10px);font-size:12px;color:#667781;white-space:nowrap;line-height:1}
+.vcol:has(.vspeed.on) .vdur{left:50px}
 .locmsg{display:flex;gap:10px;align-items:center;min-width:220px}
 .locmap{width:112px;height:88px;border-radius:8px;object-fit:cover;flex:none;background:#d9e8d0}
 .locmsg .loctitle{font-weight:700;font-size:16px;color:#111}
@@ -177,7 +178,10 @@ body.dark .recbar{background:#0b3d2e;border-color:#1d4a34}
 .recbar .reclabel{font-weight:700;color:#075E54;white-space:nowrap;flex:none}
 body.dark .recbar .reclabel{color:#a7f3c9}
 .vmsg{display:flex;align-items:center;gap:8px;min-width:180px}
-.vwave{flex:1;display:flex;align-items:center;gap:2px;height:28px;overflow:hidden;min-width:0}
+.bubble.voicebubble{display:flex;align-items:center}
+.bubble.voicebubble .vmsg{flex:1;min-width:0}
+.bubble.voicebubble .tm{float:none;margin:0 0 0 8px;align-self:flex-end;flex:none}
+.vwave{flex:1;display:flex;align-items:center;gap:2px;height:28px;overflow:hidden;min-width:0;align-self:center}
 .vwave i{width:3px;background:#075E54;border-radius:2px;flex:none;opacity:.32}
 .vwave i.on{opacity:1}
 body.dark .vwave i{background:#7ddba4;opacity:.35}
@@ -1004,7 +1008,7 @@ function msgHtml(m){
     const label=missed?(WA_SVG.phoneSmall+' <span class="miss">'+t('missedCall')+'<br>'+t('tapCallBack')+'</span>'):(WA_SVG.phoneSmall+' '+t('voiceCall')+(m.duration?' / '+m.duration+' min':(m.state==='noanswer'||(mine&&m.state==='missed')?' / '+t('noAnswer'):'')));
     return '<div class="bubble call '+(mine?'me':'them')+'" '+(missed?'onclick="startCall()" style="cursor:pointer"':'')+'>'+label+'<div class="tm">'+timeStr(m.createdAt)+'</div></div>';
   }
-  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,28);const dur=m.duration?fmtDur(m.duration):'';return '<div class="bubble '+(mine?'me':'them')+'"><div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><button class="vspeed" style="display:none" onclick="cycleVoiceSpeed(event)">1x</button><div class="vwave">'+waveBars(peaks)+'</div></div><span class="vdur">'+dur+'</span></div></div>'+tm+'</div>'}
+  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,28);const dur=m.duration?fmtDur(m.duration):'';return '<div class="bubble voicebubble '+(mine?'me':'them')+'"><div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><button class="vspeed" style="display:none" onclick="cycleVoiceSpeed(event)">1x</button><div class="vwave">'+waveBars(peaks)+'</div></div><span class="vdur">'+dur+'</span></div></div>'+tm+'</div>'}
   if(m.kind==='photo')return '<div class="bubble photobubble '+(mine?'me':'them')+'">'+(m.media?'<div class="photowrap"><img class="msgimg" src="'+esc(m.media)+'"><span class="phototime">'+timeStr(m.createdAt)+' '+ticks+'</span></div>':esc(m.text||''))+ (m.media?'':tm) +'</div>';
   if(m.kind==='video')return '<div class="bubble '+(mine?'me':'them')+'">'+(m.media?'<video class="msgvid" controls preload="none" src="'+esc(m.media)+'"></video>':esc(m.text||''))+tm+'</div>';
   if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+'"><a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}

@@ -237,6 +237,7 @@ const routes = {
   'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },
   'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
   'GET /api/gethomestats': () => ({ ok: true, users: db.profiles.length, workers: db.profiles.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open').length }),
+  'GET /api/version': () => { try { return { ok: true, v: String(fs.statSync(path.join(__dirname, 'public', 'index.html')).mtimeMs) }; } catch (e) { return { ok: true, v: '1' }; } },
   // ---------- media upload (photo / video / voice files land on the server) ----------
   'POST /api/uploadmedia': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };

@@ -193,7 +193,7 @@ function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-schem
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
 function show(v){view=v;if(view!=='chat'){peer=null;peerProfile=null;clearInterval(pollTimer)}render()}
-function setVerifyRole(r){verifyRole=r;render();setTimeout(()=>{try{const on=document.querySelectorAll('.rolebox.on');if(!on.length)render()}catch(e){}},300)}
+function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
 function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
 
 /* ================= render ================= */
@@ -252,7 +252,7 @@ async function doSignup(){
   if(!ok)return;
   const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:'customer',deviceId});
   if(!r.ok){if(r.field==='contact')fieldErr('eContact',r.error||t('alreadyUse'));else fieldErr('eContact',r.error);return}
-  storeToken(r.token,true);me=r.profile;view='verify';verifyRole='worker';startLoops();render();
+  storeToken(r.token,true);me=r.profile;view='verify';verifyRole=me.role||'customer';startLoops();render();
 }
 async function doLogin(){
   const contact=document.getElementById('aContact').value.trim(), pass=document.getElementById('aPass').value;
@@ -296,7 +296,7 @@ async function renderTrade(app){
   +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +'<select id="tProv" onchange="tradeProv=this.value;tradeCity=\'\';tradeMohalla=\'\';render()">'+provOptions(tradeProv)+'</select>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
-  +'<select id="tCity" onfocus="refreshCity(\'tProv\',\'tCity\')" onchange="tradeCity=this.value;tradeMohalla=\'\';render()">'+cityOptions(tradeProv,tradeCity)+'</select>'
+  +'<select id="tCity" onfocus="refreshCity(\'tProv\',\'tCity\')" onclick="refreshCity(\'tProv\',\'tCity\')" onchange="tradeCity=this.value;tradeMohalla=\'\';render()">'+cityOptions(tradeProv,tradeCity)+'</select>'
   +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein')+'</div>'
   +'<div id="mohWrap">'+(tradeCity?mohallaField(tradeCity):'<input id="tMohalla" disabled placeholder="'+t('mohalla')+'">')+'</div>'
   +'<div id="workerList"><p class="small">'+t('onlyVerified')+'</p></div></div>';
@@ -332,7 +332,7 @@ function renderVerify(app){
   +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +'<select id="vProv" onchange="vProvChange()">'+provOptions(me.province)+'</select><div class="err" id="eVProv"></div>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
-  +'<select id="vCity" onfocus="refreshCity(\'vProv\',\'vCity\')" onchange="vCityChange()">'+cityOptions(me.province,me.city)+'</select><div class="err" id="eVCity"></div>'
+  +'<select id="vCity" onfocus="refreshCity(\'vProv\',\'vCity\')" onclick="refreshCity(\'vProv\',\'vCity\')" onchange="vCityChange()">'+cityOptions(me.province,me.city)+'</select><div class="err" id="eVCity"></div>'
   +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain, apne sheher ka mohalla chunein')+'</div>'
   +'<select id="vMohallaSel" onfocus="refreshMohalla(\'vCity\',\'vMohallaSel\')" onchange="pickMohalla(this.value)">'+mohallaOptions(me.city,me.mohalla)+'</select>'
   +'<div class="fieldrow"><label>'+t('mohalla')+' / '+t('address')+' <span class="req">*</span></label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein')+'</div>'
@@ -422,12 +422,11 @@ async function renderProfile(app){
   +'<input id="pName" value="'+esc(me.fullName)+'"><div class="err" id="ePName"></div>'
   +'<div class="fieldrow"><label>'+t('mobile')+' <span class="req">*</span></label>'+listenBtn('Apna mobile number likhein')+'</div>'
   +'<input id="pMobile" value="'+esc(me.mobile||'')+'" placeholder="03XX-XXXXXXX" inputmode="tel"><div class="err" id="ePMobile"></div>'
-  +'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div>'
-  +'<select id="pTrade">'+TRADES.map(tr=>'<option '+(me.trade===tr[0]?'selected':'')+' value="'+esc(tr[0])+'">'+esc(tr[0])+' ('+esc(tr[1])+')</option>').join('')+'</select>'
+  +(verifyRole==='worker'?'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div><select id="pTrade">'+TRADES.map(tr=>'<option '+(me.trade===tr[0]?'selected':'')+' value="'+esc(tr[0])+'">'+esc(tr[0])+' ('+esc(tr[1])+')</option>').join('')+'</select>':'')
   +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +'<select id="pProv" onchange="pProvChange()">'+provOptions(me.province)+'</select>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
-  +'<select id="pCity" onfocus="refreshCity(\'pProv\',\'pCity\')">'+cityOptions(me.province,me.city)+'</select>'
+  +'<select id="pCity" onfocus="refreshCity(\'pProv\',\'pCity\')" onclick="refreshCity(\'pProv\',\'pCity\')">'+cityOptions(me.province,me.city)+'</select>'
   +'<div class="err" id="ePSave"></div>'
   +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveIdDetails(false)">'+t('save')+'</button><button class="btn dark" style="flex:1" onclick="saveIdDetails(true)">'+t('verifyAcc')+' →</button></div></div>'
   /* Help Centre card */
@@ -444,7 +443,7 @@ async function renderProfile(app){
 function pProvChange(){refreshCity('pProv','pCity')}
 async function saveIdDetails(goVerify){
   const name=document.getElementById('pName').value.trim(), mobile=document.getElementById('pMobile').value.trim();
-  const trade=document.getElementById('pTrade').value, prov=document.getElementById('pProv').value, city=document.getElementById('pCity').value;
+  const tradeEl=document.getElementById('pTrade'); const trade=verifyRole==='worker'&&tradeEl?tradeEl.value:'', prov=document.getElementById('pProv').value, city=document.getElementById('pCity').value;
   let ok=true;
   if(!name){fieldErr('ePName',t('reqName'));ok=false}else fieldErr('ePName','');
   if(!mobile){fieldErr('ePMobile',t('reqMobile'));ok=false}else fieldErr('ePMobile','');

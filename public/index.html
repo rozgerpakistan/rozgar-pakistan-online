@@ -129,7 +129,7 @@ body.dark .listitem{border-color:#2c4a3a}
 .badge{background:var(--red);color:#fff;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700}
 </style></head>
 <body>
-<header><img class="logo" src="logo-icon.png" alt="Rozgar Pakistan logo"><h1>Rozgar Pakistan</h1><div class="sub" id="hdrSub">Jobs &amp; Careers Across Pakistan</div>
+<header style="display:none"><img class="logo" src="logo-icon.png" alt="Rozgar Pakistan logo"><h1>Rozgar Pakistan</h1><div class="sub" id="hdrSub">Jobs &amp; Careers Across Pakistan</div>
 <div class="hbtns"><button id="langBtn" onclick="toggleLang()">English / اردو</button></div></header>
 <main id="app"></main>
 <nav id="bottomnav">
@@ -210,7 +210,7 @@ function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent
 /* ================= render ================= */
 async function render(){
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='trade'&&b.dataset.v==='home')||(view==='verify'&&b.dataset.v==='profile')));
-  document.getElementById('bottomnav').style.display=me?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=(me&&(view==='home'||view==='profile'))?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
+  document.getElementById('bottomnav').style.display=me?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=me?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   const app=document.getElementById('app');
   if(!me){app.innerHTML=authHtml();return}
   if(view==='home')return renderHome(app);

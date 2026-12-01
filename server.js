@@ -63,6 +63,9 @@ function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNu
 // Worker list/profile seen by others: NEVER show email or contact number — only location.
 function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return rest; }
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
+function isSuspended(p) { return !!(p && p.suspendedUntil && p.suspendedUntil > now()); }
+function suspendText(p) { return 'Ye account ' + new Date(p.suspendedUntil).toLocaleString() + ' tak suspend hai. Tab tak message, request ya call nahi kar sakte.'; }
+function blockSuspended(p) { if (!p) return null; if (p.blocked) return 'Ye account block hai. Owner se rabta karein.'; if (isSuspended(p)) return suspendText(p); return null; }
 
 // --- HTTPS email API (Brevo first, Resend second). No SMTP on free tiers. ---
 async function sendEmailHttps(to, subject, text) {
@@ -89,7 +92,7 @@ const routes = {
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
     if (dup) return { ok: false, error: 'Already Use', field: 'contact' };
     const salt = uid(); const id = uid();
-    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', facePhoto: '', blocked: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, pendingName: '' };
+    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, pendingName: '' };
     db.profiles.push(p); saveDb();
     const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubProfile(p) };
@@ -98,7 +101,7 @@ const routes = {
     const c = String(b.email || '').trim();
     const p = db.profiles.find(x => c.includes('@') ? x.email.toLowerCase() === c.toLowerCase() : (x.mobile && normPhone(x.mobile) === normPhone(c)));
     if (!p || p.passwordHash !== sha(p.salt + (b.password || ''))) return { ok: false, error: 'Email/number ya password ghalat hai.' };
-    if (p.blocked) return { ok: false, error: 'Ye account block hai. Owner se rabta karein.' };
+    const _bs = blockSuspended(p); if (_bs) return { ok: false, error: _bs };
     // One ID, one mobile: a login from a different device moves the session there —
     // the old device's sessions are removed, so the same ID cannot stay live on two mobiles.
     if (b.deviceId) {
@@ -138,7 +141,7 @@ const routes = {
   // ---------- profiles / workers ----------
   'GET /api/listprofiles': (b, q) => {
     const me = auth(null, b);
-    let list = db.profiles.filter(p => !p.blocked);
+    let list = db.profiles.filter(p => !p.blocked && !isSuspended(p));
     if (q.trade) list = list.filter(p => p.trade === q.trade);
     if (q.city) list = list.filter(p => p.city === q.city);
     // Customer ko sirf Owner-verified worker dikhta hai; unverified kahin nahi.
@@ -148,20 +151,23 @@ const routes = {
   'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    ['mobile', 'email', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
+    ['mobile', 'email', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubProfile(me) };
   },
   'POST /api/verifyprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (!me.otpVerified) return { ok: false, error: 'Pehle Email OTP verify karein.' };
     if (me.role === 'worker' && (!b.cnicFront || !b.cnicBack || !b.facePhoto)) return { ok: false, error: 'Worker ko CNIC front/back aur face photo dena lazmi hai.' };
-    me.verifyPending = 1; me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; saveDb();
+    me.verifyPending = 1; me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; me.cnicName = b.cnicName || me.cnicName; saveDb();
     return { ok: true, note: 'Verification Owner ko bheji gayi — wo 24 ghante mein approve/reject karega.' };
   },
   // ---------- inbox / chat (shared server — dono taraf dikhta hai) ----------
   'POST /api/sendinboxmessage': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
+    const _s1 = blockSuspended(me); if (_s1) return { ok: false, error: _s1 };
+    if (isSuspended(to)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
+    if (to.blocked) return { ok: false, error: 'Woh account block hai.' };
     // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
     if (me.role === 'customer' && to.role === 'customer') return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
     // Customer tab tak message nahi kar sakta jab tak uski verification mukammal na ho
@@ -189,7 +195,7 @@ const routes = {
   },
   // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
   'POST /api/startcall': (b) => {
-    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
     db.calls.push(c); saveDb(); return { ok: true, call: c };
   },
@@ -223,12 +229,12 @@ const routes = {
     return { ok: true, presence: ids.map(id => { const p = db.profiles.find(x => x.id === id); return { id, online: !!p && p.lastSeen > 0 && now() - p.lastSeen < 45000 }; }) };
   },
   // ---------- friends / reviews / jobs ----------
-  'POST /api/sendfriendrequest': (b) => { const me = auth(null, b); if (!me) return { ok: false }; if (db.friends.find(f => (f.a === me.id && f.b === b.toId) || (f.a === b.toId && f.b === me.id))) return { ok: true, note: 'Pehle se hai.' }; db.friends.push({ id: uid(), a: me.id, b: b.toId, state: 'pending', createdAt: now() }); saveDb(); return { ok: true }; },
+  'POST /api/sendfriendrequest': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (db.friends.find(f => (f.a === me.id && f.b === b.toId) || (f.a === b.toId && f.b === me.id))) return { ok: true, note: 'Pehle se hai.' }; db.friends.push({ id: uid(), a: me.id, b: b.toId, state: 'pending', createdAt: now() }); saveDb(); return { ok: true }; },
   'POST /api/respondfriendrequest': (b) => { const me = auth(null, b); const f = db.friends.find(x => x.id === b.id && x.b === me.id); if (!f) return { ok: false }; f.state = b.accept ? 'accepted' : 'rejected'; saveDb(); return { ok: true }; },
   'GET /api/listfriends': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const mine = db.friends.filter(f => f.a === me.id || f.b === me.id); return { ok: true, friends: mine.map(f => ({ ...f, other: pubProfile(db.profiles.find(p => p.id === (f.a === me.id ? f.b : f.a))) })) }; },
-  'POST /api/addreview': (b) => { const me = auth(null, b); if (!me) return { ok: false }; if (me.id === b.workerId) return { ok: false, error: 'Khud ko review nahi.' }; db.reviews = db.reviews.filter(r => !(r.by === me.id && r.workerId === b.workerId)); db.reviews.push({ id: uid(), by: me.id, workerId: b.workerId, stars: Math.max(1, Math.min(5, +b.stars || 5)), text: b.text || '', createdAt: now() }); saveDb(); return { ok: true }; },
-  'GET /api/listreviews': (b, q) => { const list = db.reviews.filter(r => r.workerId === q.workerId); return { ok: true, reviews: list, avg: list.length ? (list.reduce((s, r) => s + r.stars, 0) / list.length).toFixed(1) : null }; },
-  'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },
+  'POST /api/addreview': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (me.id === b.workerId) return { ok: false, error: 'Khud ko review nahi.' }; const _w = db.profiles.find(p => p.id === b.workerId); db.reviews = db.reviews.filter(r => !(r.by === me.id && r.workerId === b.workerId)); db.reviews.push({ id: uid(), by: me.id, byName: me.fullName, workerId: b.workerId, workerName: _w ? _w.fullName : '', stars: Math.max(1, Math.min(5, +b.stars || 5)), text: b.text || '', createdAt: now() }); saveDb(); return { ok: true }; },
+  'GET /api/listreviews': (b, q) => { const list = db.reviews.filter(r => r.workerId === q.workerId).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })); return { ok: true, reviews: list, avg: list.length ? (list.reduce((s, r) => s + r.stars, 0) / list.length).toFixed(1) : null }; },
+  'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },
   'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
   'GET /api/gethomestats': () => ({ ok: true, users: db.profiles.length, workers: db.profiles.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open').length }),
   // ---------- media upload (photo / video / voice files land on the server) ----------
@@ -260,7 +266,9 @@ const routes = {
   'POST /api/report': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (!db.reports) db.reports = [];
-    db.reports.push({ id: uid(), by: me.id, byName: me.fullName, person: String(b.person || ''), text: String(b.text || ''), createdAt: now() });
+    const _person = String(b.person || '').trim();
+    const _tgt = _person ? db.profiles.find(p => p.fullName.toLowerCase() === _person.toLowerCase() || p.email.toLowerCase() === _person.toLowerCase() || (p.mobile && normPhone(p.mobile) === normPhone(_person))) : null;
+    db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: _person, targetId: _tgt ? _tgt.id : '', targetName: _tgt ? _tgt.fullName : '', text: String(b.text || ''), createdAt: now() });
     saveDb(); return { ok: true };
   },
   // ---------- owner (PIN: env OWNER_PIN, or the in-app PIN stored hashed in db.settings) ----------
@@ -291,7 +299,9 @@ const routes = {
     const pending = db.profiles.filter(p => p.verifyPending === 1 || p.pendingName).map(p => {
       const { passwordHash, salt, ...rest } = p; return rest; // Owner ko CNIC photos bhi dikhte hain
     });
-    return { ok: true, pending, bad: db.reviews.filter(r => r.stars <= 2), reports: db.reports || [], users: db.profiles.map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
+    const bad = db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' }));
+    const reports = (db.reports || []).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', byEmail: r.byEmail || (db.profiles.find(p => p.id === r.by) || {}).email || '', byMobile: r.byMobile || (db.profiles.find(p => p.id === r.by) || {}).mobile || '' }));
+    return { ok: true, pending, bad, reports, users: db.profiles.map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
   },
   'POST /api/adminreviewverification': (b) => {
     if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
@@ -304,7 +314,15 @@ const routes = {
     const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
     p.blocked = b.blocked ? 1 : 0; saveDb(); return { ok: true };
   },
-  'GET /api/adminlistbadreviews': (b) => ({ ok: true, bad: db.reviews.filter(r => r.stars <= 2) }),
+  'POST /api/adminsetsuspend': (b) => {
+    if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
+    const hours = +b.hours || 0;
+    p.suspendedUntil = hours > 0 ? now() + hours * 3600 * 1000 : 0;
+    if (hours > 0) { for (const tk of Object.keys(db.sessions)) if (db.sessions[tk].profileId === p.id) delete db.sessions[tk]; }
+    saveDb(); return { ok: true, suspendedUntil: p.suspendedUntil };
+  },
+  'GET /api/adminlistbadreviews': (b) => ({ ok: true, bad: db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })) }),
   'GET /api/health': () => ({ ok: true, service: 'rozgar-pakistan-online', time: new Date().toISOString(), users: db.profiles.length }),
   'GET /api/whoami': (b) => { const me = auth(null, b); return me ? { ok: true, profile: pubProfile(me) } : { ok: false, error: 'Not logged in.' }; },
 };

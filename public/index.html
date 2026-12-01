@@ -137,13 +137,15 @@ body.dark .listitem{border-color:#2c4a3a}
    startcall/pollcall/answercall/endcallsignal/getincomingcall, touchpresence/
    gooffline/getpresence, friends, addreview/listreviews, admin endpoints,
    uploadmedia, adminpanel, requestnamechange, report. */
-let me=null, token='', lang=localStorage.getItem('rp_lang')||'ur', theme=localStorage.getItem('rp_theme')||'light';
+let me=null, token='', lang=localStorage.getItem('rp_lang')||'ur', theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
 let view='home', authMode='login', peer=null, peerProfile=null, pollTimer=null, presenceTimer=null, incomingTimer=null;
 let tradeSel=null, tradeProv='', tradeCity='', tradeMohalla='';
 let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=false;
 let callState=null, callTimer=null, callSecs=0, micStream=null, micOn=true, spkOn=true, ringAudio=null;
 let deviceId=localStorage.getItem('rp_device')||'';
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
+try{localStorage.removeItem('rp_theme')}catch(e){}
+if(window.matchMedia){var _sysMq=matchMedia('(prefers-color-scheme: dark)');var _sysMqH=function(e){theme=e.matches?'dark':'light';applyTheme()};if(_sysMq.addEventListener)_sysMq.addEventListener('change',_sysMqH);else if(_sysMq.addListener)_sysMq.addListener(_sysMqH)}
 const PRIVACY=typeof PRIVACY_URL!=='undefined'?PRIVACY_URL:'';
 const T={
 ur:{navHome:'ہوم',navFriends:'دوست',navInbox:'ان باکس',navProfile:'پروفائل',welcomeBack:'خوش آمدید',signInCont:'جاری رکھنے کے لیے سائن ان کریں',createAcc:'نیا اکاؤنٹ بنائیں',signUpCont:'اپنا اکاؤنٹ بنائیں',emailMob:'ای میل (یوزر نیم) یا موبائل نمبر',password:'پاس ورڈ',fullName:'پورا نام (جیسا CNIC پر ہے)',confirmPass:'پاس ورڈ دوبارہ لکھیں',remember:'Remember me — keep me logged in',rememberExp:'اس پر ٹک کریں اور صحیح ای میل اور پاس ورڈ سے ایپ آپ کو لاگ ان رکھے گی — بار بار لاگ ان کرنے کی ضرورت نہیں۔',login:'لاگ ان',signup:'سائن اپ',noAcc:"اکاؤنٹ نہیں ہے؟",haveAcc:'پہلے سے اکاؤنٹ ہے؟',atLeast:'کم از کم 6 حروف',emailPh:'name@example.com یا 03XX-XXXXXXX',homeSub:'گھر بیٹھے روزگار ڈھونڈیں، باہر جانے کی ضرورت نہیں',needWork:'مجھے کام کروانا ہے',allWork:'تمام کام',listen:'سنیں',stopListening:'سننا بند کریں',voicePlaying:'آواز چل رہی ہے...',province:'صوبہ',city:'شہر / ضلع',mohalla:'محلہ / علاقہ',pickProvCity:'پہلے اپنا صوبہ چنیں، پھر اپنا شہر چنیں، پھر اپنے شہر کا محلہ/علاقہ چنیں',workersHere:'اس جگہ کے ورکر',noWorkers:'اس شہر میں کوئی تصدیق شدہ ورکر نہیں۔',message:'میسج',call:'کال',verified:'تصدیق شدہ',notVerified:'تصدیق نہیں ہوئی',verifyAcc:'اپنا اکاؤنٹ تصدیق کریں',worker:'ورکر',customer:'کسٹمر',mobile:'موبائل نمبر',skill:'آپ کا کام / مہارت',experience:'تجربہ',address:'محلہ + گلی + مکان نمبر',emailAddr:'ای میل ایڈریس',otpCode:'6 ہندسوں کا OTP کوڈ',sendOtp:'ای میل سے OTP بھیجیں',cnicFront:'CNIC سامنے والی طرف',cnicBack:'CNIC پچھلی طرف',facePhoto:'اپنی تصویر',verifyNow:'تصدیق کریں ✅',cnicNote:'یہ تصاویر صرف مالک کو دکھائی جاتی ہیں — کوئی اور صارف نہیں دیکھ سکتا۔',otpNote:'OTP: پہلے ای میل OTP بھیجیں، کوڈ 20 منٹ تک درست ہے۔ کوڈ ان باکس میں آتا ہے، نہ ملے تو اسپام چیک کریں۔',alreadyUse:'Already Use',verifySent:'تصدیق مالک کو بھیج دی گئی — وہ 24 گھنٹے میں منظور یا مسترد کرے گا۔',needVerifyMsg:'پہلے اپنا اکاؤنٹ تصدیق کریں — پورا نام، موبائل، مکمل پتہ اور ای میل OTP — تب ہی میسج کر سکیں گے۔',verifySentence:'جب تک آپ کا اکاؤنٹ تصدیق نہیں ہے، تب تک آپ کے ساتھ کوئی کسٹمر رابطہ نہیں کر سکے گا۔',totalUsers:'کل صارفین',totalWorkers:'کل ورکر',edit:'ترمیم',logout:'لاگ آؤٹ',monthlySub:'ماہانہ سبسکرپشن',ownerAdmin:'مالک / ایڈمن 👑',helpCentre:'مدد مرکز — Rozgar Pakistan',privacy:'پرائیویسی پالیسی',dark:'ڈارک',light:'لائٹ',friends:'دوست',friendReq:'دوست کی درخواستیں',addPeople:'لوگ شامل کریں',noReqs:'ابھی کوئی نئی friend request نہیں ہے۔',noMorePeople:'ابھی add کرنے کے لیے اور کوئی نہیں ہے۔',seeAll:'سب دیکھیں',accept:'قبول کریں',reject:'مسترد کریں',inbox:'ان باکس',noChats:'ابھی کوئی چیٹ نہیں۔',typeMsg:'میسج لکھیں...',voiceMsg:'آواز والا میسج',missedCall:'مسڈ وائس کال',tapCallBack:'واپس کال کرنے کے لیے دبائیں',voiceCall:'وائس کال',noAnswer:'جواب نہیں ملا',online:'آن لائن',offline:'آف لائن',calling:'کال ہو رہی ہے...',ringing:'گھنٹی بج رہی ہے...',connected:'کال جڑ گئی — بات کریں۔',endCall:'کال ختم کریں',answer:'اٹھائیں',decline:'مسترد کریں',mute:'خاموش',speaker:'اسپیکر',mic:'مائیک',incomingCall:'آنے والی کال',reviews:'جائزے',writeReview:'جائزہ لکھیں',yourReview:'اپنا جائزہ لکھیں...',submit:'جمع کرائیں',badReviews:'خراب جائزے',pendingVerify:'زیر التواء تصدیق',approve:'منظور کریں',block:'بلاک کریں',unblock:'ان بلاک کریں',allUsers:'تمام صارفین',reports:'رپورٹس',reportProb:'مسئلہ / فراڈ کی اطلاع دیں',send:'بھیجیں',sent:'بھیج دیا گیا۔',back:'واپس',save:'محفوظ کریں',changePhoto:'تصویر تبدیل کریں',username:'یوزر نیم',currentPass:'موجودہ پاس ورڈ',nameApproval:'نام کی تبدیلی مالک کی منظوری کے بعد لگے گی۔',photoTooBig:'تصویر 5 MB سے زیادہ نہیں۔',videoLimit:'ویڈیو 1 منٹ / 20 MB سے زیادہ نہیں۔',locSent:'لوکیشن بھیج دی گئی۔',sending:'بھیج رہے ہیں...',enterCodeFirst:'پہلے ای میل لکھ کر OTP بھیجیں۔',wrongCode:'غلط کوڈ — دوبارہ لکھیں۔',codeExpired:'کوڈ ختم ہو گیا — دوبارہ بھیجیں۔',otpOk:'OTP تصدیق ہو گیا۔',photo:'تصویر',video:'ویڈیو',location:'لوکیشن',chooseFile:'فائل چنیں',noFile:'کوئی فائل نہیں چنی گئی',years:'سال',choose:'چنیں',typeOwn:'اپنا محلہ خود لکھیں',streetHouse:'محلہ، گلی، مکان نمبر لکھیں',reqName:'نام',reqMobile:'موبائل نمبر',reqSkill:'مہارت',reqCity:'شہر',reqStreet:'محلہ / گلی',reqEmail:'ای میل',reqCnic:'CNIC سامنے + پچھلی طرف اور تصویر لازمی ہے۔',reqOtp:'پہلے ای میل OTP تصدیق کریں۔',sentOtp:'کوڈ بھیج دیا گیا۔',noProvider:'ای میل بھیجنے والا ابھی سیٹ نہیں — مالک سے کہیں کہ OTP والا سسٹم لگائیں۔',ownerPin:'مالک کا PIN',wrongPin:'PIN ghalat hai — dobara try karein.',deviceGps:'ڈیوائس / لوکیشن',customerNoTick:'کسٹمر — ای میل OTP سے تصدیق شدہ، کوئی ٹک نہیں۔',onlyVerified:'صرف تصدیق شدہ ورکر دکھائے جاتے ہیں۔',custOnlyWorkers:'کسٹمر صرف ورکر سے رابطہ کر سکتا ہے۔',recording:'ریکارڈ ہو رہا ہے... دبانے پر رکے گا',tapToPlay:'سننے کے لیے دبائیں',callHistoryNote:'کال کی تفصیل صرف اسی چیٹ میں دکھتی ہے۔'},
@@ -187,9 +189,7 @@ const CNIC_B_SPEAK='Back CNIC upload karo';
 const FACE_SPEAK='Apne chehre ki picture upload karo';
 function wideListenBtn(txt){return '<button type="button" class="listen wide" onclick="speakUrdu(\''+txt+'\',this)">🔊 '+t('listen')+'</button>'}
 function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',lang);document.documentElement.lang=lang;applyTheme();render()}
-function toggleTheme(){theme=theme==='light'?'dark':'light';localStorage.setItem('rp_theme',theme);applyTheme()}
-function applyTheme(){document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
-  const b=document.getElementById('themeBtn');if(b)b.textContent=theme==='dark'?t('light'):t('dark');
+function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
 function show(v){view=v;if(view!=='chat'){peer=null;peerProfile=null;clearInterval(pollTimer)}render()}
@@ -199,7 +199,7 @@ function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent
 /* ================= render ================= */
 async function render(){
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='trade'&&b.dataset.v==='home')||(view==='verify'&&b.dataset.v==='profile')));
-  document.getElementById('bottomnav').style.display=me?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=(me&&view==='home')?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
+  document.getElementById('bottomnav').style.display=me?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=(me&&(view==='home'||view==='profile'))?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   const app=document.getElementById('app');
   if(!me){app.innerHTML=authHtml();return}
   if(view==='home')return renderHome(app);
@@ -269,7 +269,7 @@ function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosit
 /* ================= home: design 16, deep green, profile top, 3-per-row ================= */
 async function renderHome(app){
   const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
-  app.innerHTML='<div class="card"><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">English / اردو</button><span style="display:flex"><button onclick="setTheme(\'light\')" style="padding:8px 14px;border:0;border-radius:20px 0 0 20px;cursor:pointer;font-weight:700;background:'+(theme==='light'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">☀️ '+t('light')+'</button><button onclick="setTheme(\'dark\')" style="padding:8px 14px;border:0;border-radius:0 20px 20px 0;cursor:pointer;font-weight:700;background:'+(theme==='dark'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">🌙 '+t('dark')+'</button></span></div><div class="row">'+photoHtml(me)+'<div class="grow"><div>'+nameHtml(me)+'</div><div class="small">@'+esc(me.email||me.mobile||'')+' • '+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+'</div>'+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'')+'<div class="small">'+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div></div></div></div>'
+  app.innerHTML='<div class="card"><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">English / اردو</button></div><div class="row">'+photoHtml(me)+'<div class="grow"><div>'+nameHtml(me)+'</div><div class="small">@'+esc(me.email||me.mobile||'')+' • '+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+'</div>'+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'')+'<div class="small">'+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div></div></div></div>'
   +'<h2 style="margin:14px 4px 6px">'+t('needWork')+'</h2>'
   +'<div class="card"><div class="grid">'+TRADES.map(tr=>'<div class="trade" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="ic">'+tr[2]+'</div><div class="nm">'+esc(tr[0])+'</div><div class="ur">'+esc(tr[1])+'</div></div>').join('')+'</div></div>'
   +(me.role==='worker'&&!me.verified?'<p style="text-align:center;padding:4px 10px">'+t('verifySentence')+'</p>':'')
@@ -277,11 +277,16 @@ async function renderHome(app){
 }
 function openTrade(tr){tradeSel=tr;tradeProv='';tradeCity='';tradeMohalla='';view='trade';render()}
 function provOptions(sel){return '<option value="">-- '+t('choose')+' --</option>'+Object.keys(CITIES).map(p=>'<option '+(p===sel?'selected':'')+'>'+esc(p)+'</option>').join('')}
-function cityOptions(prov,sel){return '<option value="">-- '+t('choose')+' --</option>'+(CITIES[prov]||[]).map(c=>'<option '+(c===sel?'selected':'')+'>'+esc(c)+'</option>').join('')}
+function normProv(p){p=(p||'').trim();if(!p)return'';if(CITIES[p])return p;var k=Object.keys(CITIES).find(function(x){return x.toLowerCase()===p.toLowerCase()});if(k)return k;if(/^(kpk|k\.?p\.?k\.?|khyber)$/i.test(p))return 'Khyber Pakhtunkhwa';return p}
+function cityOptions(prov,sel){prov=normProv(prov);return '<option value="">-- '+t('choose')+' --</option>'+(CITIES[prov]||[]).map(c=>'<option '+(c===sel?'selected':'')+'>'+esc(c)+'</option>').join('')}
+function mohallaOptions(city,sel){return '<option value="">-- '+t('choose')+' --</option>'+(MOHALLAS[city]||[]).map(m=>'<option '+(m===sel?'selected':'')+'>'+esc(m)+'</option>').join('')+'<option value="__other__">'+t('typeOwn')+'</option>'}
+function refreshCity(provId,cityId){var p=document.getElementById(provId),c=document.getElementById(cityId);if(!p||!c)return;var cur=c.value;c.innerHTML=cityOptions(p.value,cur)}
+function refreshMohalla(cityId,mohId){var c=document.getElementById(cityId),m=document.getElementById(mohId);if(!c||!m||m.tagName!=='SELECT')return;var cur=m.value;m.innerHTML=mohallaOptions(c.value,cur)}
+function pickMohalla(v){if(!v||v==='__other__')return;var m=document.getElementById('vMohalla');if(m)m.value=v}
 function mohallaField(city){
   const list=MOHALLAS[city]||[];
   if(!list.length)return '<input id="tMohalla" placeholder="'+t('typeOwn')+'" value="'+esc(tradeMohalla)+'">';
-  return '<select id="tMohalla" onchange="tradeMohalla=this.value;renderTradeList()">'+'<option value="">-- '+t('choose')+' --</option>'+list.map(m=>'<option '+(m===tradeMohalla?'selected':'')+'>'+esc(m)+'</option>').join('')+'<option value="__other__">'+t('typeOwn')+'</option></select><input id="tMohallaOther" placeholder="'+t('typeOwn')+'" style="display:none;margin-top:6px">';
+  return '<select id="tMohalla" onfocus="refreshMohalla(\'tCity\',\'tMohalla\')" onchange="tradeMohalla=this.value;renderTradeList()">'+'<option value="">-- '+t('choose')+' --</option>'+list.map(m=>'<option '+(m===tradeMohalla?'selected':'')+'>'+esc(m)+'</option>').join('')+'<option value="__other__">'+t('typeOwn')+'</option></select><input id="tMohallaOther" placeholder="'+t('typeOwn')+'" style="display:none;margin-top:6px">';
 }
 async function renderTrade(app){
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button>'
@@ -290,7 +295,7 @@ async function renderTrade(app){
   +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +'<select id="tProv" onchange="tradeProv=this.value;tradeCity=\'\';tradeMohalla=\'\';render()">'+provOptions(tradeProv)+'</select>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
-  +'<select id="tCity" onchange="tradeCity=this.value;tradeMohalla=\'\';render()">'+cityOptions(tradeProv,tradeCity)+'</select>'
+  +'<select id="tCity" onfocus="refreshCity(\'tProv\',\'tCity\')" onchange="tradeCity=this.value;tradeMohalla=\'\';render()">'+cityOptions(tradeProv,tradeCity)+'</select>'
   +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein')+'</div>'
   +'<div id="mohWrap">'+(tradeCity?mohallaField(tradeCity):'<input id="tMohalla" disabled placeholder="'+t('mohalla')+'">')+'</div>'
   +'<div id="workerList"><p class="small">'+t('onlyVerified')+'</p></div></div>';
@@ -326,7 +331,9 @@ function renderVerify(app){
   +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +'<select id="vProv" onchange="vProvChange()">'+provOptions(me.province)+'</select><div class="err" id="eVProv"></div>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
-  +'<select id="vCity" onchange="vCityChange()">'+cityOptions(me.province,me.city)+'</select><div class="err" id="eVCity"></div>'
+  +'<select id="vCity" onfocus="refreshCity(\'vProv\',\'vCity\')" onchange="vCityChange()">'+cityOptions(me.province,me.city)+'</select><div class="err" id="eVCity"></div>'
+  +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain, apne sheher ka mohalla chunein')+'</div>'
+  +'<select id="vMohallaSel" onfocus="refreshMohalla(\'vCity\',\'vMohallaSel\')" onchange="pickMohalla(this.value)">'+mohallaOptions(me.city,me.mohalla)+'</select>'
   +'<div class="fieldrow"><label>'+t('mohalla')+' / '+t('address')+' <span class="req">*</span></label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein')+'</div>'
   +'<input id="vMohalla" value="'+esc(me.mohalla||'')+'" placeholder="'+t('streetHouse')+'"><div class="err" id="eVMohalla"></div>'
   +'<input id="vAddress" value="'+esc(me.address||'')+'" placeholder="'+t('address')+'">'
@@ -338,17 +345,17 @@ function renderVerify(app){
   +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><span class="otptimer" id="otpTimer"></span></div>'
   +'<button class="btn" style="background:#666" onclick="sendOtp()">'+t('sendOtp')+'</button><div class="err" id="eVOtp"></div>'
   +'<p class="small">'+t('otpNote')+'</p>'
-  +(isW?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicFGal\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicFCam" accept="image/*" capture="environment" hidden onchange="uploadCnic(this,\'F\')"><input type="file" id="fCnicFGal" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fCnicFCam\').click()">📷 Camera</button><button type="button" class="btn small dark" onclick="document.getElementById(\'fCnicFGal\').click()">🖼️ Gallery</button></div></div>'
-    +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicBGal\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicBCam" accept="image/*" capture="environment" hidden onchange="uploadCnic(this,\'B\')"><input type="file" id="fCnicBGal" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fCnicBCam\').click()">📷 Camera</button><button type="button" class="btn small dark" onclick="document.getElementById(\'fCnicBGal\').click()">🖼️ Gallery</button></div></div></div>'
+  +(isW?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fCnicF\').click()">📷 '+t('chooseFile')+'</button></div></div>'
+    +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fCnicB\').click()">📷 '+t('chooseFile')+'</button></div></div></div>'
     +'<p class="small">'+t('cnicNote')+'</p>'
-    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFaceGal\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFaceCam" accept="image/*" capture="user" hidden onchange="uploadFace(this)"><input type="file" id="fFaceGal" accept="image/*" hidden onchange="uploadFace(this)"></div>'+wideListenBtn(FACE_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fFaceCam\').click()">📷 Camera</button><button type="button" class="btn small dark" onclick="document.getElementById(\'fFaceGal\').click()">🖼️ Gallery</button></div>':'')
+    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="uploadFace(this)"></div>'+wideListenBtn(FACE_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fFace\').click()">📷 '+t('chooseFile')+'</button></div>':'')
   +'<div class="err" id="eVSubmit"></div>'
   +'<button class="btn orange" onclick="submitVerify()">'+t('verifyNow')+'</button>'
   +'<p class="small" style="text-align:center;margin-top:10px"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p></div>';
 }
 let cnicFUrl='', cnicBUrl='', faceUrl='';
 function vProvChange(){const p=document.getElementById('vProv').value;const c=document.getElementById('vCity');c.innerHTML=cityOptions(p,'');vCityChange()}
-function vCityChange(){}
+function vCityChange(){refreshMohalla('vCity','vMohallaSel')}
 async function uploadFile(file,kind){
   if(kind==='photo'&&file.size>5*1024*1024){alert(t('photoTooBig'));return null}
   if(kind==='video'&&file.size>20*1024*1024){alert(t('videoLimit'));return null}
@@ -398,16 +405,15 @@ async function submitVerify(){
 async function renderProfile(app){
   const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
-  const themeSeg='<div class="card"><div style="display:flex;justify-content:center"><button onclick="setTheme(\'light\')" style="flex:1;padding:10px;border:0;border-radius:10px 0 0 10px;cursor:pointer;font-weight:700;background:'+(theme==='light'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">☀️ '+t('light')+'</button><button onclick="setTheme(\'dark\')" style="flex:1;padding:10px;border:0;border-radius:0 10px 10px 0;cursor:pointer;font-weight:700;background:'+(theme==='dark'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">🌙 '+t('dark')+'</button></div></div>';
-  app.innerHTML=themeSeg
-  +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+(me.verified?'<span style="position:absolute;right:0px;bottom:4px;font-size:44px;line-height:0;background:#fff;border-radius:50%;padding:3px">'+tickImg()+'</span>':'')+'</div>'+wideListenBtn(FACE_SPEAK)+'<div class="photobtns" style="max-width:300px;margin:8px auto 0"><button type="button" class="pillbtn" onclick="document.getElementById(\'fProfPicCam\').click()">📷 Camera</button><button type="button" class="pillbtn" onclick="document.getElementById(\'fProfPicGal\').click()">🖼️ Gallery</button></div>'
+  app.innerHTML='<div style="display:flex;justify-content:flex-end;margin:2px 0 10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer">English / اردو</button></div>'
+  +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+(me.verified?'<span style="position:absolute;right:0px;bottom:4px;font-size:44px;line-height:0;background:#fff;border-radius:50%;padding:3px">'+tickImg()+'</span>':'')+'</div>'+wideListenBtn(FACE_SPEAK)+'<div class="photobtns" style="max-width:300px;margin:8px auto 0"><button type="button" class="pillbtn" onclick="document.getElementById(\'fProfPic\').click()">📷 '+t('chooseFile')+'</button></div>'
   +'<h2 style="margin-top:8px;font-size:30px;color:#0b3d2e">'+nameHtml(me)+'</h2>'
   +'<div class="small">@'+esc(uname)+'</div>'+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')
   +'<div class="small">'+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div>'
   +(me.role==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
   +(me.role==='customer'?'<p class="small">'+t('customerNoTick')+'</p>':'')
   +'<div style="display:flex;gap:8px;margin-top:12px"><button class="pillbtn" style="flex:1" onclick="view=\'edit\';render()">✏️ '+t('edit')+'</button><button class="btn small dark" style="flex:1" onclick="verifyRole=me.role;view=\'verify\';render()">'+t('verifyAcc')+'</button></div>'
-  +'<input type="file" id="fProfPicCam" accept="image/*" capture="user" hidden onchange="adjustPhoto(this)"><input type="file" id="fProfPicGal" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
+  +'<input type="file" id="fProfPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
   /* Complete Your ID Details card — same order + Listen buttons as the live app */
   +'<div class="card"><h3 style="margin-top:0">Complete Your ID Details</h3>'
   +'<div style="display:flex;gap:10px;margin:10px 0"><div class="rolebox '+(verifyRole==='worker'?'on':'')+'" onclick="setVerifyRole(\'worker\')">👷 I Am a Worker</div><div class="rolebox '+(verifyRole==='customer'?'on':'')+'" onclick="setVerifyRole(\'customer\')">🙋 I Need Work Done</div></div>'
@@ -420,7 +426,7 @@ async function renderProfile(app){
   +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +'<select id="pProv" onchange="pProvChange()">'+provOptions(me.province)+'</select>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
-  +'<select id="pCity">'+cityOptions(me.province,me.city)+'</select>'
+  +'<select id="pCity" onfocus="refreshCity(\'pProv\',\'pCity\')">'+cityOptions(me.province,me.city)+'</select>'
   +'<div class="err" id="ePSave"></div>'
   +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveIdDetails(false)">'+t('save')+'</button><button class="btn dark" style="flex:1" onclick="saveIdDetails(true)">'+t('verifyAcc')+' →</button></div></div>'
   /* Help Centre card */
@@ -434,8 +440,7 @@ async function renderProfile(app){
   +'<button class="btn red" onclick="logout()">'+t('logout')+'</button>'
   +'<p class="small" style="text-align:center;margin-top:12px">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
 }
-function setTheme(th){theme=th;localStorage.setItem('rp_theme',th);applyTheme();render()}
-function pProvChange(){const p=document.getElementById('pProv').value;document.getElementById('pCity').innerHTML=cityOptions(p,'')}
+function pProvChange(){refreshCity('pProv','pCity')}
 async function saveIdDetails(goVerify){
   const name=document.getElementById('pName').value.trim(), mobile=document.getElementById('pMobile').value.trim();
   const trade=document.getElementById('pTrade').value, prov=document.getElementById('pProv').value, city=document.getElementById('pCity').value;
@@ -455,7 +460,7 @@ async function sendHelpRequest(){
   fieldErr('eHelp',r.ok?t('sent'):(r.error||''));
   if(r.ok){document.getElementById('hText').value='';document.getElementById('hPerson').value=''}
 }
-function pickProfilePhoto(){document.getElementById('fProfPicGal').click()}
+function pickProfilePhoto(){document.getElementById('fProfPic').click()}
 /* (Help Centre is now an inline card in the Profile view — see sendHelpRequest) */
 /* ---- photo adjust: drag + zoom, then Save ---- */
 let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null;
@@ -584,7 +589,7 @@ async function renderInbox(app){
     if(l.kind==='location')return '📍 '+t('location');
     return l.text||l.kind||'';
   };
-  app.innerHTML='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0">💬 '+t('inbox')+'</h2><span><button onclick="setTheme(\'light\')" style="padding:7px 12px;border:0;border-radius:8px 0 0 8px;cursor:pointer;font-weight:700;background:'+(theme==='light'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">☀️ '+t('light')+'</button><button onclick="setTheme(\'dark\')" style="padding:7px 12px;border:0;border-radius:0 8px 8px 0;cursor:pointer;font-weight:700;background:'+(theme==='dark'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">🌙 '+t('dark')+'</button></span></div>'
+  app.innerHTML='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0">💬 '+t('inbox')+'</h2></div>'
   +(chats.length?chats.map(c=>{const p=c.peer;return '<div class="listitem" onclick="openChat(\''+p.id+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+'</div>'+(p.role==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(lastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span></div></div>'}).join(''):'<p class="small">'+t('noChats')+'</p>')
   +'</div>';
 }

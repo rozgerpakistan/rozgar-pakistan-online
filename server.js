@@ -32,12 +32,13 @@ function loadDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
   catch (e) {
     return { profiles: [], messages: [], calls: [], otps: [], friends: [],
-             reviews: [], jobs: [], reports: [], sessions: {}, pushSubs: [], fcmTokens: [], settings: { appEmail: 'rozgerpakistan@gmail.com' } };
+             reviews: [], jobs: [], reports: [], sessions: {}, pushSubs: [], fcmTokens: [], posts: [], settings: { appEmail: 'rozgerpakistan@gmail.com' } };
   }
 }
 let db = loadDb();
 if (!Array.isArray(db.pushSubs)) db.pushSubs = [];
 if (!Array.isArray(db.fcmTokens)) db.fcmTokens = [];
+if (!Array.isArray(db.posts)) db.posts = [];
 function saveDb() { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -65,6 +66,8 @@ function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNu
 function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cnicFront, cnicBack, ...rest } = p; return rest; } // apni profile: CNIC number sirf khud ko dikhta hai, kisi aur ko nahi
 // Worker list/profile seen by others: NEVER show email or contact number — only location.
 function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return rest; }
+// Work post as seen by the client: counts only, never the raw likes/comments arrays.
+function pubPost(p, me) { if (!p) return null; return { id: p.id, userId: p.userId, authorName: p.authorName, authorPhoto: p.authorPhoto, photo: p.photo, caption: p.caption, likeCount: (p.likes || []).length, likedByMe: !!(me && (p.likes || []).indexOf(me.id) >= 0), commentCount: (p.comments || []).length, createdAt: p.createdAt }; }
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
 function isSuspended(p) { return !!(p && p.suspendedUntil && p.suspendedUntil > now()); }
 function suspendText(p) { return 'Ye account ' + new Date(p.suspendedUntil).toLocaleString() + ' tak suspend hai. Tab tak message, request ya call nahi kar sakte.'; }
@@ -307,6 +310,8 @@ const routes = {
     // Customer tab tak message nahi kar sakta jab tak uski verification mukammal na ho
     // (poora naam + mobile + mukammal pata + Email OTP).
     if (me.role === 'customer' && (!me.otpVerified || !me.province || !me.city || !me.mohalla)) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
+    // Worker tab tak message nahi kar sakta jab tak uski ID verification (Owner approval + blue tick) mukammal na ho.
+    if (me.role === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
     if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
     if (b.kind === 'photo' && (b.size || 0) > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
     if (b.kind === 'video' && ((b.size || 0) > 20 * 1024 * 1024 || (b.duration || 0) > 60)) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
@@ -382,6 +387,49 @@ const routes = {
   'GET /api/listfriends': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const mine = db.friends.filter(f => f.a === me.id || f.b === me.id); return { ok: true, friends: mine.map(f => ({ ...f, other: pubProfile(db.profiles.find(p => p.id === (f.a === me.id ? f.b : f.a))) })) }; },
   'POST /api/addreview': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (me.id === b.workerId) return { ok: false, error: 'Khud ko review nahi.' }; const _w = db.profiles.find(p => p.id === b.workerId); db.reviews = db.reviews.filter(r => !(r.by === me.id && r.workerId === b.workerId)); db.reviews.push({ id: uid(), by: me.id, byName: me.fullName, workerId: b.workerId, workerName: _w ? _w.fullName : '', stars: Math.max(1, Math.min(5, +b.stars || 5)), text: b.text || '', createdAt: now() }); saveDb(); return { ok: true }; },
   'GET /api/listreviews': (b, q) => { const list = db.reviews.filter(r => r.workerId === q.workerId).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })); return { ok: true, reviews: list, avg: list.length ? (list.reduce((s, r) => s + r.stars, 0) / list.length).toFixed(1) : null }; },
+  // ---------- work posts (Facebook-style: photo + optional text, Like + Comments only, NO Share) ----------
+  'POST /api/createpost': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
+    if (me.role !== 'worker') return { ok: false, error: 'Sirf worker apna kaam post kar sakta hai.' };
+    const photo = String(b.photo || '').trim();
+    if (!photo) return { ok: false, error: 'Photo zaroori hai.' };
+    if (!photo.startsWith('/media/') && !photo.startsWith('data:image/')) return { ok: false, error: 'Photo upload karein.' };
+    const caption = String(b.caption || '').slice(0, 500);
+    if (!Array.isArray(db.posts)) db.posts = [];
+    const p = { id: uid(), userId: me.id, authorName: me.fullName, authorPhoto: me.facePhoto || '', photo, caption, likes: [], comments: [], createdAt: now() };
+    db.posts.push(p); saveDb();
+    return { ok: true, post: pubPost(p, me) };
+  },
+  'GET /api/listposts': (b, q) => {
+    const me = auth(null, b);
+    const list = (db.posts || []).filter(p => p.userId === q.userId).sort((a, c) => c.createdAt - a.createdAt);
+    return { ok: true, posts: list.map(p => pubPost(p, me)) };
+  },
+  'POST /api/likepost': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const p = (db.posts || []).find(x => x.id === b.postId); if (!p) return { ok: false, error: 'Post nahi mili.' };
+    if (!Array.isArray(p.likes)) p.likes = [];
+    const i = p.likes.indexOf(me.id);
+    if (i >= 0) p.likes.splice(i, 1); else p.likes.push(me.id);
+    saveDb();
+    return { ok: true, liked: i < 0, count: p.likes.length };
+  },
+  'POST /api/addcomment': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
+    const p = (db.posts || []).find(x => x.id === b.postId); if (!p) return { ok: false, error: 'Post nahi mili.' };
+    const text = String(b.text || '').trim().slice(0, 500);
+    if (!text) return { ok: false, error: 'Comment likhein.' };
+    if (!Array.isArray(p.comments)) p.comments = [];
+    const c = { id: uid(), userId: me.id, authorName: me.fullName, authorPhoto: me.facePhoto || '', text, createdAt: now() };
+    p.comments.push(c); saveDb();
+    return { ok: true, comment: c };
+  },
+  'GET /api/listcomments': (b, q) => {
+    const p = (db.posts || []).find(x => x.id === q.postId); if (!p) return { ok: true, comments: [] };
+    return { ok: true, comments: (p.comments || []).slice().sort((a, c) => a.createdAt - c.createdAt) };
+  },
   'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },
   'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
   'GET /api/gethomestats': () => ({ ok: true, users: db.profiles.length, workers: db.profiles.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open').length }),

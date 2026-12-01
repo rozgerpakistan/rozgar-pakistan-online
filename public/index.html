@@ -332,6 +332,13 @@ if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toS
    Fallback signal: the APK WebView must also add "RozgarPakistanAPK" to its
    user-agent string. Either signal hides Owner/Admin. Plain link (no flag,
    normal browser UA) shows Owner/Admin as before.
+   FIX 2 Dec 2026: the real APK (v6/v7 MainActivity.java) loads the PLAIN url
+   with no ?app=apk and sets NO custom user-agent, so neither signal ever
+   fired and the button showed in the app. Third signal added below: the
+   APK injects window.AndroidVoice (addJavascriptInterface, before loadUrl)
+   and its WebView UA carries "; wv)" / "Version/4.0 Chrome/" — Chrome on
+   Android has neither. Any of the three signals hides Owner/Admin.
+   Proper long-term fix: APK v8 should load ?app=apk (or set the UA).
    The flag is remembered in sessionStorage for this tab only, so it survives
    in-app reloads; ?app=link clears it again (owner opening the plain link).
    Hiding is UI-only: /api/adminpanel etc. still require the Owner PIN, so no
@@ -342,8 +349,10 @@ try{
   if(_appQ==='apk'){sessionStorage.setItem('rp_app','apk')}
   else if(_appQ==='link'||_appQ==='web'){sessionStorage.removeItem('rp_app')}
   IS_APK=sessionStorage.getItem('rp_app')==='apk'
-    ||/RozgarPakistanAPK/.test(navigator.userAgent||'');
-}catch(e){IS_APK=/RozgarPakistanAPK/.test(navigator.userAgent||'')}
+    ||/RozgarPakistanAPK/.test(navigator.userAgent||'')
+    ||(typeof window.AndroidVoice!=='undefined')
+    ||/;\s*wv\)|Version\/4\.0 Chrome\//.test(navigator.userAgent||'');
+}catch(e){IS_APK=/RozgarPakistanAPK/.test(navigator.userAgent||'')||(typeof window.AndroidVoice!=='undefined')}
 // Device name: phone model from the browser (real IMEI is not readable from a web page —
 // the app uses this per-device ID instead, like the Android ID in the APK).
 function guessDeviceName(){var ua=navigator.userAgent||'';if(/iPhone/.test(ua))return 'iPhone';if(/iPad/.test(ua))return 'iPad';var m=ua.match(/\(([^)]+)\)/);if(m){var parts=m[1].split(';').map(function(s){return s.trim()});var last=parts[parts.length-1];if(last&&!/^(Linux|Android|U;)/.test(last))return last}try{if(navigator.userAgentData&&navigator.userAgentData.platform)return navigator.userAgentData.platform}catch(e){}return navigator.platform||''}
@@ -639,7 +648,6 @@ async function renderProfile(app){
   +'<div class="small">'+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div>'
   +(me.role==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
   +(me.role==='customer'?'<p class="small">'+t('customerNoTick')+'</p>':'')
-  +'<div id="notifLine" style="margin-top:10px;font-size:14px"></div>'
   +'<div style="display:flex;gap:8px;margin-top:12px"><button class="pillbtn" style="flex:1" onclick="view=\'edit\';render()">✏️ '+t('editSecurity')+'</button></div>'
   +'<input type="file" id="fProfPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
   /* Complete Your ID Details card — single box, same as Muse: all fields here, one Verify button at the bottom */

@@ -32,10 +32,12 @@ function loadDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
   catch (e) {
     return { profiles: [], messages: [], calls: [], otps: [], friends: [],
-             reviews: [], jobs: [], reports: [], sessions: {}, settings: { appEmail: 'rozgerpakistan@gmail.com' } };
+             reviews: [], jobs: [], reports: [], sessions: {}, pushSubs: [], fcmTokens: [], settings: { appEmail: 'rozgerpakistan@gmail.com' } };
   }
 }
 let db = loadDb();
+if (!Array.isArray(db.pushSubs)) db.pushSubs = [];
+if (!Array.isArray(db.fcmTokens)) db.fcmTokens = [];
 function saveDb() { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -58,7 +60,7 @@ function ownerPinOk(pin) {
 const now = () => Date.now();
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 32 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
-function auth(req, b) { const t = (b && b.token) || req.headers['x-token']; if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
+function auth(req, b) { const t = (b && b.token) || (req && req.headers && req.headers['x-token']); if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
 function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return rest; }
 function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cnicFront, cnicBack, ...rest } = p; return rest; } // apni profile: CNIC number sirf khud ko dikhta hai, kisi aur ko nahi
 // Worker list/profile seen by others: NEVER show email or contact number — only location.
@@ -97,6 +99,110 @@ async function sendEmailHttps(to, subject, text) {
   }
   if (process.env.SMTP_PASS) return await sendEmailSmtp(to, subject, text);
   return false;
+}
+
+
+// ---------- Web Push (RFC 8291 aes128gcm + VAPID, pure Node crypto, no new deps) ----------
+// VAPID PUBLIC key (public — client mein embed karna safe hai):
+const VAPID_PUBLIC = 'BMz-T71CwyQ0OuhmVjMqMNaY_ber3dtpFYPYougFN6gZX4ud29HeCCgmHDfKJgNvsPZfrb_sKt7jMnouBCFIeZw';
+const VAPID_SUBJECT = 'mailto:rozgerpakistan@gmail.com';
+function b64urlDecode(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Buffer.from(s, 'base64'); }
+function b64urlEncode(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+// Private key sirf env se: Suga Variables mein VAPID_PRIVATE_KEY set karein.
+// Kabhi bhi is file ya GitHub mein private key NA likhein.
+function vapidPrivateKey() {
+  const d = process.env.VAPID_PRIVATE_KEY || '';
+  if (!d) return null;
+  try {
+    const ecdh = crypto.createECDH('prime256v1');
+    ecdh.setPrivateKey(b64urlDecode(d));
+    const pub = ecdh.getPublicKey();
+    return crypto.createPrivateKey({ key: { kty: 'EC', crv: 'P-256', x: b64urlEncode(pub.slice(1, 33)), y: b64urlEncode(pub.slice(33)), d }, format: 'jwk' });
+  } catch (e) { console.log('[vapid] private key ghalat hai:', e && e.message); return null; }
+}
+function derToRaw(der) {
+  let o = 0;
+  if (der[o++] !== 0x30) return null;
+  let len = der[o++]; if (len & 0x80) { const n = len & 0x7f; len = 0; for (let i = 0; i < n; i++) len = (len << 8) | der[o++]; }
+  if (der[o++] !== 0x02) return null;
+  const lenR = der[o++]; let r = der.slice(o, o + lenR); o += lenR;
+  if (der[o++] !== 0x02) return null;
+  const lenS = der[o++]; let s = der.slice(o, o + lenS);
+  const pad = (b) => { if (b.length > 32) b = b.slice(b.length - 32); const out = Buffer.alloc(32); b.copy(out, 32 - b.length); return out; };
+  return Buffer.concat([pad(r), pad(s)]);
+}
+function vapidJwt(priv, aud) {
+  const header = b64urlEncode(Buffer.from(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const payload = b64urlEncode(Buffer.from(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: VAPID_SUBJECT })));
+  const input = header + '.' + payload;
+  const der = crypto.sign('sha256', Buffer.from(input), priv);
+  const raw = derToRaw(der);
+  if (!raw) throw new Error('VAPID sign fail');
+  return input + '.' + b64urlEncode(raw);
+}
+function encryptPushPayload(sub, payloadStr) {
+  const salt = crypto.randomBytes(16);
+  const userPub = b64urlDecode(sub.keys.p256dh);
+  const ecdh = crypto.createECDH('prime256v1');
+  ecdh.generateKeys();
+  const localPub = ecdh.getPublicKey();
+  const shared = ecdh.computeSecret(userPub);
+  const info = Buffer.concat([Buffer.from('WebPush: info\0', 'utf8'), userPub, localPub]);
+  const prk = crypto.hkdfSync('sha256', shared, salt, info, 32);
+  const cek = crypto.hkdfSync('sha256', prk, salt, Buffer.from('Content-Encoding: aes128gcm\0', 'utf8'), 16);
+  const nonce = crypto.hkdfSync('sha256', prk, salt, Buffer.from('Content-Encoding: nonce\0', 'utf8'), 12);
+  const payload = Buffer.from(payloadStr, 'utf8');
+  const plain = Buffer.alloc(4096 - 16);
+  payload.copy(plain, 0);
+  plain[payload.length] = 2; // 0x02 delimiter, baaki zero padding
+  const cipher = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const ct = Buffer.concat([cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
+  const rs = Buffer.alloc(4); rs.writeUInt32BE(4096, 0);
+  return { body: Buffer.concat([salt, rs, Buffer.from([65]), localPub, ct]), salt, localPub };
+}
+async function sendWebPush(sub, payload) {
+  const priv = vapidPrivateKey();
+  if (!priv) { console.log('[push] VAPID_PRIVATE_KEY nahi set — push nahi bheja'); return { ok: false, reason: 'no-vapid' }; }
+  try {
+    const origin = new URL(sub.endpoint).origin;
+    const jwt = vapidJwt(priv, origin);
+    const enc = encryptPushPayload(sub, JSON.stringify(payload));
+    const res = await fetch(sub.endpoint, {
+      method: 'POST',
+      headers: {
+        'TTL': '86400',
+        'Content-Type': 'application/octet-stream',
+        'Content-Encoding': 'aes128gcm',
+        'Encryption': 'salt=' + b64urlEncode(enc.salt),
+        'Crypto-Key': 'dh=' + b64urlEncode(enc.localPub) + '; p256ecdsa=' + VAPID_PUBLIC,
+        'Authorization': 'vapid t=' + jwt + ', k=' + VAPID_PUBLIC
+      },
+      body: enc.body
+    });
+    if (res.status === 404 || res.status === 410) {
+      db.pushSubs = db.pushSubs.filter(x => x.endpoint !== sub.endpoint); saveDb();
+      console.log('[push] dead subscription hatayi:', String(sub.endpoint).slice(0, 60));
+      return { ok: false, reason: 'gone', status: res.status };
+    }
+    return { ok: res.ok, status: res.status };
+  } catch (e) { console.log('[push] send fail:', e && e.message); return { ok: false, reason: String(e && e.message || e) }; }
+}
+async function sendPushToProfile(profileId, payload) {
+  const subs = (db.pushSubs || []).filter(x => x.profileId === profileId);
+  let sent = 0, failed = 0;
+  for (const sub of subs) {
+    const r = await sendWebPush(sub, payload);
+    if (r.ok) sent++; else failed++;
+  }
+  return { sent, failed, total: subs.length };
+}
+function pushBodyForMessage(me, m) {
+  const who = me.fullName || '';
+  if (m.kind === 'voice') return '🎤 Voice message — ' + who;
+  if (m.kind === 'photo') return '📷 Photo — ' + who;
+  if (m.kind === 'video') return '🎬 Video — ' + who;
+  if (m.kind === 'location') return '📍 Location — ' + who;
+  return 'Naya message — ' + who + ': ' + String(m.text || '').slice(0, 80);
 }
 
 const routes = {
@@ -204,19 +310,22 @@ const routes = {
     if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
     if (b.kind === 'photo' && (b.size || 0) > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
     if (b.kind === 'video' && ((b.size || 0) > 20 * 1024 * 1024 || (b.duration || 0) > 60)) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
-    const m = { id: uid(), fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, createdAt: now() };
-    db.messages.push(m); saveDb(); return { ok: true, message: m };
+    const m = { id: uid(), fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, status: 'sent', createdAt: now() };
+    db.messages.push(m); saveDb();
+    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/' }).catch(() => {});
+    return { ok: true, message: m };
   },
   'GET /api/listinbox': (b, q) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const peerId = q.peerId;
     let msgs = db.messages.filter(m => (m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id));
-    let _chg = false; msgs.forEach(m => { if (m.toId === me.id && !m.read) { m.read = 1; _chg = true; } }); if (_chg) saveDb();
+    let _chg = false; msgs.forEach(m => { if (m.toId === me.id && (!m.read || m.status !== 'read')) { m.read = 1; m.status = 'read'; _chg = true; } }); if (_chg) saveDb();
     const calls = db.calls.filter(c => (c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
     return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };
   },
   'GET /api/unread': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    let _dv = false; db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent') { m.status = 'delivered'; _dv = true; } }); if (_dv) saveDb();
     const un = db.messages.filter(m => m.toId === me.id && !m.read);
     const byPeer = {}; un.forEach(m => { byPeer[m.fromId] = (byPeer[m.fromId] || 0) + 1; });
     const latest = un.length ? un[un.length - 1] : null;
@@ -234,7 +343,9 @@ const routes = {
   'POST /api/startcall': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
-    db.calls.push(c); saveDb(); return { ok: true, call: c };
+    db.calls.push(c); saveDb();
+    sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/' }).catch(() => {});
+    return { ok: true, call: c };
   },
   'GET /api/getincomingcall': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
@@ -363,6 +474,37 @@ const routes = {
     saveDb(); return { ok: true, suspendedUntil: p.suspendedUntil };
   },
   'GET /api/adminlistbadreviews': (b) => ({ ok: true, bad: db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })) }),
+  // ---------- web push ----------
+  'POST /api/push-subscribe': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const sub = b.subscription || {};
+    if (!sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return { ok: false, error: 'Subscription ghalat hai.' };
+    db.pushSubs = (db.pushSubs || []).filter(x => x.endpoint !== sub.endpoint);
+    db.pushSubs.push({ profileId: me.id, endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, createdAt: now() });
+    saveDb(); return { ok: true };
+  },
+  'POST /api/push-unsubscribe': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    db.pushSubs = (db.pushSubs || []).filter(x => !(x.endpoint === b.endpoint && x.profileId === me.id));
+    saveDb(); return { ok: true };
+  },
+  'GET /api/push-vapid': () => ({ ok: true, publicKey: VAPID_PUBLIC }),
+  'POST /api/push-test': async (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (!process.env.VAPID_PRIVATE_KEY) return { ok: false, error: 'VAPID_PRIVATE_KEY nahi set — Suga Variables mein set karein.' };
+    const r = await sendPushToProfile(me.id, { title: 'Rozgar Pakistan', body: 'Test notification — Rozgar Pakistan ki notifications ON hain.', tag: 'test', url: '/' });
+    return { ok: true, sent: r.sent, failed: r.failed, total: r.total };
+  },
+  // ---------- FCM (APK closed-app push) — sirf token store; bhejna tab jab Firebase project ho ----------
+  'POST /api/push-fcm-token': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (!b.fcmToken) return { ok: false, error: 'FCM token nahi mila.' };
+    db.fcmTokens = (db.fcmTokens || []).filter(x => x.token !== b.fcmToken);
+    db.fcmTokens.push({ profileId: me.id, token: b.fcmToken, device: b.device || '', createdAt: now() });
+    saveDb(); return { ok: true };
+  },
+  'GET /api/push-fcm-status': () => ({ ok: true, configured: !!process.env.FCM_SERVICE_ACCOUNT_JSON, note: process.env.FCM_SERVICE_ACCOUNT_JSON ? 'FCM set hai.' : 'FCM abhi set nahi — Firebase project chahiye.' }),
+  'POST /api/push-fcm-status': () => ({ ok: true, configured: !!process.env.FCM_SERVICE_ACCOUNT_JSON, note: process.env.FCM_SERVICE_ACCOUNT_JSON ? 'FCM set hai.' : 'FCM abhi set nahi — Firebase project chahiye.' }),
   'GET /api/health': () => ({ ok: true, service: 'rozgar-pakistan-online', time: new Date().toISOString(), users: db.profiles.length }),
   'GET /api/whoami': (b) => { const me = auth(null, b); return me ? { ok: true, profile: pubOwnProfile(me) } : { ok: false, error: 'Not logged in.' }; },
 };

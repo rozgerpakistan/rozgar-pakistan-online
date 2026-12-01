@@ -412,9 +412,11 @@ const routes = {
     // CUSTOMER: Email OTP hi uski verification hai — na Owner approval, na blue tick, kabhi nahi.
     if (me.role !== 'worker') { me.verified = 0; me.verifyPending = 0; saveDb(); return { ok: true, customer: true, note: 'Customer Email OTP se verify ho gaya — approval ya blue tick nahi.' }; }
     // WORKER: OTP sirf pehla step hai — CNIC front/back + face photo, phir Owner approval, tab blue tick.
+    // Dobara submit nahi — jab tak pending hai, Owner ke approval ka intezar karein (Pending card dikhta hai).
+    if (me.verifyPending === 1 && me.verified !== 1) return { ok: false, error: 'Verification pehle se pending hai — Owner ke approval ka intezar karein.' };
     if (!b.cnicFront && !me.cnicFront || !b.cnicBack && !me.cnicBack || !b.facePhoto && !me.facePhoto) return { ok: false, error: 'Worker ko CNIC front/back aur face photo dena lazmi hai.' };
-    me.verifyPending = 1; me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; me.cnicName = b.cnicName || me.cnicName; saveDb();
-    return { ok: true, note: 'Verification Owner ko bheji gayi — wo 24 ghante mein approve/reject karega.' };
+    me.verifyPending = 1; me.verifySubmittedAt = now(); me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; me.cnicName = b.cnicName || me.cnicName; saveDb();
+    return { ok: true, profile: pubOwnProfile(me), note: 'Verification Owner ko bheji gayi — wo 24 ghante mein approve/reject karega.' };
   },
   // ---------- inbox / chat (shared server — dono taraf dikhta hai) ----------
   'POST /api/sendinboxmessage': (b) => {
@@ -495,7 +497,29 @@ const routes = {
     const c = db.calls.find(x => x.id === b.callId); if (!c) return { ok: false, error: 'Call nahi mili.' };
     if (c.state === 'accepted' && c.answeredAt) c.durationMin = Math.max(1, Math.round((now() - c.answeredAt) / 60000));
     if (c.state === 'ringing') c.state = 'missed';
-    else c.state = 'ended'; saveDb(); return { ok: true, state: c.state, durationMin: c.durationMin || 0 };
+    else c.state = 'ended'; c.signals = []; saveDb(); return { ok: true, state: c.state, durationMin: c.durationMin || 0 };
+  },
+  // ---------- WebRTC voice signalling (SDP offer/answer + ICE, STUN-only, no TURN) ----------
+  // Caller bhejta hai offer, callee bhejta hai answer, dono bhejte hain ICE candidates.
+  // Signal sirf usi call ke caller/callee dekh sakte hain — koi teesra nahi.
+  'POST /api/callsignal': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const c = db.calls.find(x => x.id === b.callId); if (!c) return { ok: false, error: 'Call nahi mili.' };
+    if (c.callerId !== me.id && c.calleeId !== me.id) return { ok: false, error: 'Ye call aapki nahi hai.' };
+    if (c.state === 'ended' || c.state === 'missed' || c.state === 'noanswer' || c.state === 'declined') return { ok: false, error: 'Call khatam ho gayi.' };
+    const type = String(b.type || '');
+    if (type !== 'offer' && type !== 'answer' && type !== 'ice') return { ok: false, error: 'Ghalat signal.' };
+    if (!Array.isArray(c.signals)) c.signals = [];
+    const data = String(b.data == null ? '' : b.data).slice(0, 8000);
+    c.signals.push({ idx: (c.signals.length ? c.signals[c.signals.length - 1].idx + 1 : 0), from: me.id, type, data, at: now() });
+    if (c.signals.length > 100) c.signals.splice(0, c.signals.length - 100);
+    saveDb(); return { ok: true };
+  },
+  'GET /api/callsignal': (b, q) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const c = db.calls.find(x => x.id === q.callId); if (!c) return { ok: true, signals: [] };
+    if (c.callerId !== me.id && c.calleeId !== me.id) return { ok: false, error: 'Ye call aapki nahi hai.' };
+    return { ok: true, signals: (c.signals || []).filter(s => s.from !== me.id) };
   },
   'POST /api/logcall': (b) => ({ ok: true }),
   // ---------- presence ----------
@@ -648,7 +672,7 @@ const routes = {
     if (!ownerPinOk(q.pin || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     purgeDeleted(); // 30 din guzar gaye hon to woh accounts ab hamesha ke liye khatam
     // Self-heal: kisi customer ko ghalti se verified/tick ya pending mil gaya ho to hata dein — customer ko kabhi blue tick nahi.
-    let _fixed = false; db.profiles.forEach(x => { if (x.role !== 'worker' && (x.verified === 1 || x.verifyPending === 1)) { x.verified = 0; x.verifyPending = 0; _fixed = true; } }); if (_fixed) saveDb();
+    let _fixed = false; db.profiles.forEach(x => { if (x.role !== 'worker' && (x.verified === 1 || x.verifyPending === 1)) { x.verified = 0; x.verifyPending = 0; x.verifySubmittedAt = 0; _fixed = true; } }); if (_fixed) saveDb();
     const pending = db.profiles.filter(p => p.verifyPending === 1 || p.pendingName).map(p => {
       const { passwordHash, salt, ...rest } = p; return rest; // Owner ko CNIC photos bhi dikhte hain
     });
@@ -660,7 +684,7 @@ const routes = {
     if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
     // Approve: blue tick SIRF worker ko — customer ka naam badal sakta hai, lekin uska verified/tick hamesha 0 rahega.
-    if (b.approve) { if (p.pendingName) { p.fullName = p.pendingName; p.pendingName = ''; } if (p.role === 'worker' && p.verifyPending) p.verified = 1; if (p.role !== 'worker') p.verified = 0; p.verifyPending = 0; } else { p.verified = 0; p.verifyPending = 0; p.rejectReason = b.reason || ''; }
+    if (b.approve) { if (p.pendingName) { p.fullName = p.pendingName; p.pendingName = ''; } if (p.role === 'worker' && p.verifyPending) p.verified = 1; if (p.role !== 'worker') p.verified = 0; p.verifyPending = 0; p.verifySubmittedAt = 0; } else { p.verified = 0; p.verifyPending = 0; p.verifySubmittedAt = 0; p.rejectReason = b.reason || ''; }
     saveDb(); return { ok: true };
   },
   'POST /api/adminsetblocked': (b) => {

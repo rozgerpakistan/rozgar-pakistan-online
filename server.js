@@ -60,6 +60,7 @@ function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'applicati
 function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 32 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
 function auth(req, b) { const t = (b && b.token) || req.headers['x-token']; if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
 function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return rest; }
+function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cnicFront, cnicBack, ...rest } = p; return rest; } // apni profile: CNIC number sirf khud ko dikhta hai, kisi aur ko nahi
 // Worker list/profile seen by others: NEVER show email or contact number — only location.
 function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return rest; }
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
@@ -111,7 +112,7 @@ const routes = {
     const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, pendingName: '' };
     db.profiles.push(p); saveDb();
     const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
-    return { ok: true, token, profile: pubProfile(p) };
+    return { ok: true, token, profile: pubOwnProfile(p) };
   },
   'POST /api/login': (b) => {
     const c = String(b.email || '').trim();
@@ -130,7 +131,7 @@ const routes = {
     if (b.gps) p.lastGps = b.gps;
     p.lastLoginAt = now(); saveDb();
     const token = uid(); db.sessions[token] = { profileId: p.id, createdAt: now() }; saveDb();
-    return { ok: true, token, profile: pubProfile(p) };
+    return { ok: true, token, profile: pubOwnProfile(p) };
   },
   // ---------- OTP (20 min, auto-verify on client after 6 digits) ----------
   'POST /api/sendotpcode': async (b) => {
@@ -164,13 +165,13 @@ const routes = {
     if (!me || me.role === 'customer') list = list.filter(p => p.role === 'worker' && p.verified === 1);
     return { ok: true, profiles: list.map(p => (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p)) };
   },
-  'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p) }; },
+  'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); if (e && db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === e)) return { ok: false, error: 'Already Use' }; }
     if (b.mobile !== undefined) { const m = normPhone(b.mobile); if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Use' }; }
     ['mobile', 'email', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
-    if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubProfile(me) };
+    if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
   },
   'POST /api/changepassword': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
@@ -353,7 +354,7 @@ const routes = {
   },
   'GET /api/adminlistbadreviews': (b) => ({ ok: true, bad: db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })) }),
   'GET /api/health': () => ({ ok: true, service: 'rozgar-pakistan-online', time: new Date().toISOString(), users: db.profiles.length }),
-  'GET /api/whoami': (b) => { const me = auth(null, b); return me ? { ok: true, profile: pubProfile(me) } : { ok: false, error: 'Not logged in.' }; },
+  'GET /api/whoami': (b) => { const me = auth(null, b); return me ? { ok: true, profile: pubOwnProfile(me) } : { ok: false, error: 'Not logged in.' }; },
 };
 
 const server = http.createServer(async (req, res) => {

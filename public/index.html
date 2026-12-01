@@ -160,6 +160,27 @@ let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=
 let callState=null, callTimer=null, callSecs=0, micStream=null, micOn=true, spkOn=true, ringAudio=null;
 let deviceId=localStorage.getItem('rp_device')||'';
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
+/* ---- APK vs owner link (same server, same accounts, same data — NOT two apps) ----
+   The APK is the SAME app as the link: same Suga URL/server, same sign-up/login
+   (an ID made on the link logs in on the APK and vice versa), same messages,
+   calls and workers. The ONLY difference is the Owner/Admin UI.
+   APK v6 MUST load the link with this exact URL flag:
+     https://l7kbeb87crzb-production-6xegkmvw.us-central1.suga.run/?app=apk
+   Fallback signal: the APK WebView must also add "RozgarPakistanAPK" to its
+   user-agent string. Either signal hides Owner/Admin. Plain link (no flag,
+   normal browser UA) shows Owner/Admin as before.
+   The flag is remembered in sessionStorage for this tab only, so it survives
+   in-app reloads; ?app=link clears it again (owner opening the plain link).
+   Hiding is UI-only: /api/adminpanel etc. still require the Owner PIN, so no
+   owner data ever leaks to an APK client. */
+var IS_APK=false;
+try{
+  var _appQ=new URLSearchParams(location.search).get('app');
+  if(_appQ==='apk'){sessionStorage.setItem('rp_app','apk')}
+  else if(_appQ==='link'||_appQ==='web'){sessionStorage.removeItem('rp_app')}
+  IS_APK=sessionStorage.getItem('rp_app')==='apk'
+    ||/RozgarPakistanAPK/.test(navigator.userAgent||'');
+}catch(e){IS_APK=/RozgarPakistanAPK/.test(navigator.userAgent||'')}
 // Device name: phone model from the browser (real IMEI is not readable from a web page —
 // the app uses this per-device ID instead, like the Android ID in the APK).
 function guessDeviceName(){var ua=navigator.userAgent||'';if(/iPhone/.test(ua))return 'iPhone';if(/iPad/.test(ua))return 'iPad';var m=ua.match(/\(([^)]+)\)/);if(m){var parts=m[1].split(';').map(function(s){return s.trim()});var last=parts[parts.length-1];if(last&&!/^(Linux|Android|U;)/.test(last))return last}try{if(navigator.userAgentData&&navigator.userAgentData.platform)return navigator.userAgentData.platform}catch(e){}return navigator.platform||''}
@@ -232,7 +253,7 @@ async function render(){
   if(view==='profile')return renderProfile(app);
   if(view==='verify')return renderVerify(app);
   if(view==='worker')return renderWorker(app);
-  if(view==='owner')return renderOwner(app);
+  if(view==='owner'){if(IS_APK){view='profile';return renderProfile(app)}return renderOwner(app)}
   if(view==='edit')return renderEdit(app);
   renderHome(app);
 }
@@ -491,7 +512,7 @@ async function renderProfile(app){
   +'<label>Write your problem</label><textarea id="hText" rows="3" placeholder="'+t('reportProb')+'"></textarea>'
   +'<div class="err" id="eHelp"></div>'
   +'<button class="btn orange" onclick="sendHelpRequest()">Send Help Request</button></div>'
-  +'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>'
+  +(IS_APK?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
   +'<button class="btn red" onclick="logout()">'+t('logout')+'</button>'
   +'<p class="small" style="text-align:center;margin-top:12px">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
   }catch(e){ app.innerHTML='<div class="card"><h3>Profile error</h3><p class="small">'+esc(String(e&&e.message||e))+'</p><p class="small">Home par wapas ja kar dobara Profile dabayein.</p></div>'; }
@@ -579,6 +600,8 @@ async function saveEdit(){
 /* ================= owner / admin: PIN first, no Listen button ================= */
 let ownerPin='', ownerData=null, ownerPinSetKnown=null;
 function renderOwner(app){
+  /* APK mode: Owner never renders, even if view='owner' is forced — back to Profile. */
+  if(IS_APK){view='profile';return renderProfile(app)}
   if(!ownerPin){
     if(ownerPinSetKnown===null){
       app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>👑 '+t('ownerAdmin')+'</h2><p class="small">'+t('sending')+'</p></div>';

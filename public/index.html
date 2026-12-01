@@ -84,9 +84,9 @@ body.dark .rolepill{background:#1d4a34;color:#eef6f1}
 .row{display:flex;gap:10px;align-items:center}
 .row .grow{flex:1;min-width:0}
 .pill{font-size:12px;font-weight:700}
-.bubble{max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;word-break:break-word;line-height:1.35;font-size:16px}
+.bubble{display:block;width:fit-content;max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;word-break:break-word;line-height:1.35;font-size:16px}
 .bubble.me{background:#dcf8c6;margin-left:auto;color:#111}
-.bubble.them{background:#fff;color:#111}
+.bubble.them{background:#fff;color:#111;margin-right:auto}
 body.dark .bubble.me{background:#005c4b;color:#fff}
 body.dark .bubble.them{background:#1f2c34;color:#eef6f1}
 .bubble .tm{display:inline-block;float:right;font-size:11px;color:#667781;margin:9px 0 0 10px;line-height:1;white-space:nowrap}
@@ -95,18 +95,18 @@ body.dark .bubble.them{background:#1f2c34;color:#eef6f1}
 .bubble.call .miss{color:var(--red)}
 .chathead{position:sticky;top:0;z-index:5;background:#062b1f;color:#fff;border-radius:12px;padding:10px}
 .wa-chatcard{padding:0!important;overflow:hidden;background:#EFEAE2!important;border-radius:0;margin:-10px -10px 0;box-shadow:none}
-.wa-head{position:sticky;top:0;z-index:5;background:#075E54;color:#fff;border-radius:0;padding:6px 12px;display:flex;align-items:center;gap:10px;min-height:62px}
+.wa-head{position:sticky;top:0;z-index:5;background:#075E54;color:#fff;border-radius:0;padding:8px 12px;display:flex;align-items:center;gap:10px;min-height:58px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .wa-head .onlinedot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#25D366;margin-right:5px;vertical-align:middle}
-.wa-head .avatar{width:44px!important;height:44px!important;flex:none}
+.wa-head .avatar{width:40px!important;height:40px!important;flex:none}
 .wa-back{background:none;border:0;color:#fff;cursor:pointer;padding:6px;flex:none;line-height:1;display:flex;align-items:center;justify-content:center}
 .wa-back svg{width:26px;height:26px;display:block}
-.wa-name{font-size:19px;font-weight:700;color:#fff;line-height:1.25}
-.wa-status{font-size:13px;color:#D1E7DD;line-height:1.2}
+.wa-name{font-size:16px;font-weight:600;color:#fff;line-height:1.25;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.wa-status{font-size:12px;color:#D1E7DD;line-height:1.2}
 .wa-callbtn{background:none;border:0;cursor:pointer;padding:8px;flex:none;margin-left:auto;display:flex;align-items:center;justify-content:center}
 .wa-callbtn svg{width:26px;height:26px;display:block}
 .wa-chatbox{background-color:#EFEAE2;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27180%27%20height%3D%27180%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23000000%27%20stroke-opacity%3D%270.05%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2722%27%20cy%3D%2722%27%20r%3D%279%27%2F%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%2720%27%20r%3D%271.2%27%20fill%3D%27%23000%27%2F%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2720%27%20r%3D%271.2%27%20fill%3D%27%23000%27%2F%3E%3Cpath%20d%3D%27M18%2026q4%203%208%200%27%2F%3E%3Cpath%20d%3D%27M70%2018l3%206%206%201-4.5%204.5%201%206.5-5.5-3-5.5%203%201-6.5L61%2025l6-1z%27%2F%3E%3Crect%20x%3D%27120%27%20y%3D%2712%27%20width%3D%2726%27%20height%3D%2720%27%20rx%3D%274%27%2F%3E%3Cpath%20d%3D%27M126%2012v-4h14v4%27%2F%3E%3Ccircle%20cx%3D%27133%27%20cy%3D%2722%27%20r%3D%274%27%2F%3E%3Cpath%20d%3D%27M20%2070q6-6%2012%200t12%200%27%2F%3E%3Cpath%20d%3D%27M80%2062h14l-7%2012z%27%2F%3E%3Ccircle%20cx%3D%27140%27%20cy%3D%2770%27%20r%3D%278%27%2F%3E%3Cpath%20d%3D%27M137%2070h6M140%2067v6%27%2F%3E%3Cpath%20d%3D%27M22%20120c4-5%2010-5%2012%200s-2%208-6%208-10-3-6-8z%27%2F%3E%3Cpath%20d%3D%27M70%20115l4%208%208%201-6%206%201.5%208.5-7.5-4-7.5%204L64%20130l-6-6%208-1z%27%2F%3E%3Cpath%20d%3D%27M125%20118v14M118%20125h14%27%2F%3E%3Cpath%20d%3D%27M150%20130q7-7%2014%200%27%2F%3E%3Ccircle%20cx%3D%2745%27%20cy%3D%27155%27%20r%3D%277%27%2F%3E%3Cpath%20d%3D%27M95%20150l5%205M100%20150l-5%205%27%2F%3E%3Cpath%20d%3D%27M140%20160h16M148%20152v16%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:180px 180px;padding:12px 10px;min-height:300px}
 body.dark .wa-chatbox{background-color:#0b141a}
-.bubble{box-shadow:0 1px 1px rgba(0,0,0,.18)}
+.bubble{box-shadow:0 1px 1.5px rgba(0,0,0,.14)}
 .bubble.me{border-radius:12px 4px 12px 12px}
 .bubble.them{border-radius:4px 12px 12px 12px}
 .bubble.photobubble{padding:3px;max-width:78%}

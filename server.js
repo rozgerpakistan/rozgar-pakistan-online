@@ -9,10 +9,12 @@
 // disk, so data is lost on restart/redeploy — fine for the 2-4 person test, NOT
 // for production. Free Postgres on Render expires after ~30 days (see README).
 // OTP: Gmail SMTP (smtp.gmail.com:465) is BLOCKED on Render Free (and on Railway
-// Free/Trial/Hobby). So OTP email here goes via an HTTPS email API when
+// Free/Trial/Hobby) and on Suga Free. So OTP email here goes via an HTTPS email API when
 // BREVO_API_KEY (or RESEND_API_KEY) is set; otherwise the code is only written
 // to the server log (local test mode, ALLOW_TEST_OTP=1) and NEVER returned to
-// the client. The owner's Gmail App Password is NOT used on Render Free.
+// the client. The owner's Gmail App Password is NOT used on free hosts.
+// Mailjet ticket 4359095 is still under review — no Mailjet sender is wired yet;
+// when Mailjet approves, add a MAILJET_API_KEY branch here the same way.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -30,7 +32,7 @@ function loadDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
   catch (e) {
     return { profiles: [], messages: [], calls: [], otps: [], friends: [],
-             reviews: [], jobs: [], sessions: {}, settings: { appEmail: 'rozgerpakistan@gmail.com' } };
+             reviews: [], jobs: [], reports: [], sessions: {}, settings: { appEmail: 'rozgerpakistan@gmail.com' } };
   }
 }
 let db = loadDb();
@@ -38,11 +40,28 @@ function saveDb() { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const uid = () => crypto.randomBytes(8).toString('hex');
+// Owner PIN: env OWNER_PIN (set by the owner in Suga Variables) wins; otherwise the
+// PIN the owner sets inside the app (PIN + Confirm PIN) is stored HASHED in
+// db.settings (ownerPinHash + ownerPinSalt) — never plain text, never hardcoded.
+// There is NO default PIN: if neither is set, the panel stays closed and the
+// client shows "PIN set nahi hai" instead of accepting any PIN.
+const OWNER_ENV_PIN = process.env.OWNER_PIN || '';
+function ownerPinSet() { return !!OWNER_ENV_PIN || !!(db.settings && db.settings.ownerPinHash); }
+function ownerPinOk(pin) {
+  const p = String(pin || '');
+  if (!p) return false;
+  if (OWNER_ENV_PIN && p === OWNER_ENV_PIN) return true;
+  const s = db.settings || {};
+  if (s.ownerPinHash && s.ownerPinSalt) return sha(s.ownerPinSalt + p) === s.ownerPinHash;
+  return false;
+}
 const now = () => Date.now();
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
-function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 25 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
-function auth(req, b) { const t = (b && b.token) || (req && req.headers && req.headers['x-token']); if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
+function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 32 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
+function auth(req, b) { const t = (b && b.token) || req.headers['x-token']; if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
 function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return rest; }
+// Worker list/profile seen by others: NEVER show email or contact number — only location.
+function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return rest; }
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
 
 // --- HTTPS email API (Brevo first, Resend second). No SMTP on free tiers. ---
@@ -70,7 +89,7 @@ const routes = {
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
     if (dup) return { ok: false, error: 'Already Use', field: 'contact' };
     const salt = uid(); const id = uid();
-    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', facePhoto: '', blocked: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null };
+    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', facePhoto: '', blocked: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, pendingName: '' };
     db.profiles.push(p); saveDb();
     const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubProfile(p) };
@@ -80,6 +99,8 @@ const routes = {
     const p = db.profiles.find(x => c.includes('@') ? x.email.toLowerCase() === c.toLowerCase() : (x.mobile && normPhone(x.mobile) === normPhone(c)));
     if (!p || p.passwordHash !== sha(p.salt + (b.password || ''))) return { ok: false, error: 'Email/number ya password ghalat hai.' };
     if (p.blocked) return { ok: false, error: 'Ye account block hai. Owner se rabta karein.' };
+    // One ID, one mobile: a login from a different device moves the session there —
+    // the old device's sessions are removed, so the same ID cannot stay live on two mobiles.
     if (b.deviceId) {
       if (p.deviceId && p.deviceId !== b.deviceId) {
         for (const tk of Object.keys(db.sessions)) if (db.sessions[tk].profileId === p.id) delete db.sessions[tk];
@@ -88,6 +109,7 @@ const routes = {
     }
     if (b.deviceName) p.deviceName = b.deviceName;
     if (b.gps) p.lastGps = b.gps;
+    p.lastLoginAt = now(); saveDb();
     const token = uid(); db.sessions[token] = { profileId: p.id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubProfile(p) };
   },
@@ -121,13 +143,12 @@ const routes = {
     if (q.city) list = list.filter(p => p.city === q.city);
     // Customer ko sirf Owner-verified worker dikhta hai; unverified kahin nahi.
     if (!me || me.role === 'customer') list = list.filter(p => p.role === 'worker' && p.verified === 1);
-    return { ok: true, profiles: list.map(pubProfile) };
+    return { ok: true, profiles: list.map(p => (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p)) };
   },
-  'GET /api/getprofile': (b, q) => ({ ok: true, profile: pubProfile(db.profiles.find(p => p.id === q.id)) || null }),
+  'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    ['fullName', 'mobile', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
-    if (b.gps) me.lastGps = b.gps;
+    ['mobile', 'email', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubProfile(me) };
   },
   'POST /api/verifyprofile': (b) => {
@@ -141,6 +162,11 @@ const routes = {
   'POST /api/sendinboxmessage': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
+    // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
+    if (me.role === 'customer' && to.role === 'customer') return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
+    // Customer tab tak message nahi kar sakta jab tak uski verification mukammal na ho
+    // (poora naam + mobile + mukammal pata + Email OTP).
+    if (me.role === 'customer' && (!me.otpVerified || !me.province || !me.city || !me.mohalla)) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
     if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
     if (b.kind === 'photo' && (b.size || 0) > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
     if (b.kind === 'video' && ((b.size || 0) > 20 * 1024 * 1024 || (b.duration || 0) > 60)) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
@@ -157,6 +183,8 @@ const routes = {
   'GET /api/inboxlist': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const peers = {}; db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (other) peers[other] = m; });
+    // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye.
+    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (other && !peers[other]) peers[other] = { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt }; });
     return { ok: true, chats: Object.entries(peers).map(([id, last]) => ({ peer: pubProfile(db.profiles.find(p => p.id === id)), last })) };
   },
   // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
@@ -203,15 +231,76 @@ const routes = {
   'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },
   'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
   'GET /api/gethomestats': () => ({ ok: true, users: db.profiles.length, workers: db.profiles.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open').length }),
-  // ---------- owner (PIN via env OWNER_PIN; test default 1234 — production mein zaroor badlein) ----------
+  // ---------- media upload (photo / video / voice files land on the server) ----------
+  'POST /api/uploadmedia': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const data = String(b.data || '');
+    if (!data.startsWith('data:')) return { ok: false, error: 'File data nahi mili.' };
+    const m = data.match(/^data:([^;]+);base64,(.+)$/);
+    if (!m) return { ok: false, error: 'File data ghalat hai.' };
+    const buf = Buffer.from(m[2], 'base64');
+    const kind = b.kind || 'photo';
+    if (kind === 'photo' && buf.length > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
+    if (kind === 'video' && buf.length > 20 * 1024 * 1024) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
+    const ext = (m[1].split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
+    const name = uid() + '.' + ext;
+    const dir = path.join(DATA_DIR, 'media');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, name), buf);
+    return { ok: true, url: '/media/' + name };
+  },
+  // ---------- name change goes to Owner for approval, never applies directly ----------
+  'POST /api/requestnamechange': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const nm = String(b.newName || '').trim();
+    if (!nm) return { ok: false, error: 'Naya naam likhein.' };
+    me.pendingName = nm; saveDb(); return { ok: true, note: 'Naam ki tabdeeli Owner ko bheji gayi — manzori ke baad lage gi.' };
+  },
+  // ---------- Help Centre report (Rozgar Pakistan) ----------
+  'POST /api/report': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (!db.reports) db.reports = [];
+    db.reports.push({ id: uid(), by: me.id, byName: me.fullName, person: String(b.person || ''), text: String(b.text || ''), createdAt: now() });
+    saveDb(); return { ok: true };
+  },
+  // ---------- owner (PIN: env OWNER_PIN, or the in-app PIN stored hashed in db.settings) ----------
+  'GET /api/ownerstatus': () => ({ ok: true, pinSet: ownerPinSet() }),
+  'POST /api/setownerpin': (b) => {
+    if (ownerPinSet()) return { ok: false, error: 'Owner PIN pehle se set hai — panel se Change PIN use karein.' };
+    const pin = String(b.pin || ''), confirm = String(b.confirmPin || '');
+    if (pin.length < 4) return { ok: false, error: 'PIN kam az kam 4 harf ka ho.' };
+    if (pin !== confirm) return { ok: false, error: 'Dono PIN same nahi hain — dobara likhein.' };
+    const salt = uid();
+    if (!db.settings) db.settings = {};
+    db.settings.ownerPinSalt = salt; db.settings.ownerPinHash = sha(salt + pin); saveDb();
+    return { ok: true };
+  },
+  'POST /api/changeownerpin': (b) => {
+    if (!ownerPinOk(b.oldPin)) return { ok: false, error: 'Purana PIN ghalat hai.' };
+    const pin = String(b.pin || ''), confirm = String(b.confirmPin || '');
+    if (pin.length < 4) return { ok: false, error: 'PIN kam az kam 4 harf ka ho.' };
+    if (pin !== confirm) return { ok: false, error: 'Dono PIN same nahi hain — dobara likhein.' };
+    const salt = uid();
+    if (!db.settings) db.settings = {};
+    db.settings.ownerPinSalt = salt; db.settings.ownerPinHash = sha(salt + pin); saveDb();
+    return { ok: true };
+  },
+  'GET /api/adminpanel': (b, q) => {
+    if (!ownerPinSet()) return { ok: false, error: 'no_pin', pinSet: false };
+    if (!ownerPinOk(q.pin || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const pending = db.profiles.filter(p => p.verifyPending === 1 || p.pendingName).map(p => {
+      const { passwordHash, salt, ...rest } = p; return rest; // Owner ko CNIC photos bhi dikhte hain
+    });
+    return { ok: true, pending, bad: db.reviews.filter(r => r.stars <= 2), reports: db.reports || [], users: db.profiles.map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
+  },
   'POST /api/adminreviewverification': (b) => {
-    if (String(b.ownerPin || '') !== (process.env.OWNER_PIN || '1234')) return { ok: false, error: 'Owner PIN ghalat.' };
+    if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
-    if (b.approve) { p.verified = 1; p.verifyPending = 0; } else { p.verified = 0; p.verifyPending = 0; p.rejectReason = b.reason || ''; }
+    if (b.approve) { p.verified = 1; p.verifyPending = 0; if (p.pendingName) { p.fullName = p.pendingName; p.pendingName = ''; } } else { p.verified = 0; p.verifyPending = 0; p.rejectReason = b.reason || ''; }
     saveDb(); return { ok: true };
   },
   'POST /api/adminsetblocked': (b) => {
-    if (String(b.ownerPin || '') !== (process.env.OWNER_PIN || '1234')) return { ok: false, error: 'Owner PIN ghalat.' };
+    if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
     p.blocked = b.blocked ? 1 : 0; saveDb(); return { ok: true };
   },
@@ -231,6 +320,17 @@ const server = http.createServer(async (req, res) => {
       const out = await routes[key](b, q);
       return send(res, 200, out);
     } catch (e) { return send(res, 500, { ok: false, error: String(e && e.message || e) }); }
+  }
+  // uploaded media files (data/media/...)
+  if (u.pathname.startsWith('/media/')) {
+    const fp = path.join(DATA_DIR, 'media', path.basename(u.pathname));
+    if (fs.existsSync(fp)) {
+      const ext = path.extname(fp).toLowerCase();
+      const mt = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' }[ext] || 'application/octet-stream';
+      res.writeHead(200, { 'Content-Type': mt });
+      fs.createReadStream(fp).pipe(res); return;
+    }
+    return send(res, 404, { ok: false, error: 'Media nahi mili.' });
   }
   // static client
   let fp = path.join(PUBLIC_DIR, u.pathname === '/' ? 'index.html' : u.pathname);

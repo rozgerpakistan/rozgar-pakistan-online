@@ -1,64 +1,718 @@
 <!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rozgar Pakistan — Online</title><script src="data.js"></script>
-<style>body{font-family:system-ui;margin:0;background:#0b3d2e;color:#fff}header{background:#062b1f;padding:12px;text-align:center}header h1{margin:0;font-size:22px}.card{background:#fff;color:#111;border-radius:12px;padding:14px;margin:10px}.btn{background:#0b7a3e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:16px;width:100%;margin-top:8px}input,select,textarea{width:100%;padding:10px;margin:6px 0;border:1px solid #999;border-radius:8px;font-size:16px;box-sizing:border-box}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.trade{background:#e8f5e9;border-radius:10px;padding:10px;text-align:center;cursor:pointer}.small{font-size:13px;color:#555}.bubble{max-width:80%;padding:8px 10px;border-radius:12px;margin:6px}.me{background:#dcf8c6;margin-left:auto}.them{background:#fff}.miss{color:#d92d20;font-weight:bold}.red{color:#d92d20}nav{position:fixed;bottom:0;left:0;right:0;background:#062b1f;display:flex}nav button{flex:1;background:none;border:0;color:#fff;padding:12px;font-size:15px}</style></head>
-<body><header><h1>Rozgar Pakistan</h1><div id="hdrSub" class="small" style="color:#cfe8d8">Online — doosre phone se bhi baat hoti hai</div>
-<button onclick="toggleLang()" style="margin-top:6px">English / اردو</button></header>
-<main style="padding-bottom:60px" id="app"></main>
-<nav><button onclick="show('home')">Home</button><button onclick="show('friends')">Friends</button><button onclick="show('inbox')">Inbox</button><button onclick="show('profile')">Profile</button></nav>
+<style>
+:root{--green:#0b3d2e;--green2:#062b1f;--acc:#0b7a3e;--acc2:#14532d;--orange:#e8722a;--red:#d92d20;--blue:#297EFB}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:linear-gradient(180deg,#0b3d2e,#062b1f);color:#fff;min-height:100vh}
+body.light{background:linear-gradient(180deg,#0b3d2e,#083322)}
+header{background:#062b1f;padding:14px 10px 10px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08)}
+header img.logo{width:72px;height:72px;object-fit:contain;background:#fff;border-radius:16px;padding:4px}
+header h1{margin:6px 0 0;font-size:26px;color:#fff}
+header .sub{color:#cfe8d8;font-size:14px;margin-top:2px}
+header .hbtns{margin-top:8px;display:flex;gap:8px;justify-content:center}
+header .hbtns button{background:#fff;color:#062b1f;border:0;border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
+main{padding:10px 10px 110px;max-width:560px;margin:0 auto}
+.card{background:#fff;color:#111;border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+body.dark .card{background:#122b21;color:#eef6f1}
+body.dark .card .small{color:#a9c4b4}
+h2{margin:2px 0 4px;font-size:22px}
+h3{margin:8px 0}
+.small{font-size:13px;color:#555}
+.muted{color:#777;font-size:13px}
+label{display:block;font-weight:700;margin:12px 0 2px;font-size:15px}
+label .req{color:var(--red)}
+input,select,textarea{width:100%;padding:12px;margin:4px 0;border:1.5px solid #999;border-radius:10px;font-size:16px;box-sizing:border-box;background:#fff;color:#111}
+body.dark input,body.dark select,body.dark textarea{background:#0f211a;color:#eef6f1;border-color:#3a5a4a}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc)}
+.fieldrow{display:flex;align-items:center;gap:8px}
+.fieldrow label{flex:1;margin:0}
+.listen{background:#14532d;color:#fff;border:0;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.listen.playing{background:#b45309}
+.err{color:var(--red);font-size:13px;font-weight:700;min-height:16px;margin:2px 0}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:13px 14px;font-size:17px;width:100%;margin-top:10px;cursor:pointer;font-weight:700}
+.btn.dark{background:var(--acc2)}
+.btn.orange{background:var(--orange);font-size:18px;padding:15px}
+.btn.red{background:var(--red)}
+.btn.grey{background:#666}
+.btn.small{width:auto;padding:8px 14px;font-size:14px;margin-top:6px}
+.btn:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.trade{background:#e8f5e9;border-radius:12px;padding:12px 4px;text-align:center;cursor:pointer;color:#111}
+body.dark .trade{background:#1d4a34;color:#eef6f1}
+.trade .ic{font-size:26px}
+.trade .nm{font-size:13px;font-weight:700;line-height:1.2}
+.trade .ur{font-size:12px;color:#555}
+body.dark .trade .ur{color:#a9c4b4}
+nav{position:fixed;bottom:0;left:0;right:0;background:#062b1f;display:flex;z-index:50;border-top:1px solid rgba(255,255,255,.12);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:#fff;padding:13px 2px;font-size:15px;cursor:pointer}
+nav button.on{color:#7ddba4;font-weight:700}
+.tick{width:1em;height:1em;vertical-align:-0.12em;display:inline-block}
+.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#cfe8d8}
+.avatar.big{width:96px;height:96px}
+.row{display:flex;gap:10px;align-items:center}
+.row .grow{flex:1;min-width:0}
+.pill{font-size:12px;font-weight:700}
+.bubble{max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;word-break:break-word;line-height:1.35}
+.bubble.me{background:#dcf8c6;margin-left:auto;color:#111}
+.bubble.them{background:#fff;color:#111}
+body.dark .bubble.me{background:#005c4b;color:#fff}
+body.dark .bubble.them{background:#1f2c34;color:#eef6f1}
+.bubble .tm{font-size:11px;color:#777;text-align:right}
+.bubble.call{font-weight:600}
+.bubble.call .miss{color:var(--red)}
+.chathead{position:sticky;top:0;z-index:5;background:#062b1f;color:#fff;border-radius:12px;padding:10px}
+.composer{display:flex;gap:6px;align-items:center;margin-top:8px}
+.composer input{flex:1;margin:0}
+.icbtn{background:#e8f5e9;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;flex:none;color:#111}
+body.dark .icbtn{background:#1d4a34;color:#fff}
+.icbtn.rec{background:#d92d20;color:#fff}
+.cnicrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cnicbox{border:1.5px dashed #999;border-radius:10px;padding:10px;text-align:center;cursor:pointer}
+.cnicbox img{max-width:100%;max-height:120px;border-radius:8px}
+.otprow{display:flex;gap:8px;align-items:center}
+.otprow input{flex:1}
+.otptimer{font-size:13px;font-weight:700;color:var(--acc2);white-space:nowrap}
+.stars{font-size:30px;cursor:pointer;letter-spacing:4px}
+.stars .on{color:#f5a623}
+.stars .off{color:#ccc}
+.tabs{display:flex;gap:8px;margin:8px 0}
+.tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid #999;background:#f1f1f1;cursor:pointer;font-weight:700;color:#111}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.rolebox{border:2px solid #999;border-radius:12px;padding:14px;text-align:center;cursor:pointer;flex:1;font-weight:700}
+.rolebox.on{border-color:var(--acc);background:#e8f5e9}
+body.dark .rolebox.on{background:#1d4a34}
+.calloverlay{position:fixed;inset:0;background:#062b1f;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:20px;text-align:center}
+.calloverlay .avatar.big{width:120px;height:120px}
+.callbtns{display:flex;gap:18px;margin-top:26px}
+.callbtns .cb{width:64px;height:64px;border-radius:50%;border:0;font-size:26px;cursor:pointer;color:#fff}
+.cb.green{background:#25d366}.cb.red{background:var(--red);width:76px;height:76px;font-size:32px}
+.cb.white{background:#fff;color:#111;width:56px;height:56px;font-size:22px}
+.cb.white.off{background:#555;color:#fff}
+.endcall{width:84px;height:84px;border-radius:50%;background:var(--red);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:26px}
+.endcall svg{width:44px;height:44px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.overlay .box{background:#fff;color:#111;border-radius:16px;padding:16px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
+body.dark .overlay .box{background:#122b21;color:#eef6f1}
+.cropwrap{width:100%;height:280px;overflow:hidden;position:relative;background:#222;border-radius:12px;touch-action:none}
+.cropwrap img{position:absolute;max-width:none;cursor:grab}
+.center{text-align:center}
+.link{color:#0b7a3e;font-weight:700;cursor:pointer;text-decoration:underline}
+body.dark .link{color:#7ddba4}
+audio{max-width:100%}
+img.msgimg{max-width:100%;border-radius:10px}
+video.msgvid{max-width:100%;border-radius:10px}
+.divider{border-top:1px solid #ddd;margin:12px 0}
+body.dark .divider{border-color:#2c4a3a}
+.listitem{padding:10px 2px;border-bottom:1px solid #e5e5e5;cursor:pointer}
+body.dark .listitem{border-color:#2c4a3a}
+.badge{background:var(--red);color:#fff;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700}
+</style></head>
+<body>
+<header><img class="logo" src="logo-icon.png" alt="Rozgar Pakistan logo"><h1>Rozgar Pakistan</h1><div class="sub" id="hdrSub">Jobs &amp; Careers Across Pakistan</div>
+<div class="hbtns"><button id="langBtn" onclick="toggleLang()">English / اردو</button><button id="themeBtn" onclick="toggleTheme()">Dark</button></div></header>
+<main id="app"></main>
+<nav id="bottomnav">
+<button data-v="home" onclick="show('home')">🏠 <span class="navt" data-k="navHome">Home</span></button>
+<button data-v="friends" onclick="show('friends')">👥 <span class="navt" data-k="navFriends">Friends</span></button>
+<button data-v="inbox" onclick="show('inbox')">💬 <span class="navt" data-k="navInbox">Inbox</span></button>
+<button data-v="profile" onclick="show('profile')">👤 <span class="navt" data-k="navProfile">Profile</span></button>
+</nav>
+<div id="modal"></div>
+<div id="callui"></div>
 <script>
-let me=null, token=localStorage.getItem('rp_token')||'', lang='ur', view='home', peer=null, pollTimer=null, presenceTimer=null;
-const T={ur:{signup:'Sign Up',login:'Login',name:'Full Name (CNIC wala)',contact:'Email ya Mobile Number',pass:'Password',home:'Ghar baithe rozgar dhoondein, bahar jane ki zaroorat nahi'},en:{signup:'Sign Up',login:'Login',name:'Full Name (as on CNIC)',contact:'Email or Mobile Number',pass:'Password',home:'Find work from home, no need to go out'}};
-function t(k){return T[lang][k]||k}
-function toggleLang(){lang=lang==='ur'?'en':'ur';render()}
-function speak(txt){try{const u=new SpeechSynthesisUtterance(txt);u.lang='ur-PK';speechSynthesis.speak(u)}catch(e){}}
+'use strict';
+/* Rozgar Pakistan — online client. Same rules as the live Muse app (v77).
+   Server API: signup/login/whoami, sendotpcode/verifyotpcode, updateprofile/
+   verifyprofile, listprofiles/getprofile, inboxlist/listinbox/sendinboxmessage,
+   startcall/pollcall/answercall/endcallsignal/getincomingcall, touchpresence/
+   gooffline/getpresence, friends, addreview/listreviews, admin endpoints,
+   uploadmedia, adminpanel, requestnamechange, report. */
+let me=null, token='', lang=localStorage.getItem('rp_lang')||'ur', theme=localStorage.getItem('rp_theme')||'light';
+let view='home', authMode='login', peer=null, peerProfile=null, pollTimer=null, presenceTimer=null, incomingTimer=null;
+let tradeSel=null, tradeProv='', tradeCity='', tradeMohalla='';
+let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=false;
+let callState=null, callTimer=null, callSecs=0, micStream=null, micOn=true, spkOn=true, ringAudio=null;
+let deviceId=localStorage.getItem('rp_device')||'';
+if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
+const PRIVACY=typeof PRIVACY_URL!=='undefined'?PRIVACY_URL:'';
+const T={
+ur:{navHome:'ہوم',navFriends:'دوست',navInbox:'ان باکس',navProfile:'پروفائل',welcomeBack:'خوش آمدید',signInCont:'جاری رکھنے کے لیے سائن ان کریں',createAcc:'نیا اکاؤنٹ بنائیں',signUpCont:'اپنا اکاؤنٹ بنائیں',emailMob:'ای میل (یوزر نیم) یا موبائل نمبر',password:'پاس ورڈ',fullName:'پورا نام (جیسا CNIC پر ہے)',confirmPass:'پاس ورڈ دوبارہ لکھیں',remember:'Remember me — keep me logged in',rememberExp:'اس پر ٹک کریں اور صحیح ای میل اور پاس ورڈ سے ایپ آپ کو لاگ ان رکھے گی — بار بار لاگ ان کرنے کی ضرورت نہیں۔',login:'لاگ ان',signup:'سائن اپ',noAcc:"اکاؤنٹ نہیں ہے؟",haveAcc:'پہلے سے اکاؤنٹ ہے؟',atLeast:'کم از کم 6 حروف',emailPh:'name@example.com یا 03XX-XXXXXXX',homeSub:'گھر بیٹھے روزگار ڈھونڈیں، باہر جانے کی ضرورت نہیں',needWork:'مجھے کام کروانا ہے',allWork:'تمام کام',listen:'سنیں',stopListening:'سننا بند کریں',voicePlaying:'آواز چل رہی ہے...',province:'صوبہ',city:'شہر / ضلع',mohalla:'محلہ / علاقہ',pickProvCity:'پہلے اپنا صوبہ چنیں، پھر اپنا شہر چنیں، پھر اپنے شہر کا محلہ/علاقہ چنیں',workersHere:'اس جگہ کے ورکر',noWorkers:'اس شہر میں کوئی تصدیق شدہ ورکر نہیں۔',message:'میسج',call:'کال',verified:'تصدیق شدہ',notVerified:'تصدیق نہیں ہوئی',verifyAcc:'اپنا اکاؤنٹ تصدیق کریں',worker:'ورکر',customer:'کسٹمر',mobile:'موبائل نمبر',skill:'آپ کا کام / مہارت',experience:'تجربہ',address:'محلہ + گلی + مکان نمبر',emailAddr:'ای میل ایڈریس',otpCode:'6 ہندسوں کا OTP کوڈ',sendOtp:'ای میل سے OTP بھیجیں',cnicFront:'CNIC سامنے والی طرف',cnicBack:'CNIC پچھلی طرف',facePhoto:'اپنی تصویر',verifyNow:'تصدیق کریں ✅',cnicNote:'یہ تصاویر صرف مالک کو دکھائی جاتی ہیں — کوئی اور صارف نہیں دیکھ سکتا۔',otpNote:'OTP: پہلے ای میل OTP بھیجیں، کوڈ 20 منٹ تک درست ہے۔ کوڈ ان باکس میں آتا ہے، نہ ملے تو اسپام چیک کریں۔',alreadyUse:'Already Use',verifySent:'تصدیق مالک کو بھیج دی گئی — وہ 24 گھنٹے میں منظور یا مسترد کرے گا۔',needVerifyMsg:'پہلے اپنا اکاؤنٹ تصدیق کریں — پورا نام، موبائل، مکمل پتہ اور ای میل OTP — تب ہی میسج کر سکیں گے۔',verifySentence:'جب تک آپ کا اکاؤنٹ تصدیق نہیں ہے، تب تک آپ کے ساتھ کوئی کسٹمر رابطہ نہیں کر سکے گا۔',totalUsers:'کل صارفین',totalWorkers:'کل ورکر',edit:'ترمیم',logout:'لاگ آؤٹ',monthlySub:'ماہانہ سبسکرپشن',ownerAdmin:'مالک / ایڈمن 👑',helpCentre:'مدد مرکز — Rozgar Pakistan',privacy:'پرائیویسی پالیسی',dark:'ڈارک',light:'لائٹ',friends:'دوست',friendReq:'دوست کی درخواستیں',addPeople:'لوگ شامل کریں',noReqs:'ابھی کوئی نئی friend request نہیں ہے۔',noMorePeople:'ابھی add کرنے کے لیے اور کوئی نہیں ہے۔',seeAll:'سب دیکھیں',accept:'قبول کریں',reject:'مسترد کریں',inbox:'ان باکس',noChats:'ابھی کوئی چیٹ نہیں۔',typeMsg:'میسج لکھیں...',voiceMsg:'آواز والا میسج',missedCall:'مسڈ وائس کال',tapCallBack:'واپس کال کرنے کے لیے دبائیں',voiceCall:'وائس کال',noAnswer:'جواب نہیں ملا',online:'آن لائن',offline:'آف لائن',calling:'کال ہو رہی ہے...',ringing:'گھنٹی بج رہی ہے...',connected:'کال جڑ گئی — بات کریں۔',endCall:'کال ختم کریں',answer:'اٹھائیں',decline:'مسترد کریں',mute:'خاموش',speaker:'اسپیکر',mic:'مائیک',incomingCall:'آنے والی کال',reviews:'جائزے',writeReview:'جائزہ لکھیں',yourReview:'اپنا جائزہ لکھیں...',submit:'جمع کرائیں',badReviews:'خراب جائزے',pendingVerify:'زیر التواء تصدیق',approve:'منظور کریں',block:'بلاک کریں',unblock:'ان بلاک کریں',allUsers:'تمام صارفین',reports:'رپورٹس',reportProb:'مسئلہ / فراڈ کی اطلاع دیں',send:'بھیجیں',sent:'بھیج دیا گیا۔',back:'واپس',save:'محفوظ کریں',changePhoto:'تصویر تبدیل کریں',username:'یوزر نیم',currentPass:'موجودہ پاس ورڈ',nameApproval:'نام کی تبدیلی مالک کی منظوری کے بعد لگے گی۔',photoTooBig:'تصویر 5 MB سے زیادہ نہیں۔',videoLimit:'ویڈیو 1 منٹ / 20 MB سے زیادہ نہیں۔',locSent:'لوکیشن بھیج دی گئی۔',sending:'بھیج رہے ہیں...',enterCodeFirst:'پہلے ای میل لکھ کر OTP بھیجیں۔',wrongCode:'غلط کوڈ — دوبارہ لکھیں۔',codeExpired:'کوڈ ختم ہو گیا — دوبارہ بھیجیں۔',otpOk:'OTP تصدیق ہو گیا۔',photo:'تصویر',video:'ویڈیو',location:'لوکیشن',chooseFile:'فائل چنیں',noFile:'کوئی فائل نہیں چنی گئی',years:'سال',choose:'چنیں',typeOwn:'اپنا محلہ خود لکھیں',streetHouse:'محلہ، گلی، مکان نمبر لکھیں',reqName:'نام',reqMobile:'موبائل نمبر',reqSkill:'مہارت',reqCity:'شہر',reqStreet:'محلہ / گلی',reqEmail:'ای میل',reqCnic:'CNIC سامنے + پچھلی طرف اور تصویر لازمی ہے۔',reqOtp:'پہلے ای میل OTP تصدیق کریں۔',sentOtp:'کوڈ بھیج دیا گیا۔',noProvider:'ای میل بھیجنے والا ابھی سیٹ نہیں — مالک سے کہیں کہ OTP والا سسٹم لگائیں۔',ownerPin:'مالک کا PIN',wrongPin:'مالک کا PIN غلط ہے۔',deviceGps:'ڈیوائس / لوکیشن',customerNoTick:'کسٹمر — ای میل OTP سے تصدیق شدہ، کوئی ٹک نہیں۔',onlyVerified:'صرف تصدیق شدہ ورکر دکھائے جاتے ہیں۔',custOnlyWorkers:'کسٹمر صرف ورکر سے رابطہ کر سکتا ہے۔',recording:'ریکارڈ ہو رہا ہے... دبانے پر رکے گا',tapToPlay:'سننے کے لیے دبائیں',callHistoryNote:'کال کی تفصیل صرف اسی چیٹ میں دکھتی ہے۔'},
+en:{navHome:'Home',navFriends:'Friends',navInbox:'Inbox',navProfile:'Profile',welcomeBack:'Welcome Back',signInCont:'Sign in to continue',createAcc:'Create Account',signUpCont:'Create your account',emailMob:'Email (Username) or Mobile Number',password:'Password',fullName:'Full Name (as on CNIC)',confirmPass:'Confirm Password',remember:'Remember me — keep me logged in',rememberExp:'Tick this and, with the correct email and password, the app keeps you logged in — no need to log in again and again.',login:'Login',signup:'Sign Up',noAcc:"Don't have an account?",haveAcc:'Already have an account?',atLeast:'At least 6 characters',emailPh:'name@example.com or 03XX-XXXXXXX',homeSub:'Find work from home, no need to go out',needWork:'I need work done',allWork:'All Work',listen:'Listen',stopListening:'Stop Listening',voicePlaying:'Voice playing...',province:'Province',city:'City / District',mohalla:'Mohalla / Area',pickProvCity:'First choose your province, then your city, then your city mohalla/area',workersHere:'Workers in this place',noWorkers:'No verified worker in this city.',message:'Message',call:'Call',verified:'Verified',notVerified:'Not Verified',verifyAcc:'Verify your account',worker:'Worker',customer:'Customer',mobile:'Mobile Number',skill:'Your Work / Skill',experience:'Experience',address:'Mohalla + Street + House No.',emailAddr:'Email Address',otpCode:'6-Digit OTP Code',sendOtp:'Send OTP by Email',cnicFront:'CNIC Front Side',cnicBack:'CNIC Back Side',facePhoto:'Your Photo',verifyNow:'Verify Now ✅',cnicNote:'These photos are shown ONLY to the Owner — no other user can see them.',otpNote:'OTP: first send Email OTP, code is valid for 20 minutes. Code arrives in Inbox, if not found check Spam.',alreadyUse:'Already Use',verifySent:'Verification sent to the Owner — he will approve or reject within 24 hours.',needVerifyMsg:'First complete your verification — full name, mobile, full address and Email OTP — only then can you message.',verifySentence:'Jab tak aapka account verify nahi hai, tab tak aapke saath koi customer rabta nahi kar sakega.',totalUsers:'Total Users',totalWorkers:'Total Workers',edit:'Edit',logout:'Log Out',monthlySub:'Monthly Subscription',ownerAdmin:'Owner / Admin 👑',helpCentre:'Help Centre — Rozgar Pakistan',privacy:'Privacy Policy',dark:'Dark',light:'Light',friends:'Friends',friendReq:'Friend Requests',addPeople:'Add People',noReqs:'No new friend requests yet.',noMorePeople:'No more people to add right now.',seeAll:'See All',accept:'Accept',reject:'Reject',inbox:'Inbox',noChats:'No chats yet.',typeMsg:'Type a message...',voiceMsg:'Voice message',missedCall:'Missed voice call',tapCallBack:'Tap to call back',voiceCall:'Voice call',noAnswer:'No answer',online:'Online',offline:'Offline',calling:'Calling...',ringing:'Ringing...',connected:'Call connected — talk now.',endCall:'End Call',answer:'Answer',decline:'Decline',mute:'Mute',speaker:'Speaker',mic:'Mic',incomingCall:'Incoming call',reviews:'Reviews',writeReview:'Write a review',yourReview:'Write your review...',submit:'Submit',badReviews:'Bad reviews',pendingVerify:'Pending verifications',approve:'Approve',block:'Block',unblock:'Unblock',allUsers:'All Users',reports:'Reports',reportProb:'Report a problem / scam',send:'Send',sent:'Sent.',back:'Back',save:'Save',changePhoto:'Change photo',username:'Username',currentPass:'Current password',nameApproval:'Name change will apply after Owner approval.',photoTooBig:'Photo must not be more than 5 MB.',videoLimit:'Video must not be more than 1 minute / 20 MB.',locSent:'Location sent.',sending:'Sending...',enterCodeFirst:'First enter email and send OTP.',wrongCode:'Wrong code — try again.',codeExpired:'Code expired — send again.',otpOk:'OTP verified.',photo:'Photo',video:'Video',location:'Location',chooseFile:'Choose File',noFile:'No file chosen',years:'years',choose:'Choose',typeOwn:'Type your own mohalla',streetHouse:'Write mohalla, street, house number',reqName:'Name',reqMobile:'Mobile number',reqSkill:'Skill',reqCity:'City',reqStreet:'Mohalla / street',reqEmail:'Email',reqCnic:'CNIC front + back and photo are required.',reqOtp:'First verify Email OTP.',sentOtp:'Code sent.',noProvider:'Email sender is not set up yet — ask the Owner to set up the OTP system.',ownerPin:'Owner PIN',wrongPin:'Owner PIN is wrong.',deviceGps:'Device / Location',customerNoTick:'Customer — verified by Email OTP, no tick.',onlyVerified:'Only verified workers are shown.',custOnlyWorkers:'A customer can only contact a worker.',recording:'Recording... tap to stop',tapToPlay:'Tap to play',callHistoryNote:'Call history shows only inside this chat.'}};
+function t(k){return (T[lang]&&T[lang][k])||T.en[k]||k}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tickImg(big){return '<img class="tick" style="width:'+(big?'1.3em':'1em')+';height:'+(big?'1.3em':'1em')+'" src="blue-tick.png" alt="✓">'}
+function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+(p.verified?' '+tickImg(true):(p.role==='worker'?' <b style="color:#d92d20">'+t('notVerified')+'</b>':''))}
+function timeAgo(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+(m===1?' minute ago':' minutes ago');const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d+(d===1?' day ago':' days ago')}
+function tradeUrdu(name){const tr=TRADES.find(x=>x[0]===name);return tr?tr[1]:''}
+function tradeLabel(name){return name?(esc(name)+(tradeUrdu(name)?' ('+esc(tradeUrdu(name))+')':'')):''}
+function photoHtml(p,cls){const src=p&&p.facePhoto?p.facePhoto:'';return src?'<img class="avatar '+(cls||'')+'" src="'+esc(src)+'">':'<div class="avatar '+(cls||'')+'" style="display:flex;align-items:center;justify-content:center;font-size:26px">👤</div>'}
+function timeStr(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 async function api(path,body,method){const r=await fetch(path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json','x-token':token},body:body?JSON.stringify(body):undefined});return r.json()}
-async function render(){const app=document.getElementById('app');
- if(!me){app.innerHTML=`<div class="card"><h2>${t('signup')} / ${t('login')}</h2><p class="small">${t('home')}</p>
- <input id="fName" placeholder="${t('name')}"><input id="fContact" placeholder="${t('contact')}"><input id="fPass" type="password" placeholder="${t('pass')}">
- <select id="fRole"><option value="customer">Customer</option><option value="worker">Worker / Karigar</option></select>
- <button class="btn" onclick="doSignup()">${t('signup')}</button><button class="btn" style="background:#14532d" onclick="doLogin()">${t('login')}</button><p id="authMsg" class="red"></p>
- <p class="small">OTP: pehle Email OTP bhejein, code 20 minute valid hai. Code Inbox mein aata hai, na mile to Spam check karein.</p>
- <input id="otpEmail" placeholder="Email for OTP"><button class="btn" style="background:#666" onclick="sendOtp()">Send OTP by Email</button>
- <input id="otpCode" placeholder="6-digit code" maxlength="6" oninput="if(this.value.length==6)verifyOtp()"><p id="otpMsg"></p></div>`;return}
- if(view==='home'){const st=await api('/api/gethomestats');app.innerHTML=`<div class="card"><b>${me.fullName}</b> ${me.verified?'<span style="color:#1877F2">✓</span>':'<span class="red">Not Verified</span>'}<br><span class="small">Users: ${st.users} | Workers: ${st.workers} | Open jobs: ${st.openJobs}</span></div>
- <div class="card"><div class="grid">${TRADES.map(tr=>`<div class="trade" onclick="openTrade('${tr[0]}')">${tr[2]}<br>${tr[0]}<br><span class="small">${tr[1]}</span></div>`).join('')}</div></div>
- <div class="card"><h3>Kaam dhoondein</h3><label>Province</label><select id="pProv" onchange="fillCities()"><option value="">--</option>${Object.keys(CITIES).map(p=>`<option>${p}</option>`).join('')}</select>
- <label>City</label><select id="pCity"></select><button class="btn" onclick="listWorkers()">Workers dikhayein</button><div id="workerList"></div></div>`}
- if(view==='inbox'){const d=await api('/api/inboxlist');app.innerHTML=`<div class="card"><h2>Inbox</h2>${(d.chats||[]).map(c=>`<div onclick="openChat('${c.peer.id}')" style="border-bottom:1px solid #ddd;padding:8px;cursor:pointer"><b>${c.peer.fullName}</b> ${c.peer.verified?'✓':''}<br><span class="small">${c.last.text||c.last.kind}</span></div>`).join('')||'<p class="small">Abhi koi chat nahi.</p>'}</div>`}
- if(view==='profile'){app.innerHTML=`<div class="card"><h2>${me.fullName}</h2><p class="small">${me.role} | ${me.province||''} ${me.city||''} ${me.mohalla||''}</p><p>${me.verified?'✓ Verified':(me.role==='worker'?'Not Verified — jab tak verify nahi, koi customer rabta nahi kar sakega.':'Customer — email OTP se verified, koi tick nahi.')}</p><button class="btn" onclick="logout()">Logout</button></div>`}
- if(view==='friends'){const d=await api('/api/listfriends');app.innerHTML=`<div class="card"><h2>Friends</h2>${(d.friends||[]).map(f=>`<div>${f.other?f.other.fullName:'?'} — ${f.state}</div>`).join('')||'<p class="small">Koi friend nahi.</p>'}</div>`}
+function storeToken(tk,remember){if(remember){localStorage.setItem('rp_token',tk);sessionStorage.removeItem('rp_token')}else{sessionStorage.setItem('rp_token',tk);localStorage.removeItem('rp_token')}token=tk}
+function loadToken(){return localStorage.getItem('rp_token')||sessionStorage.getItem('rp_token')||''}
+/* ---- Urdu speaker: ALWAYS speaks Urdu, with visible playing state ---- */
+let speakingBtn=null;
+window.__onTtsDone=()=>resetSpeakBtn();
+window.__onTtsError=()=>resetSpeakBtn();
+function speakUrdu(text,btn){try{
+  if(speakingBtn&&speakingBtn===btn){try{speechSynthesis.cancel()}catch(e){}resetSpeakBtn();return}
+  try{speechSynthesis.cancel()}catch(e){}resetSpeakBtn();
+  // APK mein native Android TTS zyada bharosemand hai — pehle woh, warna browser TTS.
+  if(window.AndroidVoice&&window.AndroidVoice.speak){
+    if(btn){speakingBtn=btn;btn.classList.add('playing');btn.textContent='⏹ '+t('stopListening')}
+    window.AndroidVoice.speak(text);return;
+  }
+  const u=new SpeechSynthesisUtterance(text);u.lang='ur-PK';u.rate=0.95;
+  const v=speechSynthesis.getVoices().find(x=>/ur/i.test(x.lang));if(v)u.voice=v;
+  if(btn){speakingBtn=btn;btn.classList.add('playing');btn.textContent='⏹ '+t('stopListening')}
+  u.onend=()=>resetSpeakBtn();u.onerror=()=>resetSpeakBtn();
+  speechSynthesis.speak(u);
+}catch(e){resetSpeakBtn()}}
+function resetSpeakBtn(){if(speakingBtn){speakingBtn.classList.remove('playing');speakingBtn.textContent='🔊 '+t('listen');speakingBtn=null}}
+function listenBtn(urduText){return '<button type="button" class="listen" onclick="speakUrdu(\''+urduText.replace(/'/g,'')+'\',this)">🔊 '+t('listen')+'</button>'}
+function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',lang);document.documentElement.lang=lang;applyTheme();render()}
+function toggleTheme(){theme=theme==='light'?'dark':'light';localStorage.setItem('rp_theme',theme);applyTheme()}
+function applyTheme(){document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
+  const b=document.getElementById('themeBtn');if(b)b.textContent=theme==='dark'?t('light'):t('dark');
+  document.getElementById('hdrSub').textContent=t('homeSub');
+  document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
+function show(v){view=v;if(view!=='chat'){peer=null;peerProfile=null;clearInterval(pollTimer)}render()}
+function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
+
+/* ================= render ================= */
+async function render(){
+  document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='trade'&&b.dataset.v==='home')||(view==='verify'&&b.dataset.v==='profile')));
+  document.getElementById('bottomnav').style.display=me?'flex':'none';
+  const app=document.getElementById('app');
+  if(!me){app.innerHTML=authHtml();return}
+  if(view==='home')return renderHome(app);
+  if(view==='trade')return renderTrade(app);
+  if(view==='friends')return renderFriends(app);
+  if(view==='inbox')return renderInbox(app);
+  if(view==='chat')return renderChat(app);
+  if(view==='profile')return renderProfile(app);
+  if(view==='verify')return renderVerify(app);
+  if(view==='worker')return renderWorker(app);
+  if(view==='owner')return renderOwner(app);
+  if(view==='edit')return renderEdit(app);
+  renderHome(app);
 }
-function fillCities(){const p=document.getElementById('pProv').value;document.getElementById('pCity').innerHTML=(CITIES[p]||[]).map(c=>`<option>${c}</option>`).join('')}
-async function listWorkers(){const city=document.getElementById('pCity').value;const d=await api('/api/listprofiles?city='+encodeURIComponent(city));document.getElementById('workerList').innerHTML=(d.profiles||[]).map(w=>`<div style="border-top:1px solid #ddd;padding:8px"><b>${w.fullName}</b> ✓ ${w.trade}<br><span class="small">${w.province} → ${w.city} → ${w.mohalla||''}</span><br><button class="btn" onclick="openChat('${w.id}')">Message / Call</button></div>`).join('')||'<p class="small">Is sheher mein koi verified worker nahi.</p>'}
-function openTrade(tr){show('home');setTimeout(()=>{document.getElementById('workerList').innerHTML='<p class="small">Trade: '+tr+' — pehle Province aur City chunein.</p>'},100)}
-function show(v){view=v;render()}
-async function doSignup(){const r=await api('/api/signup',{fullName:document.getElementById('fName').value,email:document.getElementById('fContact').value,password:document.getElementById('fPass').value,role:document.getElementById('fRole').value});if(!r.ok){document.getElementById('authMsg').textContent=r.error;return}token=r.token;localStorage.setItem('rp_token',token);me=r.profile;startLoops();render()}
-async function doLogin(){const r=await api('/api/login',{email:document.getElementById('fContact').value,password:document.getElementById('fPass').value});if(!r.ok){document.getElementById('authMsg').textContent=r.error;return}token=r.token;localStorage.setItem('rp_token',token);me=r.profile;startLoops();render()}
-async function sendOtp(){const r=await api('/api/sendotpcode',{email:document.getElementById('otpEmail').value});document.getElementById('otpMsg').textContent=r.ok?(r.sent?'Code bhej diya gaya.':'Code bhej diya (test mode — server log dekhein).'):r.error}
-async function verifyOtp(){const r=await api('/api/verifyotpcode',{email:document.getElementById('otpEmail').value,code:document.getElementById('otpCode').value});document.getElementById('otpMsg').textContent=r.ok?'OTP verify ho gaya.':'Ghalat code.'}
-function logout(){localStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);render()}
-async function openChat(id){peer=id;const d=await api('/api/listinbox?peerId='+id);const app=document.getElementById('app');
- app.innerHTML=`<div class="card"><h2>Chat</h2><div id="chatBox">${(d.messages||[]).map(m=>`<div class="bubble ${m.fromId===me.id?'me':'them'}">${m.kind==='call'?`<span class="${m.state==='missed'?'miss':''}">${m.state==='missed'?'📞 Missed voice call — Tap to call back':'📞 Voice call'+(m.duration?' / '+m.duration+' min':'')}</span>`:m.text||m.kind}</div>`).join('')}</div>
- <input id="chatText" placeholder="Message likhein..."><button class="btn" onclick="sendMsg()">Send</button>
- <button class="btn" style="background:#0b7a3e" onclick="startCall()">📞 Call</button>
- <button class="btn" style="background:#666" onclick="sendVoice()">🎤 Voice message</button>
- <input type="file" id="chatFile" accept="image/*,video/*" onchange="sendMedia(this)">
- <p class="small">Photo 5 MB tak, video 1 minute / 20 MB tak. Call History sirf isi chat ke andar dikhti hai.</p>
- <button class="btn" style="background:#999" onclick="show('inbox')">← Wapas Inbox</button><div id="callBox"></div></div>`;
- pollTimer=setInterval(async()=>{const dd=await api('/api/listinbox?peerId='+id);const box=document.getElementById('chatBox');if(box)box.innerHTML=(dd.messages||[]).map(m=>`<div class="bubble ${m.fromId===me.id?'me':'them'}">${m.kind==='call'?`<span class="${m.state==='missed'?'miss':''}">${m.state==='missed'?'📞 Missed voice call — Tap to call back':'📞 Voice call'+(m.duration?' / '+m.duration+' min':'')}</span>`:m.text||m.kind}</div>`).join('')},3000)}
-async function sendMsg(){const txt=document.getElementById('chatText').value;if(!txt)return;await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt});document.getElementById('chatText').value=''}
-async function sendVoice(){const r=await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 Voice message'});alert(r.ok?'Voice message bheja gaya (test note).':'Error: '+r.error)}
-async function sendMedia(inp){const f=inp.files[0];if(!f)return;const kind=f.type.startsWith('video')?'video':'photo';if(kind==='photo'&&f.size>5*1024*1024){alert('Photo 5 MB se zyada nahi.');return}if(kind==='video'&&f.size>20*1024*1024){alert('Video 20 MB se zyada nahi.');return}const r=await api('/api/sendinboxmessage',{toId:peer,kind,text:kind+' file: '+f.name,size:f.size});alert(r.ok?'File bheji gayi.':'Error: '+r.error)}
-async function startCall(){const r=await api('/api/startcall',{toId:peer});if(!r.ok){alert(r.error);return}document.getElementById('callBox').innerHTML='<p>Calling... (60 second ringing)</p><button class="btn" style="background:#d92d20" onclick="endCall(\''+r.call.id+'\')">End Call</button>';
- const iv=setInterval(async()=>{const p=await api('/api/pollcall?callId='+r.call.id);if(p.state==='accepted'){document.getElementById('callBox').innerHTML='<p style="color:green">Call connected — baat karein.</p><button class="btn" style="background:#d92d20" onclick="endCall(\''+r.call.id+'\')">End Call</button>';clearInterval(iv)}if(p.state==='declined'||p.state==='noanswer'||p.state==='ended'){document.getElementById('callBox').innerHTML='<p class="red">Call: '+p.state+'</p>';clearInterval(iv)}},2000)}
-async function endCall(id){await api('/api/endcallsignal',{callId:id});document.getElementById('callBox').innerHTML=''}
-function startLoops(){presenceTimer=setInterval(()=>api('/api/touchpresence',{}),15000);api('/api/touchpresence',{});
- setInterval(async()=>{if(!me)return;const d=await api('/api/getincomingcall');if(d.call){if(confirm('Incoming call from '+d.call.caller.fullName+' — Answer karein?')){await api('/api/answercall',{callId:d.call.id,accept:true});alert('Call accepted.')}else{await api('/api/answercall',{callId:d.call.id,accept:false})}}},5000)}
+/* ================= auth: login exactly as the reference screenshot ================= */
+function authHtml(){
+  const L=authMode==='login';
+  let h='<div style="text-align:center;padding:8px 0 0"><img src="logo-icon.png" style="width:92px;height:92px;object-fit:contain;background:#fff;border-radius:18px;padding:6px"><h1 style="margin:6px 0 0;font-size:30px;color:#fff">Rozgar Pakistan</h1><div style="color:#cfe8d8">Jobs &amp; Careers Across Pakistan</div></div>';
+  h+='<div class="card"><h2 style="text-align:center">'+(L?t('welcomeBack'):t('createAcc'))+'</h2><p class="small" style="text-align:center">'+(L?t('signInCont'):t('signUpCont'))+'</p>';
+  if(!L){
+    h+='<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
+      +'<input id="aName" placeholder="'+t('fullName')+'" autocomplete="name"><div class="err" id="eName"></div>';
+  }
+  h+='<div class="fieldrow"><label>'+t('emailMob')+' <span class="req">*</span></label>'+listenBtn('Apna email ya mobile number likhein')+'</div>'
+    +'<input id="aContact" placeholder="'+t('emailPh')+'" inputmode="email" autocomplete="username"><div class="err" id="eContact"></div>';
+  h+='<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
+    +'<input id="aPass" type="password" placeholder="'+t('atLeast')+'" autocomplete="'+(L?'current-password':'new-password')+'"><div class="err" id="ePass"></div>';
+  if(!L){
+    h+='<div class="fieldrow"><label>'+t('confirmPass')+' <span class="req">*</span></label>'+listenBtn('Password dobara likhein')+'</div>'
+      +'<input id="aPass2" type="password" placeholder="'+t('confirmPass')+'" autocomplete="new-password"><div class="err" id="ePass2"></div>';
+  }
+  if(L){
+    h+='<label style="display:flex;gap:8px;align-items:flex-start;font-weight:700;margin-top:12px"><input type="checkbox" id="aRemember" checked style="width:22px;height:22px;margin:0;accent-color:#14532d"> '+t('remember')+'</label>'
+      +'<p class="small">'+t('rememberExp')+'</p>';
+  }
+  h+='<button class="btn" style="border-radius:28px;padding:15px" onclick="'+(L?'doLogin()':'doSignup()')+'">'+(L?t('login'):t('signup'))+'</button>';
+  h+='<p style="text-align:center;margin-top:14px">'+(L?t('noAcc'):t('haveAcc'))+' <span class="link" onclick="authMode=\''+(L?'signup':'login')+'\';render()">'+(L?t('signup'):t('login'))+'</span></p>';
+  h+='<div class="divider"></div><p class="small" style="text-align:center">'+t('dark')+' / '+t('light')+': <span class="link" onclick="toggleTheme()">'+(theme==='dark'?t('light'):t('dark'))+'</span> &nbsp;•&nbsp; <a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p>';
+  h+='<p class="small" style="text-align:center">rozgerpakistan@gmail.com</p></div>';
+  return h;
+}
+async function doSignup(){
+  const name=document.getElementById('aName').value.trim(), contact=document.getElementById('aContact').value.trim();
+  const pass=document.getElementById('aPass').value, pass2=document.getElementById('aPass2').value;
+  let ok=true;
+  if(!name){fieldErr('eName',t('reqName'));ok=false}else fieldErr('eName','');
+  if(!contact){fieldErr('eContact',t('reqEmail'));ok=false}else fieldErr('eContact','');
+  if(pass.length<6){fieldErr('ePass',t('atLeast'));ok=false}else fieldErr('ePass','');
+  if(pass!==pass2){fieldErr('ePass2',t('confirmPass'));ok=false}else fieldErr('ePass2','');
+  if(!ok)return;
+  const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:'customer',deviceId});
+  if(!r.ok){if(r.field==='contact')fieldErr('eContact',r.error||t('alreadyUse'));else fieldErr('eContact',r.error);return}
+  storeToken(r.token,true);me=r.profile;view='verify';verifyRole='worker';startLoops();render();
+}
+async function doLogin(){
+  const contact=document.getElementById('aContact').value.trim(), pass=document.getElementById('aPass').value;
+  const remember=document.getElementById('aRemember')?document.getElementById('aRemember').checked:true;
+  if(!contact){fieldErr('eContact',t('reqEmail'));return}
+  if(!pass){fieldErr('ePass',t('atLeast'));return}
+  const r=await api('/api/login',{email:contact,password:pass,deviceId,gps:lastGps});
+  if(!r.ok){fieldErr('ePass',r.error);return}
+  storeToken(r.token,remember);me=r.profile;view='home';startLoops();render();
+}
+function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(presenceTimer);clearInterval(incomingTimer);authMode='login';view='home';render()}
+let lastGps=null;
+function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{lastGps={lat:p.coords.latitude,lng:p.coords.longitude}},()=>{},{timeout:8000})}
+/* ================= home: design 16, deep green, profile top, 3-per-row ================= */
+async function renderHome(app){
+  const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
+  app.innerHTML='<div class="card"><div class="row">'+photoHtml(me)+'<div class="grow"><div>'+nameHtml(me)+'</div><div class="small">@'+esc(me.email||me.mobile||'')+' • '+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+'</div><div class="small">'+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div></div></div></div>'
+  +'<h2 style="margin:14px 4px 6px">'+t('needWork')+'</h2>'
+  +'<div class="card"><div class="grid">'+TRADES.map(tr=>'<div class="trade" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="ic">'+tr[2]+'</div><div class="nm">'+esc(tr[0])+'</div><div class="ur">'+esc(tr[1])+'</div></div>').join('')+'</div></div>'
+  +(me.role==='worker'&&!me.verified?'<p style="text-align:center;padding:4px 10px">'+t('verifySentence')+'</p>':'')
+  +'<p class="small" style="text-align:center;margin-top:16px">'+t('totalUsers')+': '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+': '+(st.workers||0)+'</p>';
+}
+function openTrade(tr){tradeSel=tr;tradeProv='';tradeCity='';tradeMohalla='';view='trade';render()}
+function provOptions(sel){return '<option value="">-- '+t('choose')+' --</option>'+Object.keys(CITIES).map(p=>'<option '+(p===sel?'selected':'')+'>'+esc(p)+'</option>').join('')}
+function cityOptions(prov,sel){return '<option value="">-- '+t('choose')+' --</option>'+(CITIES[prov]||[]).map(c=>'<option '+(c===sel?'selected':'')+'>'+esc(c)+'</option>').join('')}
+function mohallaField(city){
+  const list=MOHALLAS[city]||[];
+  if(!list.length)return '<input id="tMohalla" placeholder="'+t('typeOwn')+'" value="'+esc(tradeMohalla)+'">';
+  return '<select id="tMohalla" onchange="tradeMohalla=this.value;renderTradeList()">'+'<option value="">-- '+t('choose')+' --</option>'+list.map(m=>'<option '+(m===tradeMohalla?'selected':'')+'>'+esc(m)+'</option>').join('')+'<option value="__other__">'+t('typeOwn')+'</option></select><input id="tMohallaOther" placeholder="'+t('typeOwn')+'" style="display:none;margin-top:6px">';
+}
+async function renderTrade(app){
+  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button>'
+  +'<h2>'+esc(tradeSel)+' '+(tradeUrdu(tradeSel)?'('+esc(tradeUrdu(tradeSel))+')':'')+'</h2>'
+  +'<p class="small">'+t('pickProvCity')+'</p>'
+  +'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Pehle apna suba chunein')+'</div>'
+  +'<select id="tProv" onchange="tradeProv=this.value;tradeCity=\'\';tradeMohalla=\'\';render()">'+provOptions(tradeProv)+'</select>'
+  +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('Phir apna sheher chunein')+'</div>'
+  +'<select id="tCity" onchange="tradeCity=this.value;tradeMohalla=\'\';render()">'+cityOptions(tradeProv,tradeCity)+'</select>'
+  +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Phir apne sheher ka mohalla ya ilaka chunein')+'</div>'
+  +'<div id="mohWrap">'+(tradeCity?mohallaField(tradeCity):'<input id="tMohalla" disabled placeholder="'+t('mohalla')+'">')+'</div>'
+  +'<div id="workerList"><p class="small">'+t('onlyVerified')+'</p></div></div>';
+  const mo=document.getElementById('tMohalla');
+  if(mo&&mo.tagName==='SELECT')mo.addEventListener('change',()=>{if(mo.value==='__other__'){document.getElementById('tMohallaOther').style.display='block';tradeMohalla=''}else{tradeMohalla=mo.value;renderTradeList()}});
+  const other=document.getElementById('tMohallaOther');
+  if(other)other.addEventListener('input',()=>{tradeMohalla=other.value;renderTradeList()});
+  if(mo&&mo.tagName==='INPUT')mo.addEventListener('input',()=>{tradeMohalla=mo.value;renderTradeList()});
+  renderTradeList();
+}
+async function renderTradeList(){
+  const box=document.getElementById('workerList');if(!box||!tradeCity)return;
+  const d=await api('/api/listprofiles?trade='+encodeURIComponent(tradeSel)+'&city='+encodeURIComponent(tradeCity));
+  let list=(d.profiles||[]).filter(w=>w.trade===tradeSel&&w.city===tradeCity);
+  if(tradeMohalla&&tradeMohalla!=='__other__')list=list.filter(w=>!w.mohalla||w.mohalla===tradeMohalla);
+  if(me&&me.role==='customer')list=list.filter(w=>w.verified===1);
+  box.innerHTML='<h3>'+t('workersHere')+' — '+esc(tradeCity)+(tradeMohalla&&tradeMohalla!=='__other__'?' ('+esc(tradeMohalla)+')':'')+'</h3>'
+  +(list.length?list.map(w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla].filter(Boolean).join(' → '))+'</div></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn small" style="flex:1" onclick="openChat(\''+w.id+'\')">'+t('message')+'</button><button class="btn small dark" style="flex:1" onclick="openChat(\''+w.id+'\',true)">📞 '+t('call')+'</button><button class="btn small grey" onclick="openWorker(\''+w.id+'\')">★</button></div></div>').join(''):'<p class="small">'+t('noWorkers')+'</p>');
+}
+function openWorker(id){peer=id;view='worker';render()}
+
+/* ================= verification ================= */
+function renderVerify(app){
+  const isW=verifyRole==='worker';
+  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>'+t('verifyAcc')+'</h2>'
+  +'<div style="display:flex;gap:10px;margin:10px 0"><div class="rolebox '+(isW?'on':'')+'" onclick="verifyRole=\'worker\';render()">👷 '+t('worker')+'</div><div class="rolebox '+(!isW?'on':'')+'" onclick="verifyRole=\'customer\';render()">🙋 '+t('customer')+'</div></div>'
+  +'<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
+  +'<input id="vName" value="'+esc(me.fullName)+'"><div class="err" id="eVName"></div>'
+  +'<div class="fieldrow"><label>'+t('mobile')+' <span class="req">*</span></label>'+listenBtn('Apna mobile number likhein')+'</div>'
+  +'<input id="vMobile" value="'+esc(me.mobile||'')+'" placeholder="03XX-XXXXXXX" inputmode="tel"><div class="err" id="eVMobile"></div>'
+  +(isW?'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div>'
+    +'<select id="vTrade">'+TRADES.map(tr=>'<option '+(me.trade===tr[0]?'selected':'')+' value="'+esc(tr[0])+'">'+esc(tr[0])+' ('+esc(tr[1])+')</option>').join('')+'</select><div class="err" id="eVTrade"></div>':'')
+  +'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Apna suba chunein')+'</div>'
+  +'<select id="vProv" onchange="vProvChange()">'+provOptions(me.province)+'</select><div class="err" id="eVProv"></div>'
+  +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('Apna sheher chunein')+'</div>'
+  +'<select id="vCity" onchange="vCityChange()">'+cityOptions(me.province,me.city)+'</select><div class="err" id="eVCity"></div>'
+  +'<div class="fieldrow"><label>'+t('mohalla')+' / '+t('address')+' <span class="req">*</span></label>'+listenBtn('Apna mohalla, gali aur makan number likhein')+'</div>'
+  +'<input id="vMohalla" value="'+esc(me.mohalla||'')+'" placeholder="'+t('streetHouse')+'"><div class="err" id="eVMohalla"></div>'
+  +'<input id="vAddress" value="'+esc(me.address||'')+'" placeholder="'+t('address')+'">'
+  +(isW?'<div class="fieldrow"><label>'+t('experience')+'</label>'+listenBtn('Aap ko kitne saal ka tajurba hai, chunein')+'</div>'
+    +'<select id="vExp">'+Array.from({length:50},(_,i)=>'<option '+(String(me.experience)===String(i+1)?'selected':'')+' value="'+(i+1)+'">'+(i+1)+' '+t('years')+'</option>').join('')+'</select>':'')
+  +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein, us par code aayega')+'</div>'
+  +'<input id="vEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com"><div class="err" id="eVEmail"></div>'
+  +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
+  +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><span class="otptimer" id="otpTimer"></span></div>'
+  +'<button class="btn" style="background:#666" onclick="sendOtp()">'+t('sendOtp')+'</button><div class="err" id="eVOtp"></div>'
+  +'<p class="small">'+t('otpNote')+'</p>'
+  +(isW?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div></div>'
+    +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div></div></div>'
+    +'<p class="small">'+t('cnicNote')+'</p>'
+    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="uploadFace(this)"></div>':'')
+  +'<div class="err" id="eVSubmit"></div>'
+  +'<button class="btn orange" onclick="submitVerify()">'+t('verifyNow')+'</button>'
+  +'<p class="small" style="text-align:center;margin-top:10px"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p></div>';
+}
+let cnicFUrl='', cnicBUrl='', faceUrl='';
+function vProvChange(){const p=document.getElementById('vProv').value;const c=document.getElementById('vCity');c.innerHTML=cityOptions(p,'');vCityChange()}
+function vCityChange(){}
+async function uploadFile(file,kind){
+  if(kind==='photo'&&file.size>5*1024*1024){alert(t('photoTooBig'));return null}
+  if(kind==='video'&&file.size>20*1024*1024){alert(t('videoLimit'));return null}
+  const data=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(file)});
+  const r=await api('/api/uploadmedia',{kind,name:file.name,data});
+  if(!r.ok){alert(r.error||'Upload failed');return null}
+  return r.url;
+}
+async function uploadCnic(inp,side){const f=inp.files[0];if(!f)return;const url=await uploadFile(f,'photo');if(!url)return;if(side==='F'){cnicFUrl=url;document.getElementById('cnicFPrev').textContent='✓ '+f.name}else{cnicBUrl=url;document.getElementById('cnicBPrev').textContent='✓ '+f.name}}
+async function uploadFace(inp){const f=inp.files[0];if(!f)return;const url=await uploadFile(f,'photo');if(!url)return;faceUrl=url;document.getElementById('facePrev').textContent='✓ '+f.name}
+async function sendOtp(){
+  const email=(document.getElementById('vEmail')||{}).value||me.email||'';
+  if(!email||!email.includes('@')){fieldErr('eVEmail',t('reqEmail'));return}
+  otpEmail=email;
+  const r=await api('/api/sendotpcode',{email});
+  if(!r.ok){fieldErr('eVOtp',r.error&&r.error.includes('provider')?t('noProvider'):r.error);return}
+  fieldErr('eVOtp',t('sentOtp'));startOtpTimer();
+}
+function startOtpTimer(){otpLeft=20*60;clearInterval(otpTimer);otpTimer=setInterval(()=>{otpLeft--;const el=document.getElementById('otpTimer');if(!el){clearInterval(otpTimer);return}if(otpLeft<=0){el.textContent='';clearInterval(otpTimer);return}el.textContent=Math.floor(otpLeft/60)+':'+String(otpLeft%60).padStart(2,'0')},1000)}
+async function otpInput(inp){if(inp.value.length===6){const r=await api('/api/verifyotpcode',{email:otpEmail||me.email,code:inp.value});if(r.ok){otpVerifiedFlag=true;fieldErr('eVOtp',t('otpOk'))}else fieldErr('eVOtp',r.error||t('wrongCode'))}}
+async function submitVerify(){
+  const name=document.getElementById('vName').value.trim(), mobile=document.getElementById('vMobile').value.trim();
+  const prov=document.getElementById('vProv').value, city=document.getElementById('vCity').value;
+  const mohalla=document.getElementById('vMohalla').value.trim(), address=document.getElementById('vAddress').value.trim();
+  const email=document.getElementById('vEmail').value.trim();
+  let ok=true;
+  if(!name){fieldErr('eVName',t('reqName'));ok=false}else fieldErr('eVName','');
+  if(!mobile){fieldErr('eVMobile',t('reqMobile'));ok=false}else fieldErr('eVMobile','');
+  if(!prov){fieldErr('eVProv',t('province'));ok=false}else fieldErr('eVProv','');
+  if(!city){fieldErr('eVCity',t('city'));ok=false}else fieldErr('eVCity','');
+  if(!mohalla){fieldErr('eVMohalla',t('reqStreet'));ok=false}else fieldErr('eVMohalla','');
+  if(!email||!email.includes('@')){fieldErr('eVEmail',t('reqEmail'));ok=false}else fieldErr('eVEmail','');
+  if(!otpVerifiedFlag&&!me.otpVerified){fieldErr('eVOtp',t('reqOtp'));ok=false}
+  if(!ok)return;
+  const isW=verifyRole==='worker';
+  const trade=isW?document.getElementById('vTrade').value:'';
+  const exp=isW?document.getElementById('vExp').value:'';
+  const up=await api('/api/updateprofile',{mobile,province:prov,city,mohalla,address,trade,experience:exp,role:verifyRole,facePhoto:faceUrl||undefined,cnicFront:cnicFUrl||undefined,cnicBack:cnicBUrl||undefined});
+  if(!up.ok){fieldErr('eVSubmit',up.error||'');return}
+  me=up.profile;
+  if(isW&&(!cnicFUrl&&!me.cnicFront||!cnicBUrl&&!me.cnicBack||!faceUrl&&!me.facePhoto)){fieldErr('eVSubmit',t('reqCnic'));return}
+  const r=await api('/api/verifyprofile',{cnicFront:cnicFUrl||me.cnicFront||'',cnicBack:cnicBUrl||me.cnicBack||'',facePhoto:faceUrl||me.facePhoto||'',cnicNumber:''});
+  if(!r.ok){fieldErr('eVSubmit',r.error||'');return}
+  alert(t('verifySent'));view='profile';render();
+}
+/* ================= profile ================= */
+async function renderProfile(app){
+  const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
+  const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
+  const themeSeg='<div style="display:flex;justify-content:center;margin-bottom:10px"><button onclick="setTheme(\'light\')" style="flex:1;padding:10px;border:0;border-radius:10px 0 0 10px;cursor:pointer;font-weight:700;background:'+(theme==='light'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">'+t('light')+'</button><button onclick="setTheme(\'dark\')" style="flex:1;padding:10px;border:0;border-radius:0 10px 10px 0;cursor:pointer;font-weight:700;background:'+(theme==='dark'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">'+t('dark')+'</button></div>';
+  app.innerHTML=themeSeg
+  +'<div class="card" style="text-align:center"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+(me.verified?'<span style="position:absolute;right:2px;bottom:6px">'+tickImg()+'</span>':'')+'</div>'
+  +'<h2 style="margin-top:8px">'+nameHtml(me)+'</h2>'
+  +'<div class="small">@'+esc(uname)+'</div>'
+  +'<div class="small">'+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div>'
+  +(me.role==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
+  +(me.role==='customer'?'<p class="small">'+t('customerNoTick')+'</p>':'')
+  +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn small" style="flex:1" onclick="view=\'edit\';render()">✏️ '+t('edit')+'</button><button class="btn small dark" style="flex:1" onclick="verifyRole=me.role;view=\'verify\';render()">'+t('verifyAcc')+'</button></div>'
+  +'<input type="file" id="fProfPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
+  /* Complete Your ID Details card — same order + Listen buttons as the live app */
+  +'<div class="card"><h3 style="margin-top:0">Complete Your ID Details</h3>'
+  +'<div style="display:flex;gap:10px;margin:10px 0"><div class="rolebox '+(verifyRole==='worker'?'on':'')+'" onclick="verifyRole=\'worker\';render()">👷 I Am a Worker</div><div class="rolebox '+(verifyRole==='customer'?'on':'')+'" onclick="verifyRole=\'customer\';render()">🙋 I Need Work Done</div></div>'
+  +'<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
+  +'<input id="pName" value="'+esc(me.fullName)+'"><div class="err" id="ePName"></div>'
+  +'<div class="fieldrow"><label>'+t('mobile')+' <span class="req">*</span></label>'+listenBtn('Apna mobile number likhein')+'</div>'
+  +'<input id="pMobile" value="'+esc(me.mobile||'')+'" placeholder="03XX-XXXXXXX" inputmode="tel"><div class="err" id="ePMobile"></div>'
+  +'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div>'
+  +'<select id="pTrade">'+TRADES.map(tr=>'<option '+(me.trade===tr[0]?'selected':'')+' value="'+esc(tr[0])+'">'+esc(tr[0])+' ('+esc(tr[1])+')</option>').join('')+'</select>'
+  +'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Apna suba chunein')+'</div>'
+  +'<select id="pProv" onchange="pProvChange()">'+provOptions(me.province)+'</select>'
+  +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('Apna sheher chunein')+'</div>'
+  +'<select id="pCity">'+cityOptions(me.province,me.city)+'</select>'
+  +'<div class="err" id="ePSave"></div>'
+  +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveIdDetails(false)">'+t('save')+'</button><button class="btn dark" style="flex:1" onclick="saveIdDetails(true)">'+t('verifyAcc')+' →</button></div></div>'
+  /* Help Centre card */
+  +'<div class="card"><h3 style="margin-top:0">🆘 '+t('helpCentre')+'</h3>'
+  +'<label>Send Email</label><input value="rozgerpakistan@gmail.com" disabled>'
+  +'<label>Person you are reporting</label><input id="hPerson" placeholder="Name / ID">'
+  +'<label>Write your problem</label><textarea id="hText" rows="3" placeholder="'+t('reportProb')+'"></textarea>'
+  +'<div class="err" id="eHelp"></div>'
+  +'<button class="btn orange" onclick="sendHelpRequest()">Send Help Request</button></div>'
+  +'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>'
+  +'<button class="btn red" onclick="logout()">'+t('logout')+'</button>'
+  +'<p class="small" style="text-align:center;margin-top:12px">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
+}
+function setTheme(th){theme=th;localStorage.setItem('rp_theme',th);applyTheme();render()}
+function pProvChange(){const p=document.getElementById('pProv').value;document.getElementById('pCity').innerHTML=cityOptions(p,'')}
+async function saveIdDetails(goVerify){
+  const name=document.getElementById('pName').value.trim(), mobile=document.getElementById('pMobile').value.trim();
+  const trade=document.getElementById('pTrade').value, prov=document.getElementById('pProv').value, city=document.getElementById('pCity').value;
+  let ok=true;
+  if(!name){fieldErr('ePName',t('reqName'));ok=false}else fieldErr('ePName','');
+  if(!mobile){fieldErr('ePMobile',t('reqMobile'));ok=false}else fieldErr('ePMobile','');
+  if(!ok)return;
+  const up=await api('/api/updateprofile',{mobile,trade,province:prov,city,role:verifyRole});
+  if(!up.ok){fieldErr('ePSave',up.error||'');return}
+  me=up.profile;fieldErr('ePSave',t('sent'));
+  if(goVerify){view='verify';render()}else render();
+}
+async function sendHelpRequest(){
+  const person=document.getElementById('hPerson').value.trim(), txt=document.getElementById('hText').value.trim();
+  if(!txt){fieldErr('eHelp',t('reportProb'));return}
+  const r=await api('/api/report',{text:txt,person});
+  fieldErr('eHelp',r.ok?t('sent'):(r.error||''));
+  if(r.ok){document.getElementById('hText').value='';document.getElementById('hPerson').value=''}
+}
+function pickProfilePhoto(){document.getElementById('fProfPic').click()}
+/* (Help Centre is now an inline card in the Profile view — see sendHelpRequest) */
+/* ---- photo adjust: drag + zoom, then Save ---- */
+let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null;
+function adjustPhoto(inp){const f=inp.files[0];if(!f)return;cropFile=f;
+  const rd=new FileReader();rd.onload=()=>{document.getElementById('modal').innerHTML='<div class="overlay"><div class="box"><h3>'+t('changePhoto')+'</h3><div class="cropwrap" id="cropWrap"><img id="cropImg" src="'+rd.result+'"></div><label>Zoom</label><input type="range" id="cropZoom" min="50" max="300" value="100" oninput="cropZoom(this.value)"><p class="small">Drag the photo to adjust, then Save.</p><button class="btn" onclick="saveCrop()">'+t('save')+'</button><button class="btn grey" onclick="document.getElementById(\'modal\').innerHTML=\'\'">'+t('back')+'</button></div></div>';
+  const img=document.getElementById('cropImg');cropImg=img;cropScale=1;cropX=0;cropY=0;
+  img.onload=()=>{img.style.width='100%';img.style.left='0px';img.style.top='0px'};
+  let drag=null;const wrap=document.getElementById('cropWrap');
+  wrap.addEventListener('pointerdown',e=>{drag={x:e.clientX-cropX,y:e.clientY-cropY};wrap.setPointerCapture(e.pointerId)});
+  wrap.addEventListener('pointermove',e=>{if(!drag)return;cropX=e.clientX-drag.x;cropY=e.clientY-drag.y;applyCrop()});
+  wrap.addEventListener('pointerup',()=>drag=null);
+  };rd.readAsDataURL(f)}
+function cropZoom(v){cropScale=v/100;applyCrop()}
+function applyCrop(){if(!cropImg)return;const w=cropImg.parentElement.clientWidth;cropImg.style.width=(w*cropScale)+'px';cropImg.style.left=cropX+'px';cropImg.style.top=cropY+'px'}
+async function saveCrop(){
+  const img=document.getElementById('cropImg'),wrap=document.getElementById('cropWrap');
+  const c=document.createElement('canvas');c.width=400;c.height=400;const ctx=c.getContext('2d');
+  const r=img.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
+  const scale=img.naturalWidth/img.width;
+  ctx.drawImage(img,(wr.left-r.left)*scale,(wr.top-r.top)*scale,wr.width*scale,wr.height*scale,0,0,400,400);
+  const data=c.toDataURL('image/jpeg',0.85);
+  const up=await api('/api/uploadmedia',{kind:'photo',name:'profile.jpg',data});
+  if(!up.ok){alert(up.error||'Upload failed');return}
+  const res=await api('/api/updateprofile',{facePhoto:up.url});
+  if(res.ok){me=res.profile;document.getElementById('modal').innerHTML='';render()}
+}
+/* ================= edit profile ================= */
+function renderEdit(app){
+  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>✏️ '+t('edit')+'</h2>'
+  +'<label>'+t('fullName')+'</label><input id="edName" value="'+esc(me.fullName)+'">'
+  +'<label>'+t('username')+'</label><input id="edUser" value="'+esc(me.email||me.mobile||'')+'">'
+  +'<label>'+t('currentPass')+' ('+t('username')+')</label><input id="edPass" type="password" placeholder="••••••">'
+  +'<div class="err" id="eEdit"></div><p class="small">'+t('nameApproval')+'</p>'
+  +'<button class="btn" onclick="saveEdit()">'+t('save')+'</button></div>';
+}
+async function saveEdit(){
+  const name=document.getElementById('edName').value.trim(), user=document.getElementById('edUser').value.trim(), pass=document.getElementById('edPass').value;
+  if(name!==me.fullName){
+    if(!pass){fieldErr('eEdit',t('currentPass'));return}
+    const chk=await api('/api/login',{email:me.email||me.mobile,password:pass,deviceId});
+    if(!chk.ok){fieldErr('eEdit',chk.error);return}
+    token=chk.token;storeToken(chk.token,true);
+    const r=await api('/api/requestnamechange',{newName:name});
+    if(!r.ok){fieldErr('eEdit',r.error||'');return}
+    alert(t('nameApproval'));view='profile';render();return;
+  }
+  if(user&&(user!==me.email&&user!==me.mobile)){
+    if(!pass){fieldErr('eEdit',t('currentPass'));return}
+    const chk=await api('/api/login',{email:me.email||me.mobile,password:pass,deviceId});
+    if(!chk.ok){fieldErr('eEdit',chk.error);return}
+    token=chk.token;storeToken(chk.token,true);
+    const up=await api('/api/updateprofile',user.includes('@')?{email:user}:{mobile:user});
+    if(!up.ok){fieldErr('eEdit',up.error||'');return}
+    me=up.profile;
+  }
+  view='profile';render();
+}
+/* ================= owner / admin: PIN first, no Listen button ================= */
+let ownerPin='', ownerData=null;
+function renderOwner(app){
+  if(!ownerPin){
+    app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>👑 '+t('ownerAdmin')+'</h2><label>'+t('ownerPin')+'</label><input id="oPin" type="password" inputmode="numeric"><div class="err" id="eOPin"></div><button class="btn" onclick="ownerLogin()">'+t('login')+'</button></div>';
+    return;
+  }
+  const d=ownerData||{pending:[],bad:[],reports:[],users:[]};
+  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>👑 '+t('ownerAdmin')+'</h2>'
+  +'<h3>'+t('pendingVerify')+' ('+(d.pending||[]).length+')</h3>'
+  +((d.pending||[]).length?(d.pending||[]).map(p=>'<div class="listitem"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+'</div><div class="small">'+esc([p.province,p.city,p.mohalla].filter(Boolean).join(' → '))+' • '+esc(p.trade||'')+' • '+esc(p.mobile||'')+' • '+esc(p.email||'')+'</div>'+(p.pendingName?'<div class="small">New name: <b>'+esc(p.pendingName)+'</b></div>':'')+(p.cnicFront?'<div><img src="'+esc(p.cnicFront)+'" style="max-width:120px;border-radius:8px"> <img src="'+esc(p.cnicBack)+'" style="max-width:120px;border-radius:8px"></div>':'')+'</div></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" onclick="adminApprove(\''+p.id+'\',true)">'+t('approve')+'</button><button class="btn small red" onclick="adminApprove(\''+p.id+'\',false)">'+t('reject')+'</button></div></div>').join(''):'<p class="small">—</p>')
+  +'<h3>'+t('badReviews')+' ('+(d.bad||[]).length+')</h3>'
+  +((d.bad||[]).length?(d.bad||[]).map(r=>'<div class="listitem">⭐ '+r.stars+' — '+esc(r.text||'')+' <button class="btn small red" onclick="adminBlock(\''+r.workerId+'\',1)">'+t('block')+'</button></div>').join(''):'<p class="small">—</p>')
+  +'<h3>'+t('reports')+' ('+(d.reports||[]).length+')</h3>'
+  +((d.reports||[]).length?(d.reports||[]).map(r=>'<div class="listitem">'+esc(r.text||'')+' <span class="small">'+timeStr(r.createdAt)+'</span></div>').join(''):'<p class="small">—</p>')
+  +'<h3>'+t('allUsers')+' ('+(d.users||[]).length+')</h3>'
+  +((d.users||[]).map(u=>'<div class="listitem"><div class="row"><div class="grow"><div>'+nameHtml(u)+'</div><div class="small">'+esc(u.email||'')+' '+esc(u.mobile||'')+' • '+esc([u.province,u.city,u.mohalla].filter(Boolean).join(' → '))+'</div><div class="small">'+t('deviceGps')+': '+esc(u.deviceId||'—')+' '+(u.lastGps?('📍 '+u.lastGps.lat+','+u.lastGps.lng):'')+'</div></div><button class="btn small '+(u.blocked?'':'red')+'" onclick="adminBlock(\''+u.id+'\','+(u.blocked?0:1)+')">'+(u.blocked?t('unblock'):t('block'))+'</button></div></div>').join('')||'')
+  +'</div>';
+}
+async function ownerLogin(){const pin=document.getElementById('oPin').value;const r=await api('/api/adminpanel?pin='+encodeURIComponent(pin));if(!r.ok){fieldErr('eOPin',t('wrongPin'));return}ownerPin=pin;ownerData=r;render()}
+async function adminApprove(id,ok){let reason='';if(!ok)reason=prompt('Reason:')||'';const r=await api('/api/adminreviewverification',{ownerPin,profileId:id,approve:ok,reason});if(r.ok){const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render()}else alert(r.error||'')}
+async function adminBlock(id,blocked){const r=await api('/api/adminsetblocked',{ownerPin,profileId:id,blocked});if(r.ok){const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render()}else alert(r.error||'')}
+
+/* ================= friends: people, not trades ================= */
+let friendsData=null, friendsSeeAll=null;
+async function renderFriends(app){
+  if(!friendsData)friendsData=await api('/api/listfriends');
+  const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
+  const counters='<p class="small" style="text-align:center;margin-top:14px">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
+  const reqs=(friendsData.friends||[]).filter(f=>f.state==='pending'&&f.b===me.id);
+  const mine=(friendsData.friends||[]).filter(f=>f.state==='accepted');
+  let workers=[];
+  try{const d=await api('/api/listprofiles');workers=(d.profiles||[]).filter(w=>w.role==='worker'&&w.verified===1&&w.id!==me.id)}catch(e){}
+  const personHtml=(f,showBtns)=>{const o=f.other||{};return '<div class="listitem"><div class="row">'+photoHtml(o)+'<div class="grow"><div>'+nameHtml(o)+'</div><div class="small">'+tradeLabel(o.trade)+'</div><div class="small">'+esc([o.province,o.city,o.mohalla,o.address].filter(Boolean).join(' → '))+'</div></div></div>'
+    +(showBtns?'<div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" onclick="respondFriend(\''+f.id+'\',true)">'+t('accept')+'</button><button class="btn small red" onclick="respondFriend(\''+f.id+'\',false)">'+t('reject')+'</button></div>':'')
+    +'</div>'};
+  const addHtml=w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla].filter(Boolean).join(' → '))+'</div></div><button class="btn small" onclick="addFriend(\''+w.id+'\')">+ '+t('friends')+'</button></div></div>';
+  if(friendsSeeAll==='req'){app.innerHTML='<div class="card"><button class="btn small grey" onclick="friendsSeeAll=null;render()">← '+t('back')+'</button><h2>'+t('friendReq')+'</h2>'+(reqs.length?reqs.map(f=>personHtml(f,true)).join(''):'<p class="small">'+t('noReqs')+'</p>')+'</div>'+counters;return}
+  if(friendsSeeAll==='add'){app.innerHTML='<div class="card"><button class="btn small grey" onclick="friendsSeeAll=null;render()">← '+t('back')+'</button><h2>+ '+t('addPeople')+'</h2>'+(workers.length?workers.map(addHtml).join(''):'<p class="small">'+t('noMorePeople')+'</p>')+'</div>'+counters;return}
+  app.innerHTML='<div class="card"><h2>'+t('friends')+'</h2>'
+  +'<div style="display:flex;align-items:center;justify-content:space-between"><h3 style="margin:0">'+t('friendReq')+'</h3><span class="link" onclick="friendsSeeAll=\'req\';render()">'+t('seeAll')+'</span></div>'+(reqs.length?reqs.slice(0,3).map(f=>personHtml(f,true)).join(''):'<p class="small">'+t('noReqs')+'</p>')
+  +'<div class="divider"></div>'
+  +'<div style="display:flex;align-items:center;justify-content:space-between"><h3 style="margin:0">+ '+t('addPeople')+'</h3><span class="link" onclick="friendsSeeAll=\'add\';render()">'+t('seeAll')+'</span></div>'+(workers.length?workers.slice(0,3).map(addHtml).join(''):'<p class="small">'+t('noMorePeople')+'</p>')
+  +'</div>'+counters;
+}
+async function addFriend(id){await api('/api/sendfriendrequest',{toId:id});friendsData=null;render()}
+async function respondFriend(id,ok){await api('/api/respondfriendrequest',{id,accept:ok});friendsData=null;render()}
+/* ================= inbox: WhatsApp-style list ================= */
+async function renderInbox(app){
+  const d=await api('/api/inboxlist');
+  const chats=(d.chats||[]).filter(c=>c.peer);
+  const lastText=c=>{
+    const l=c.last;if(!l)return'';
+    if(l.kind==='call'){if(l.state==='missed')return t('voiceCall')+' · '+t('missedCall');if(l.state==='noanswer')return t('voiceCall')+' · '+t('noAnswer');return t('voiceCall')+(l.duration?' · '+l.duration+' min':'')}
+    if(l.kind==='voice')return '🎤 '+t('voiceMsg');
+    if(l.kind==='photo')return '📷 '+t('photo');
+    if(l.kind==='video')return '🎬 '+t('video');
+    if(l.kind==='location')return '📍 '+t('location');
+    return l.text||l.kind||'';
+  };
+  app.innerHTML='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0">💬 '+t('inbox')+'</h2><span><button onclick="setTheme(\'light\')" style="padding:7px 12px;border:0;border-radius:8px 0 0 8px;cursor:pointer;font-weight:700;background:'+(theme==='light'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">'+t('light')+'</button><button onclick="setTheme(\'dark\')" style="padding:7px 12px;border:0;border-radius:0 8px 8px 0;cursor:pointer;font-weight:700;background:'+(theme==='dark'?'#0b7a3e;color:#fff':'#e8f5e9;color:#111')+'">'+t('dark')+'</button></span></div>'
+  +(chats.length?chats.map(c=>{const p=c.peer;return '<div class="listitem" onclick="openChat(\''+p.id+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+'</div>'+(p.role==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(lastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span></div></div>'}).join(''):'<p class="small">'+t('noChats')+'</p>')
+  +'</div>';
+}
+function openChat(id,callNow){peer=id;view='chat';render();if(callNow)setTimeout(()=>startCall(),400)}
+/* ================= chat: separate full screen ================= */
+let chatPeerOnline=false;
+async function renderChat(app){
+  if(!peerProfile||peerProfile.id!==peer){const r=await api('/api/getprofile?id='+peer);peerProfile=r.profile}
+  const p=peerProfile||{fullName:'',id:peer};
+  const pres=await api('/api/getpresence?ids='+peer).catch(()=>({presence:[]}));
+  chatPeerOnline=!!(pres.presence&&pres.presence[0]&&pres.presence[0].online);
+  const d=await api('/api/listinbox?peerId='+peer);
+  const msgs=d.messages||[];
+  app.innerHTML='<div class="card"><div class="chathead"><div class="row"><button class="icbtn" style="background:none;color:#fff" onclick="show(\'inbox\')">←</button>'+photoHtml(p)+'<div class="grow"><div style="font-weight:700">'+nameHtml(p)+'</div><div class="small" style="color:#cfe8d8">'+tradeLabel(p.trade)+'</div><div class="small" style="color:'+(chatPeerOnline?'#7ddba4':'#cfe8d8')+'">'+(chatPeerOnline?'🟢 ':'')+(chatPeerOnline?t('online'):t('offline'))+'</div></div><button class="btn small" style="margin:0 8px 0 0" onclick="startCall()">📞 '+t('call')+'</button></div></div>'
+  +'<div id="chatBox" style="padding:8px 2px;min-height:200px">'+msgs.map(msgHtml).join('')+'</div>'
+  +'<p class="small">'+t('callHistoryNote')+'</p>'
+  +'<div class="composer"><input id="chatText" placeholder="'+t('typeMsg')+'" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="icbtn" id="micBtn" title="'+t('voiceMsg')+'" onclick="toggleVoiceRec()">🎤</button><button class="icbtn" title="'+t('photo')+' / '+t('video')+'" onclick="document.getElementById(\'chatFile\').click()">🖼️</button><button class="icbtn" title="'+t('location')+'" onclick="sendLocation()">📍</button><button class="btn small" style="margin:0" onclick="sendMsg()">➤</button></div>'
+  +'<input type="file" id="chatFile" accept="image/*,video/*" hidden onchange="sendMedia(this)">'
+  +'<div id="callBox"></div></div>';
+  const box=document.getElementById('chatBox');if(box)box.scrollTop=box.scrollHeight;
+  clearInterval(pollTimer);
+  pollTimer=setInterval(async()=>{if(view!=='chat'||!peer)return;const dd=await api('/api/listinbox?peerId='+peer);const b=document.getElementById('chatBox');if(b){b.innerHTML=(dd.messages||[]).map(msgHtml).join('');b.scrollTop=b.scrollHeight}},3000);
+}
+function msgHtml(m){
+  const mine=m.fromId===me.id;
+  const tm='<div class="tm">'+timeStr(m.createdAt)+'</div>';
+  if(m.kind==='call'){
+    const missed=m.state==='missed';
+    const label=missed?('📞 <span class="miss">'+t('missedCall')+'<br>'+t('tapCallBack')+'</span>'):('📞 '+t('voiceCall')+(m.duration?' / '+m.duration+' min':(m.state==='noanswer'?' / '+t('noAnswer'):'')));
+    return '<div class="bubble call '+(mine?'me':'them')+'" '+(missed?'onclick="startCall()" style="cursor:pointer"':'')+'>'+label+tm+'</div>';
+  }
+  if(m.kind==='voice')return '<div class="bubble '+(mine?'me':'them')+'">🎤 '+t('voiceMsg')+'<br>'+(m.media?'<audio controls preload="none" src="'+esc(m.media)+'"></audio>':'<span class="small">'+esc(m.text||'')+'</span>')+tm+'</div>';
+  if(m.kind==='photo')return '<div class="bubble '+(mine?'me':'them')+'">'+(m.media?'<img class="msgimg" src="'+esc(m.media)+'">':'📷 '+esc(m.text||''))+tm+'</div>';
+  if(m.kind==='video')return '<div class="bubble '+(mine?'me':'them')+'">'+(m.media?'<video class="msgvid" controls preload="none" src="'+esc(m.media)+'"></video>':'🎬 '+esc(m.text||''))+tm+'</div>';
+  if(m.kind==='location')return '<div class="bubble '+(mine?'me':'them')+'">📍 <a href="'+esc(m.text||'')+'" target="_blank">'+t('location')+'</a>'+tm+'</div>';
+  return '<div class="bubble '+(mine?'me':'them')+'">'+esc(m.text||'')+tm+'</div>';
+}
+async function sendMsg(){const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';const r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt});if(!r.ok)alert(r.error||'');else{const dd=await api('/api/listinbox?peerId='+peer);const b=document.getElementById('chatBox');if(b){b.innerHTML=(dd.messages||[]).map(msgHtml).join('');b.scrollTop=b.scrollHeight}}}
+async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');if(isVid&&f.size>20*1024*1024){alert(t('videoLimit'));return}if(!isVid&&f.size>5*1024*1024){alert(t('photoTooBig'));return}
+  if(isVid){const dur=await new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0);v.src=URL.createObjectURL(f)});if(dur>60){alert(t('videoLimit'));return}}
+  const url=await uploadFile(f,isVid?'video':'photo');if(!url)return;
+  const r=await api('/api/sendinboxmessage',{toId:peer,kind:isVid?'video':'photo',text:(isVid?'Video':'Photo')+': '+f.name,media:url,size:f.size});
+  if(!r.ok)alert(r.error||'')}
+async function sendLocation(){
+  if(!navigator.geolocation){alert(t('location'));return}
+  navigator.geolocation.getCurrentPosition(async p=>{const url='https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude;const r=await api('/api/sendinboxmessage',{toId:peer,kind:'location',text:url});if(r.ok)alert(t('locSent'));else alert(r.error||'')},()=>alert(t('location')),{timeout:8000});
+}
+/* ---- voice messages: real recording, plays on tap ---- */
+let mediaRec=null, recChunks=[], nativeRec=false;
+window.__onVoiceRecorded=async(dataUrl)=>{
+  nativeRec=false;const btn=document.getElementById('micBtn');if(btn){btn.classList.remove('rec');btn.textContent='🎤'}
+  if(!dataUrl||!peer)return;
+  const r=await api('/api/uploadmedia',{kind:'voice',name:'voice.m4a',data:dataUrl});
+  if(r.ok)await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:r.url});
+};
+window.__onVoiceError=()=>{nativeRec=false;const btn=document.getElementById('micBtn');if(btn){btn.classList.remove('rec');btn.textContent='🎤'}};
+async function toggleVoiceRec(){
+  const btn=document.getElementById('micBtn');
+  if(nativeRec){nativeRec=false;if(window.AndroidVoice)window.AndroidVoice.recordStop();return}
+  if(mediaRec&&mediaRec.state==='recording'){mediaRec.stop();return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRec=new MediaRecorder(stream);recChunks=[];
+    mediaRec.ondataavailable=e=>recChunks.push(e.data);
+    mediaRec.onstop=async()=>{stream.getTracks().forEach(x=>x.stop());if(btn)btn.classList.remove('rec');const blob=new Blob(recChunks,{type:mediaRec.mimeType||'audio/webm'});const f=new File([blob],'voice.webm',{type:blob.type});const url=await uploadFile(f,'voice');if(url)await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:url});};
+    mediaRec.start();if(btn){btn.classList.add('rec');btn.textContent='⏹'}
+    setTimeout(()=>{if(mediaRec&&mediaRec.state==='recording'){mediaRec.stop();if(btn)btn.textContent='🎤'}},60000);
+  }catch(e){
+    // Browser recording na chale (APK WebView) to native Android recorder use karein.
+    if(window.AndroidVoice&&window.AndroidVoice.recordStart){nativeRec=true;if(btn){btn.classList.add('rec');btn.textContent='⏹'}window.AndroidVoice.recordStart();return}
+    alert('Mic: '+e.message)}
+}
+/* ================= worker profile + reviews ================= */
+async function renderWorker(app){
+  const r=await api('/api/getprofile?id='+peer);const w=r.profile||{fullName:''};
+  const rev=await api('/api/listreviews?workerId='+peer);
+  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla].filter(Boolean).join(' → '))+'</div><div>⭐ '+(rev.avg||'—')+' ('+(rev.reviews||[]).length+' '+t('reviews')+')</div></div>'
+  +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\')">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true)">📞 '+t('call')+'</button></div>'
+  +'<div class="divider"></div><h3>'+t('reviews')+'</h3>'
+  +((rev.reviews||[]).map(x=>'<div class="listitem">⭐ '+x.stars+' — '+esc(x.text||'')+'</div>').join('')||'<p class="small">—</p>')
+  +'<h3>'+t('writeReview')+'</h3><div class="stars" id="starRow">'+[1,2,3,4,5].map(n=>'<span class="off" data-n="'+n+'" onclick="pickStars('+n+')">★</span>').join('')+'</div><textarea id="revText" rows="2" placeholder="'+t('yourReview')+'"></textarea><button class="btn" onclick="submitReview()">'+t('submit')+'</button></div>';
+}
+let pickedStars=5;
+function pickStars(n){pickedStars=n;document.querySelectorAll('#starRow span').forEach(s=>{s.className=+s.dataset.n<=n?'on':'off'})}
+async function submitReview(){const txt=document.getElementById('revText').value.trim();const r=await api('/api/addreview',{workerId:peer,stars:pickedStars,text:txt});if(r.ok)render();else alert(r.error||'')}
+
+/* ================= calls: ringing ~60s, accept only, unlimited talk ================= */
+function handsetSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" transform="rotate(135 12 12)"/></svg>'}
+function ringStart(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=new AC();ringAudio={ctx,gain:ctx.createGain()};ringAudio.gain.gain.value=spkOn?0.5:0.08;ringAudio.gain.connect(ctx.destination);let on=false;ringAudio.iv=setInterval(()=>{if(!ringAudio)return;on=!on;if(!on)return;const o=ctx.createOscillator();o.frequency.value=880;o.connect(ringAudio.gain);o.start();o.stop(ctx.currentTime+0.4)},900)}catch(e){}}
+function ringStop(){if(ringAudio){clearInterval(ringAudio.iv);try{ringAudio.ctx.close()}catch(e){}ringAudio=null}}
+function callOverlayHtml(p,statusText,mode){
+  return '<div class="calloverlay">'+photoHtml(p,'big')
+  +'<h2 style="margin-top:12px">'+esc(p.fullName)+'</h2><div class="small" style="color:#cfe8d8">'+tradeLabel(p.trade)+'</div>'
+  +'<p id="callStatus" style="font-size:18px;margin-top:10px">'+statusText+'</p><p class="small" id="callTimer"></p>'
+  +(mode==='incoming'
+    ?'<div class="callbtns"><button class="cb green" onclick="answerCall(true)">📞</button><button class="cb red" onclick="answerCall(false)">✕</button></div><p class="small">'+t('answer')+' / '+t('decline')+'</p>'
+    :'<div class="callbtns"><button class="cb white" id="muteBtn" onclick="toggleMute()">🔇</button><button class="cb white" id="spkBtn" onclick="toggleSpk()">🔊</button><button class="cb white" id="micBtn2" onclick="toggleMic()">🎤</button></div>'
+    +'<button class="endcall" onclick="endCall()" title="'+t('endCall')+'">'+handsetSVG()+'</button>')
+  +'</div>';
+}
+async function startCall(){
+  if(!peer)return;
+  const pres=await api('/api/getpresence?ids='+peer).catch(()=>({presence:[]}));
+  const online=!!(pres.presence&&pres.presence[0]&&pres.presence[0].online);
+  const r=await api('/api/startcall',{toId:peer});
+  if(!r.ok){alert(r.error||'');return}
+  const p=peerProfile||{fullName:''};
+  callState={id:r.call.id,role:'caller'};
+  document.getElementById('callui').innerHTML=callOverlayHtml(p,online?t('ringing'):t('calling'),'caller');
+  if(online)ringStart();
+  callSecs=0;clearInterval(callTimer);
+  const iv=setInterval(async()=>{
+    const st=await api('/api/pollcall?callId='+r.call.id);
+    if(st.state==='accepted'){ringStop();const s=document.getElementById('callStatus');if(s)s.textContent=t('connected');
+      callTimer=setInterval(()=>{callSecs++;const el=document.getElementById('callTimer');if(el)el.textContent=Math.floor(callSecs/60)+':'+String(callSecs%60).padStart(2,'0')},1000);clearInterval(iv)}
+    else if(st.state==='declined'||st.state==='noanswer'||st.state==='ended'||st.state==='missed'){ringStop();clearInterval(iv);endCallUI();if(view==='chat')render()}
+  },2000);
+}
+async function answerCall(accept){
+  if(!callState)return;
+  ringStop();
+  const r=await api('/api/answercall',{callId:callState.id,accept});
+  if(accept&&r.ok){
+    const p=callState.caller||{fullName:''};
+    document.getElementById('callui').innerHTML=callOverlayHtml(p,t('connected'),'caller');
+    callSecs=0;clearInterval(callTimer);
+    callTimer=setInterval(()=>{callSecs++;const el=document.getElementById('callTimer');if(el)el.textContent=Math.floor(callSecs/60)+':'+String(callSecs%60).padStart(2,'0')},1000);
+    try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}
+  }else{endCallUI();if(view==='chat')render()}
+}
+async function endCall(){if(!callState)return;ringStop();await api('/api/endcallsignal',{callId:callState.id});endCallUI();if(view==='chat')render()}
+function endCallUI(){callState=null;clearInterval(callTimer);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
+function toggleMute(){micOn=!micOn;const b=document.getElementById('muteBtn');if(b){b.classList.toggle('off',!micOn);b.textContent=micOn?'🔇':'🔇✕'}if(micStream)micStream.getAudioTracks().forEach(x=>x.enabled=micOn)}
+function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b)b.classList.toggle('off',!spkOn);if(ringAudio)ringAudio.gain.gain.value=spkOn?0.5:0.08}
+function toggleMic(){micOn=!micOn;const b=document.getElementById('micBtn2');if(b)b.classList.toggle('off',!micOn);if(micStream)micStream.getAudioTracks().forEach(x=>x.enabled=micOn)}
+/* ================= loops + boot ================= */
+function startLoops(){
+  clearInterval(presenceTimer);clearInterval(incomingTimer);
+  askGps();
+  presenceTimer=setInterval(()=>api('/api/touchpresence',{}),15000);api('/api/touchpresence',{});
+  incomingTimer=setInterval(async()=>{
+    if(!me||callState)return;
+    try{const d=await api('/api/getincomingcall');
+      if(d.call&&d.call.caller){callState={id:d.call.id,role:'callee',caller:d.call.caller};peer=d.call.caller.id;peerProfile=d.call.caller;
+        document.getElementById('callui').innerHTML=callOverlayHtml(d.call.caller,t('incomingCall'),'incoming');ringStart();}
+    }catch(e){}
+  },5000);
+}
+window.addEventListener('beforeunload',()=>{if(me)api('/api/gooffline',{})});
 (async()=>{
-if(token){
-const who=await fetch('/api/whoami',{headers:{'x-token':token}}).then(r=>r.json()).catch(()=>({ok:false}));
-if(who.ok){me=who.profile;startLoops()}else{token='';localStorage.removeItem('rp_token')}
-}
-render();
+  applyTheme();
+  token=loadToken();
+  if(token){
+    const who=await fetch('/api/whoami',{headers:{'x-token':token}}).then(r=>r.json()).catch(()=>({ok:false}));
+    if(who.ok){me=who.profile;otpVerifiedFlag=!!me.otpVerified;startLoops()}else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token')}
+  }
+  render();
 })();
 </script></body></html>

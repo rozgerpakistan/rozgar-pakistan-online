@@ -67,7 +67,17 @@ function isSuspended(p) { return !!(p && p.suspendedUntil && p.suspendedUntil > 
 function suspendText(p) { return 'Ye account ' + new Date(p.suspendedUntil).toLocaleString() + ' tak suspend hai. Tab tak message, request ya call nahi kar sakte.'; }
 function blockSuspended(p) { if (!p) return null; if (p.blocked) return 'Ye account block hai. Owner se rabta karein.'; if (isSuspended(p)) return suspendText(p); return null; }
 
-// --- HTTPS email API (Brevo first, Resend second). No SMTP on free tiers. ---
+let nodemailer = null; try { nodemailer = require('nodemailer'); } catch (e) { /* Suga par npm install se aata hai; na ho to baqi provider chalte hain */ }
+
+// --- HTTPS email API (Brevo, Resend, SendGrid). Gmail SMTP (Suga par test nahi hua) aakhir mein. ---
+async function sendEmailSmtp(to, subject, text) {
+  if (!process.env.SMTP_PASS || !nodemailer) return false;
+  try {
+    const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: db.settings.appEmail, pass: process.env.SMTP_PASS } });
+    await tr.sendMail({ from: 'Rozgar Pakistan <' + db.settings.appEmail + '>', to, subject, text });
+    return true;
+  } catch (e) { console.log('[SMTP fail]', e && e.message); return false; }
+}
 async function sendEmailHttps(to, subject, text) {
   const payload = JSON.stringify({ to, subject, text });
   const key = process.env.BREVO_API_KEY;
@@ -79,6 +89,12 @@ async function sendEmailHttps(to, subject, text) {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Rozgar Pakistan <' + db.settings.appEmail + '>', to: [to], subject, text }) });
     return r.ok;
   }
+  // SendGrid (free 100/day): Gmail ko Single Sender ke tor par verify karein — domain nahi chahiye.
+  if (process.env.SENDGRID_API_KEY) {
+    const r = await fetch('https://api.sendgrid.com/v3/mail/send', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.SENDGRID_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ personalizations: [{ to: [{ email: to }] }], from: { email: db.settings.appEmail, name: 'Rozgar Pakistan' }, subject, content: [{ type: 'text/plain', value: text }] }) });
+    return r.ok;
+  }
+  if (process.env.SMTP_PASS) return await sendEmailSmtp(to, subject, text);
   return false;
 }
 
@@ -126,7 +142,7 @@ const routes = {
     const sent = await sendEmailHttps(email, 'Rozgar Pakistan verification code', 'Aap ka Rozgar Pakistan verification code: ' + code + '\nYe code 20 minute tak valid hai.');
     if (!sent) {
       if (ALLOW_TEST_OTP) { console.log('[TEST OTP] ' + email + ' -> ' + code + ' (sirf local test mode mein log mein; production mein kabhi client ko nahi bheja jata)'); return { ok: true, sent: false, note: 'Email provider set nahi — code server log mein hai (test mode).' }; }
-      return { ok: false, error: 'Email bhejne wala provider set nahi hai (Brevo/Resend API key). Owner se kahein ke wo key lagayein — Render Free par Gmail SMTP band hai.' };
+      return { ok: false, error: 'Email bhejne wala provider set nahi hai (Brevo/Resend/SendGrid API key ya Gmail App Password). Owner se kahein ke wo key lagayein.' };
     }
     return { ok: true, sent: true };
   },

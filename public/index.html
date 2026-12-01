@@ -1,5 +1,5 @@
 <!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rozgar Pakistan — Online</title><script src="data.js"></script>
+<title>Rozgar Pakistan — Online</title><script src="data.js?v=2"></script>
 <style>
 :root{--green:#0b3d2e;--green2:#062b1f;--acc:#0b7a3e;--acc2:#14532d;--orange:#e8722a;--red:#d92d20;--blue:#297EFB}
 *{box-sizing:border-box}
@@ -171,7 +171,8 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function tickImg(big){return '<img class="tick" style="width:'+(big?'1.3em':'1em')+';height:'+(big?'1.3em':'1em')+'" src="blue-tick.png" alt="✓">'}
 function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+(p.verified?' '+tickImg(true):(p.role==='worker'?' <b style="color:#d92d20">'+t('notVerified')+'</b>':''))}
 function timeAgo(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+(m===1?' minute ago':' minutes ago');const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d+(d===1?' day ago':' days ago')}
-function tradeUrdu(name){const tr=TRADES.find(x=>x[0]===name);return tr?tr[1]:''}
+function tradesList(){try{return (typeof TRADES!=='undefined'&&TRADES)?TRADES:[]}catch(e){return[]}}
+function tradeUrdu(name){const tr=tradesList().find(x=>x[0]===name);return tr?tr[1]:''}
 function tradeLabel(name){return name?(esc(name)+(tradeUrdu(name)?' ('+esc(tradeUrdu(name))+')':'')):''}
 function photoHtml(p,cls){const src=p&&p.facePhoto?p.facePhoto:'';return src?'<img class="avatar '+(cls||'')+'" src="'+esc(src)+'">':'<div class="avatar '+(cls||'')+'" style="display:flex;align-items:center;justify-content:center;font-size:26px">👤</div>'}
 function timeStr(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
@@ -296,7 +297,8 @@ function openTrade(tr){tradeSel=tr;tradeProv='';tradeCity='';tradeMohalla='';vie
 function provOptions(sel){return '<option value="">-- '+t('choose')+' --</option>'+Object.keys(CITIES).map(p=>'<option '+(p===sel?'selected':'')+'>'+esc(p)+'</option>').join('')}
 function normProv(p){p=(p||'').trim();if(!p)return'';if(CITIES[p])return p;var k=Object.keys(CITIES).find(function(x){return x.toLowerCase()===p.toLowerCase()});if(k)return k;if(/^(kpk|k\.?p\.?k\.?|khyber)$/i.test(p))return 'Khyber Pakhtunkhwa';return p}
 function cityOptions(prov,sel){prov=normProv(prov);return '<option value="">-- '+t('choose')+' --</option>'+(CITIES[prov]||[]).map(c=>'<option '+(c===sel?'selected':'')+'>'+esc(c)+'</option>').join('')}
-function mohallaOptions(city,sel){return '<option value="">-- '+t('choose')+' --</option>'+(MOHALLAS[city]||[]).map(m=>'<option '+(m===sel?'selected':'')+'>'+esc(m)+'</option>').join('')+'<option value="__other__">'+t('typeOwn')+'</option>'}
+function mohallasFor(city){try{return (typeof MOHALLAS!=='undefined'&&MOHALLAS?MOHALLAS[city]:null)||[]}catch(e){return[]}}
+function mohallaOptions(city,sel){return '<option value="">-- '+t('choose')+' --</option>'+mohallasFor(city).map(m=>'<option '+(m===sel?'selected':'')+'>'+esc(m)+'</option>').join('')+'<option value="__other__">'+t('typeOwn')+'</option>'}
 function setPickVal(id,val,label){var h=document.getElementById(id);if(h)h.value=val||'';var b=document.getElementById(id+'Btn');if(b){var s=b.querySelector('.pickval');if(s)s.textContent=label||val||('-- '+t('choose')+' --')}}
 function pickBtnHTML(id,val,onclick,label){return '<input type="hidden" id="'+id+'" value="'+esc(val||'')+'"><button type="button" class="pickbtn" id="'+id+'Btn" onclick="'+onclick+'"><span class="pickval">'+esc(label||val||('-- '+t('choose')+' --'))+'</span><span class="chev">▾</span></button>'}
 function refreshCity(provId,cityId){setPickVal(cityId,'')}
@@ -308,12 +310,12 @@ function pkPick(idx){if(!__pk)return;var o=__pk.opts[idx];var cb=__pk.cb;closePi
 function closePicker(){var m=document.getElementById('modal');if(m)m.innerHTML='';__pk=null}
 function openProvPicker(kind,after){var cur=document.getElementById(kind==='v'?'vProv':kind==='p'?'pProv':'tProv');openPicker(t('province'),Object.keys(CITIES).map(function(p){return {v:p,l:p}}),cur?cur.value:'',function(v){if(kind==='v'){setPickVal('vProv',v);vProvChange()}else if(kind==='p'){setPickVal('pProv',v);pProvChange()}else{tradeProv=v;tradeCity='';tradeMohalla='';render()}if(after)after(v)})}
 function openCityPicker(kind,after){var pEl=document.getElementById(kind==='v'?'vProv':kind==='p'?'pProv':'tProv');var prov=pEl?pEl.value:'';if(!normProv(prov)){openProvPicker(kind,function(){openCityPicker(kind,after)});return}var list=(CITIES[normProv(prov)]||[]).map(function(c){return {v:c,l:c}});var cur=document.getElementById(kind==='v'?'vCity':kind==='p'?'pCity':'tCity');openPicker(t('city'),list,cur?cur.value:'',function(v){if(kind==='v'){setPickVal('vCity',v);vCityChange()}else if(kind==='p'){setPickVal('pCity',v)}else{tradeCity=v;tradeMohalla='';render()}if(after)after(v)})}
-function openMohallaPicker(kind){var cEl=document.getElementById(kind==='v'?'vCity':'tCity');var city=cEl?cEl.value:'';if(!city){openCityPicker(kind,function(){openMohallaPicker(kind)});return}var list=(MOHALLAS[city]||[]).map(function(m){return {v:m,l:m}});list.push({v:'__other__',l:t('typeOwn')});openPicker(t('mohalla'),list,'',function(v){if(kind==='v'){if(v==='__other__'){setPickVal('vMohallaSel','',t('typeOwn'));var inp=document.getElementById('vMohalla');if(inp)inp.focus()}else{setPickVal('vMohallaSel',v);pickMohalla(v)}}else{if(v==='__other__'){setPickVal('tMohalla','',t('typeOwn'));tradeMohalla='';var o=document.getElementById('tMohallaOther');if(o){o.style.display='block';o.focus()}}else{setPickVal('tMohalla',v);tradeMohalla=v;renderTradeList()}}})}
+function openMohallaPicker(kind){var cEl=document.getElementById(kind==='v'?'vCity':'tCity');var city=cEl?cEl.value:'';if(!city){openCityPicker(kind,function(){openMohallaPicker(kind)});return}var list=mohallasFor(city).map(function(m){return {v:m,l:m}});list.push({v:'__other__',l:t('typeOwn')});openPicker(t('mohalla'),list,'',function(v){if(kind==='v'){if(v==='__other__'){setPickVal('vMohallaSel','',t('typeOwn'));var inp=document.getElementById('vMohalla');if(inp)inp.focus()}else{setPickVal('vMohallaSel',v);pickMohalla(v)}}else{if(v==='__other__'){setPickVal('tMohalla','',t('typeOwn'));tradeMohalla='';var o=document.getElementById('tMohallaOther');if(o){o.style.display='block';o.focus()}}else{setPickVal('tMohalla',v);tradeMohalla=v;renderTradeList()}}})}
 function openTradePicker(kind){var id=kind==='v'?'vTrade':'pTrade';var cur=document.getElementById(id);openPicker(t('skill'),TRADES.map(function(tr){return {v:tr[0],l:tr[0]+' ('+tr[1]+')'}}),cur?cur.value:'',function(v){setPickVal(id,v)})}
 function openExpPicker(){var cur=document.getElementById('vExp');openPicker(t('experience'),Array.from({length:50},function(_,i){return {v:String(i+1),l:(i+1)+' '+t('years')}}),cur?cur.value:'',function(v){setPickVal('vExp',v,v+' '+t('years'))})}
 function pickMohalla(v){if(!v||v==='__other__')return;var m=document.getElementById('vMohalla');if(m)m.value=v}
 function mohallaField(city){
-  const list=MOHALLAS[city]||[];
+  const list=mohallasFor(city);
   if(!list.length)return '<input id="tMohalla" placeholder="'+t('typeOwn')+'" value="'+esc(tradeMohalla)+'">';
   return pickBtnHTML('tMohalla',tradeMohalla,"openMohallaPicker('t')")+'<input id="tMohallaOther" placeholder="'+t('typeOwn')+'" style="display:none;margin-top:6px">';
 }
@@ -361,7 +363,7 @@ function renderVerify(app){
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
   +''+pickBtnHTML('vCity',me.city,"openCityPicker('v')")+'<div class="err" id="eVCity"></div>'
   +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain, apne sheher ka mohalla chunein')+'</div>'
-  +''+pickBtnHTML('vMohallaSel',(MOHALLAS[me.city]||[]).indexOf(me.mohalla)>-1?me.mohalla:'',"openMohallaPicker('v')")+''
+  +''+pickBtnHTML('vMohallaSel',mohallasFor(me.city).indexOf(me.mohalla)>-1?me.mohalla:'',"openMohallaPicker('v')")+''
   +'<div class="fieldrow"><label>'+t('mohalla')+' / '+t('address')+' <span class="req">*</span></label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein')+'</div>'
   +'<input id="vMohalla" value="'+esc(me.mohalla||'')+'" placeholder="'+t('streetHouse')+'"><div class="err" id="eVMohalla"></div>'
   +'<input id="vAddress" value="'+esc(me.address||'')+'" placeholder="'+t('address')+'">'
@@ -458,7 +460,7 @@ async function renderProfile(app){
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
   +''+pickBtnHTML('vCity',me.city,"openCityPicker('v')")+'<div class="err" id="eVCity"></div>'
   +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain, apne sheher ka mohalla chunein')+'</div>'
-  +''+pickBtnHTML('vMohallaSel',(MOHALLAS[me.city]||[]).indexOf(me.mohalla)>-1?me.mohalla:'',"openMohallaPicker('v')")+''
+  +''+pickBtnHTML('vMohallaSel',mohallasFor(me.city).indexOf(me.mohalla)>-1?me.mohalla:'',"openMohallaPicker('v')")+''
   +'<div class="fieldrow"><label>'+t('mohalla')+' / '+t('address')+' <span class="req">*</span></label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein')+'</div>'
   +'<input id="vMohalla" value="'+esc(me.mohalla||'')+'" placeholder="'+t('streetHouse')+'"><div class="err" id="eVMohalla"></div>'
   +'<input id="vAddress" value="'+esc(me.address||'')+'" placeholder="'+t('address')+'">'

@@ -571,8 +571,9 @@ async function saveCrop(){
 /* ================= edit profile ================= */
 function renderEdit(app){
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>✏️ '+t('editSecurity')+'</h2>'
-  +'<div style="text-align:center;margin:10px 0"><div onclick="document.getElementById(\'fEditPic\').click()" style="cursor:pointer;display:inline-block">'+photoHtml(me,'big')+'</div><div style="margin-top:8px"><button type="button" class="pillbtn" onclick="document.getElementById(\'fEditPic\').click()">📷 '+t('changePhoto')+'</button></div>'+(me.role==='worker'?'<p class="small" style="color:#d92d20;font-weight:700;margin:8px auto 0;max-width:320px">'+t('facePhotoShort')+'</p>':'')+'<input type="file" id="fEditPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
+  +(me.role==='worker'?'<div style="text-align:center;margin:10px 0"><div onclick="document.getElementById(\'fEditPic\').click()" style="cursor:pointer;display:inline-block">'+photoHtml(me,'big')+'</div><div style="margin-top:8px"><button type="button" class="pillbtn" onclick="document.getElementById(\'fEditPic\').click()">📷 '+t('changePhoto')+'</button></div><p class="small" style="color:#d92d20;font-weight:700;margin:8px auto 0;max-width:320px">'+t('facePhotoShort')+'</p><input type="file" id="fEditPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>':'')
   +'<label>'+t('fullName')+'</label><input id="edName" value="'+esc(me.fullName)+'" disabled><p class="small">'+t('nameLocked')+'</p>'
+  +'<label>'+t('emailAddr')+'</label><input id="edEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com">'
   +'<label>'+t('emailAddr')+'</label><input id="edEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com">'
   +'<label>'+t('mobile')+'</label><input id="edMobile" value="'+esc(me.mobile||'')+'" placeholder="03XX-XXXXXXX" inputmode="tel">'
   +'<label>'+t('newPass')+'</label><input id="edNewPass" type="password" placeholder="••••••" autocomplete="new-password">'

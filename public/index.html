@@ -93,6 +93,38 @@ body.dark .bubble.them{background:#1f2c34;color:#eef6f1}
 .bubble.call{font-weight:600}
 .bubble.call .miss{color:var(--red)}
 .chathead{position:sticky;top:0;z-index:5;background:#062b1f;color:#fff;border-radius:12px;padding:10px}
+.wa-chatcard{padding:0!important;overflow:hidden;background:#EFEAE2!important;border-radius:16px}
+.wa-head{position:sticky;top:0;z-index:5;background:#075E54;color:#fff;border-radius:0;padding:8px 10px;display:flex;align-items:center;gap:10px}
+.wa-head .avatar{width:42px!important;height:42px!important;flex:none}
+.wa-back{background:none;border:0;color:#fff;font-size:26px;cursor:pointer;padding:4px;flex:none;line-height:1}
+.wa-name{font-size:17px;font-weight:700;color:#fff;line-height:1.25}
+.wa-status{font-size:13px;color:#d1e7dd;line-height:1.2}
+.wa-callbtn{background:none;border:0;cursor:pointer;padding:6px;flex:none;margin-left:auto}
+.wa-chatbox{background-color:#EFEAE2;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%23000000' stroke-opacity='0.05'%3E%3Ccircle cx='20' cy='20' r='6'/%3E%3Cpath d='M60 30l6 6M66 30l-6 6'/%3E%3Ccircle cx='100' cy='80' r='8'/%3E%3Cpath d='M20 90q8-8 16 0'/%3E%3C/g%3E%3C/svg%3E");padding:10px 8px;min-height:300px}
+.bubble{box-shadow:0 1px 1px rgba(0,0,0,.18)}
+.bubble.me{border-radius:12px 4px 12px 12px}
+.bubble.them{border-radius:4px 12px 12px 12px}
+.datesep span{background:#fff;color:#54656f;box-shadow:0 1px 1px rgba(0,0,0,.15)}
+.bubble.photobubble{padding:4px;max-width:78%}
+.bubble.photobubble img.msgimg{border-radius:8px;display:block}
+.photowrap{position:relative}
+.phototime{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.5);color:#fff;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:700}
+.vmsg{display:flex;align-items:center;gap:6px;min-width:200px}
+.vavatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#cfe8d8}
+.vplay2{background:none;border:0;color:#075E54;font-size:22px;cursor:pointer;flex:none;padding:2px}
+.vcol{flex:1;min-width:0}
+.vcol .vdur{font-size:12px;color:#667781}
+.locmsg{display:flex;gap:10px;align-items:center;min-width:220px}
+.locmap{width:110px;height:88px;border-radius:8px;object-fit:cover;flex:none;background:#d9e8d0}
+.locmsg .loctitle{font-weight:700;font-size:15px;color:#111}
+.locmsg .locsub{font-size:13px;color:#667781}
+.wa-composer{display:flex;gap:8px;align-items:center;padding:8px 6px 10px}
+.wa-inputbar{flex:1;display:flex;align-items:center;gap:2px;background:#fff;border-radius:26px;padding:3px 6px;box-shadow:0 1px 2px rgba(0,0,0,.18);min-width:0}
+.wa-inputbar input{border:0!important;flex:1;padding:9px 4px;margin:0!important;font-size:16px;min-width:0}
+.wa-inputbar input:focus{outline:none}
+.wa-icbtn{background:none;border:0;font-size:22px;cursor:pointer;padding:6px;color:#54656f;flex:none}
+.wa-composer .micbtn{background:#075E54;width:52px;height:52px}
+.wa-composer .micbtn.rec{background:#d92d20}
 .composer{display:flex;gap:6px;align-items:center;margin-top:8px}
 .composer input{flex:1;margin:0}
 .icbtn{background:#e8f5e9;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;flex:none;color:#111}
@@ -798,10 +830,9 @@ async function renderChat(app){
   chatPeerOnline=!!(pres.presence&&pres.presence[0]&&pres.presence[0].online);
   const d=await api('/api/listinbox?peerId='+peer);
   const msgs=d.messages||[];chatOpenedAt=Date.now();lastChatSig=chatSig(msgs);
-  app.innerHTML='<div class="card"><div class="chathead"><div class="row"><button class="icbtn" style="background:none;color:#fff" onclick="show(\'inbox\')">←</button>'+photoHtml(p)+'<div class="grow"><div style="font-weight:700">'+nameHtml(p)+'</div><div class="small" style="color:#cfe8d8">'+tradeLabel(p.trade)+'</div><div class="small" style="color:'+(chatPeerOnline?'#7ddba4':'#cfe8d8')+'">'+(chatPeerOnline?'🟢 ':'')+(chatPeerOnline?t('online'):t('offline'))+'</div></div><button class="btn small" style="margin:0 8px 0 0" onclick="startCall()">📞 '+t('call')+'</button></div></div>'
-  +'<div id="chatBox" style="padding:8px 2px;min-height:200px">'+chatHtml(msgs)+'</div>'
-  +'<p class="small">'+t('callHistoryNote')+'</p>'
-  +'<div class="composer" id="composer"><button class="icbtn" title="😊" onclick="toggleEmoji()">😊</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="icbtn" title="'+t('attach')+'" onclick="openAttach()">📎</button><button class="icbtn" title="'+t('camera')+'" onclick="openCamera()">📷</button><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">🎤</button></div>'
+  app.innerHTML='<div class="card wa-chatcard"><div class="wa-head"><button class="wa-back" onclick="show(\'inbox\')">←</button>'+photoHtml(p)+'<div class="grow"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status">'+(chatPeerOnline?'🟢 ':'')+(chatPeerOnline?t('online'):t('offline'))+'</div></div><button class="wa-callbtn" title="'+t('call')+'" onclick="startCall()"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button></div>'
+  +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
+  +'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="😊" onclick="toggleEmoji()">😊</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">📎</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openCamera()">📷</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">📍</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">🎤</button></div>'
   +'<div class="recbar" id="recBar" style="display:none"><span class="rdot"></span><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><button class="icbtn" id="recPauseBtn" title="'+t('pause')+'" onclick="pauseVoiceRec()">⏸</button><button class="icbtn" onclick="cancelVoiceRec()">🗑️</button><button class="micbtn" title="'+t('send')+'" onclick="stopVoiceSend()">➤</button></div>'
   +'<div class="emojipop" id="emojiPop" style="display:none"></div>'
   +'<div class="sheetback" id="attachBack" style="display:none" onclick="if(event.target===this)closeAttach()"><div class="sheet"><button class="opt" onclick="closeAttach();document.getElementById(\'chatFile\').click()">🖼️ '+t('gallery')+'</button><button class="opt" onclick="closeAttach();openCamera()">📷 '+t('camera')+'</button><button class="opt" onclick="closeAttach();sendLocation()">📍 '+t('location')+'</button></div></div>'
@@ -814,7 +845,7 @@ async function renderChat(app){
 }
 function chatSig(msgs){return (msgs||[]).map(m=>m.id+':'+(m.createdAt||'')).join('|')}
 function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);if(dayKey(ts)===dayKey(t0.getTime()))return t('today');if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday');return d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function chatHtml(msgs){let out='',last='';for(const m of msgs||[]){const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
 async function refreshChatBox(){if(view!=='chat'||!peer)return;const dd=await api('/api/listinbox?peerId='+peer);const b=document.getElementById('chatBox');if(!b)return;const sig=chatSig(dd.messages||[]);if(sig===lastChatSig)return;lastChatSig=sig;b.innerHTML=chatHtml(dd.messages||[]);b.scrollTop=b.scrollHeight;const last=(dd.messages||[])[(dd.messages||[]).length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound()}
@@ -833,18 +864,21 @@ function playVoice(btn,url){
   voiceAudio.onerror=()=>{btn.textContent='▶';voiceAudio=null;voicePlayBtn=null};
   voiceAudio.play().catch(()=>{btn.textContent='▶'});
 }
+function locParts(txt){const q=String(txt||'').match(/q=(-?[0-9.]+),(-?[0-9.]+)/);return q?{lat:q[1],lng:q[2]}:null}
+function senderAvatar(m){const p=m.fromId===me.id?me:peerProfile;const src=p&&p.facePhoto?p.facePhoto:'';return src?'<img class="vavatar" src="'+esc(src)+'">':'<div class="vavatar" style="display:flex;align-items:center;justify-content:center;font-size:20px">👤</div>'}
 function msgHtml(m){
   const mine=m.fromId===me.id;
-  const tm='<div class="tm">'+timeStr(m.createdAt)+(mine?' <span class="ticktxt">✓</span>':'')+'</div>';
+  const ticks=mine?(m.read?'<span style="color:#53bdeb;font-weight:700">✓✓</span>':'<span style="color:#8696a0;font-weight:700">✓✓</span>'):'';
+  const tm='<div class="tm">'+timeStr(m.createdAt)+(mine?' '+ticks:'')+'</div>';
   if(m.kind==='call'){
     const missed=m.state==='missed'&&!mine;
     const label=missed?('📞 <span class="miss">'+t('missedCall')+'<br>'+t('tapCallBack')+'</span>'):('📞 '+t('voiceCall')+(m.duration?' / '+m.duration+' min':(m.state==='noanswer'||(mine&&m.state==='missed')?' / '+t('noAnswer'):'')));
     return '<div class="bubble call '+(mine?'me':'them')+'" '+(missed?'onclick="startCall()" style="cursor:pointer"':'')+'>'+label+'<div class="tm">'+timeStr(m.createdAt)+'</div></div>';
   }
-  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,28);const dur=m.duration?fmtDur(m.duration):'';return '<div class="bubble '+(mine?'me':'them')+'"><div class="vmsg"><button class="vplay" onclick="playVoice(this,\''+esc(m.media||'')+'\')">▶</button><div class="vwave">'+waveBars(peaks)+'</div><span class="vdur">'+dur+'</span></div>'+tm+'</div>'}
-  if(m.kind==='photo')return '<div class="bubble '+(mine?'me':'them')+'">'+(m.media?'<img class="msgimg" src="'+esc(m.media)+'">':'📷 '+esc(m.text||''))+tm+'</div>';
+  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,28);const dur=m.duration?fmtDur(m.duration):'';return '<div class="bubble '+(mine?'me':'them')+'"><div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" onclick="playVoice(this,\''+esc(m.media||'')+'\')">▶</button><div class="vcol"><div class="vwave">'+waveBars(peaks)+'</div><span class="vdur">'+dur+'</span></div></div>'+tm+'</div>'}
+  if(m.kind==='photo')return '<div class="bubble photobubble '+(mine?'me':'them')+'">'+(m.media?'<div class="photowrap"><img class="msgimg" src="'+esc(m.media)+'"><span class="phototime">'+timeStr(m.createdAt)+' '+ticks+'</span></div>':'📷 '+esc(m.text||''))+ (m.media?'':tm) +'</div>';
   if(m.kind==='video')return '<div class="bubble '+(mine?'me':'them')+'">'+(m.media?'<video class="msgvid" controls preload="none" src="'+esc(m.media)+'"></video>':'🎬 '+esc(m.text||''))+tm+'</div>';
-  if(m.kind==='location')return '<div class="bubble '+(mine?'me':'them')+'">📍 <a href="'+esc(m.text||'')+'" target="_blank">'+t('location')+'</a>'+tm+'</div>';
+  if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=220x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';return '<div class="bubble '+(mine?'me':'them')+'"><a href="'+esc(m.text||'')+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="font-size:34px">📍</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(lp?esc(lp.lat+', '+lp.lng):esc(m.text||''))+'</div></div></div></a>'+tm+'</div>';}
   return '<div class="bubble '+(mine?'me':'them')+'">'+esc(m.text||'')+tm+'</div>';
 }
 async function sendMsg(){const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();const r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt});if(!r.ok)alert(r.error||'');else{lastChatSig='';refreshChatBox()}}

@@ -261,7 +261,7 @@ async function doLogin(){
   if(!pass){fieldErr('ePass',t('atLeast'));return}
   const r=await api('/api/login',{email:contact,password:pass,deviceId,gps:lastGps});
   if(!r.ok){fieldErr('ePass',r.error);return}
-  storeToken(r.token,remember);me=r.profile;view='home';startLoops();render();
+  storeToken(r.token,remember);me=r.profile;verifyRole=me.role||'customer';view='home';startLoops();render();
 }
 function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(presenceTimer);clearInterval(incomingTimer);authMode='login';view='home';render()}
 let lastGps=null;
@@ -744,7 +744,7 @@ window.addEventListener('beforeunload',()=>{if(me)api('/api/gooffline',{})});
   token=loadToken();
   if(token){
     const who=await fetch('/api/whoami',{headers:{'x-token':token}}).then(r=>r.json()).catch(()=>({ok:false}));
-    if(who.ok){me=who.profile;otpVerifiedFlag=!!me.otpVerified;startLoops()}else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token')}
+    if(who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;startLoops()}else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token')}
   }
   render();
 })();

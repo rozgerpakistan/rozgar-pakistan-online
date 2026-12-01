@@ -431,7 +431,9 @@ async function submitVerify(){
 }
 /* ================= profile ================= */
 async function renderProfile(app){
-  const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
+  app.innerHTML='<div class="card"><p>Profile loading...</p></div>';
+  try{
+  const st=await withTimeout(api('/api/gethomestats'),15000).catch(()=>({users:0,workers:0}));
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
   app.innerHTML='<div style="display:flex;justify-content:flex-end;margin:2px 0 10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer">English / اردو</button></div>'
   +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+(me.verified?'<span style="position:absolute;right:0px;bottom:4px;font-size:44px;line-height:0;background:#fff;border-radius:50%;padding:3px">'+tickImg()+'</span>':'')+'</div>'+wideListenBtn(FACE_SPEAK)+'<div class="photobtns" style="max-width:300px;margin:8px auto 0"><button type="button" class="pillbtn" onclick="document.getElementById(\'fProfPic\').click()">📷 '+t('chooseFile')+'</button></div>'
@@ -484,6 +486,7 @@ async function renderProfile(app){
   +'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>'
   +'<button class="btn red" onclick="logout()">'+t('logout')+'</button>'
   +'<p class="small" style="text-align:center;margin-top:12px">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
+  }catch(e){ app.innerHTML='<div class="card"><h3>Profile error</h3><p class="small">'+esc(String(e&&e.message||e))+'</p><p class="small">Home par wapas ja kar dobara Profile dabayein.</p></div>'; }
 }
 function pProvChange(){refreshCity('pProv','pCity')}
 async function saveIdDetails(){

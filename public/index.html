@@ -351,7 +351,7 @@ async function renderTrade(app){
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button>'
   +'<h2>'+esc(tradeSel)+' '+(tradeUrdu(tradeSel)?'('+esc(tradeUrdu(tradeSel))+')':'')+'</h2>'
   +'<p class="small">'+t('pickProvCity')+'</p>'
-  +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
+  +'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +''+pickBtnHTML('tProv',tradeProv,"openProvPicker('t')")+''
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
   +''+pickBtnHTML('tCity',tradeCity,"openCityPicker('t')")+''
@@ -368,7 +368,7 @@ async function renderTradeList(){
   const box=document.getElementById('workerList');if(!box||!tradeCity)return;
   const d=await api('/api/listprofiles?trade='+encodeURIComponent(tradeSel)+'&city='+encodeURIComponent(tradeCity));
   let list=(d.profiles||[]).filter(w=>w.trade===tradeSel&&w.city===tradeCity);
-  if(tradeMohalla&&tradeMohalla!=='__other__')list=list.filter(w=>!w.mohalla||w.mohalla===tradeMohalla);
+  if(tradeMohalla&&tradeMohalla!=='__other__')list=list.filter(w=>w.mohalla===tradeMohalla);
   if(me&&me.role==='customer')list=list.filter(w=>w.verified===1);
   box.innerHTML='<h3>'+t('workersHere')+' — '+esc(tradeCity)+(tradeMohalla&&tradeMohalla!=='__other__'?' ('+esc(tradeMohalla)+')':'')+'</h3>'
   +(list.length?list.map(w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla].filter(Boolean).join(' → '))+'</div></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn small" style="flex:1" onclick="openChat(\''+w.id+'\')">'+t('message')+'</button><button class="btn small dark" style="flex:1" onclick="openChat(\''+w.id+'\',true)">📞 '+t('call')+'</button><button class="btn small grey" onclick="openWorker(\''+w.id+'\')">★</button></div></div>').join(''):'<p class="small">'+t('noWorkers')+'</p>');

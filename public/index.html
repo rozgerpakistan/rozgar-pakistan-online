@@ -246,7 +246,7 @@ body.dark .emojipop{background:#1d4a34}
 .cammode button{background:none;border:0;color:#ddd;font-weight:700;padding:6px 12px;border-radius:16px;cursor:pointer}
 .cammode button.on{background:#fff;color:#111}
 @keyframes ringpulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.5)}70%{box-shadow:0 0 0 22px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}}
-#bottomnav button{position:relative}
+#bottomnav button{position:relative;-webkit-tap-highlight-color:transparent}
 #inboxBadge{position:absolute;top:2px;right:6px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;z-index:5}
 .msgbanner{position:fixed;top:10px;left:12px;right:12px;z-index:200;background:#0b7a3e;color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer}
 .cnicrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -361,6 +361,7 @@ let view='home', authMode='login', peer=null, peerProfile=null, pollTimer=null, 
 let tradeSel=null, tradeProv='', tradeCity='', tradeMohalla='';
 let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=false, custEdit=false;
 let signupRole='worker';
+let homeStatsCache={users:0,workers:0}; // Home counters: painted instantly from cache, patched in background
 let callState=null, callTimer=null, callSecs=0, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false;
 let deviceId=localStorage.getItem('rp_device')||'';
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
@@ -536,15 +537,24 @@ function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem
 let lastGps=null;
 function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{lastGps={lat:p.coords.latitude,lng:p.coords.longitude};if(me)api('/api/updateprofile',{gps:lastGps}).catch(()=>{})},()=>{},{timeout:8000})}
 /* ================= home: design 16, deep green, profile top, 3-per-row ================= */
-async function renderHome(app){
-  const st=await api('/api/gethomestats').catch(()=>({users:0,workers:0}));
+function homeHtml(st){
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
   const rolePill=me.role==='worker'?(me.trade?tradeLabel(me.trade):t('worker')):t('customer');
-  app.innerHTML=(me.suspendedUntil&&me.suspendedUntil>Date.now()?'<div class="card" style="background:#fdeceb;border:1px solid #d92d20;text-align:center"><b style="color:#d92d20">⛔ '+t('suspended')+'</b><div class="small">'+t('suspendedUntil')+': '+new Date(me.suspendedUntil).toLocaleString()+'</div></div>':'')+'<div class="card" style="text-align:center"><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">English / اردو</button></div><div class="homedp" onclick="document.getElementById(\'home-photo-file\').click()">'+photoHtml(me,'home84')+'<span class="cam">📷</span></div><input type="file" id="home-photo-file" accept="image/*" hidden onchange="adjustPhoto(this)"><div style="margin-top:8px">'+nameHtml(me)+'</div><div><span class="rolepill">'+rolePill+'</span></div>'+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'<div style="margin:6px 0"><button class="btn small" onclick="show(\'profile\')">📱 '+t('homeAddNumber')+'</button></div>')+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+'<div class="small">'+esc([me.province,me.city,me.mohalla,me.mohallaStreet].filter(Boolean).join(' → '))+'</div></div>'
+  return (me.suspendedUntil&&me.suspendedUntil>Date.now()?'<div class="card" style="background:#fdeceb;border:1px solid #d92d20;text-align:center"><b style="color:#d92d20">⛔ '+t('suspended')+'</b><div class="small">'+t('suspendedUntil')+': '+new Date(me.suspendedUntil).toLocaleString()+'</div></div>':'')+'<div class="card" style="text-align:center"><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">English / اردو</button></div><div class="homedp" onclick="document.getElementById(\'home-photo-file\').click()">'+photoHtml(me,'home84')+'<span class="cam">📷</span></div><input type="file" id="home-photo-file" accept="image/*" hidden onchange="adjustPhoto(this)"><div style="margin-top:8px">'+nameHtml(me)+'</div><div><span class="rolepill">'+rolePill+'</span></div>'+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'<div style="margin:6px 0"><button class="btn small" onclick="show(\'profile\')">📱 '+t('homeAddNumber')+'</button></div>')+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+'<div class="small">'+esc([me.province,me.city,me.mohalla,me.mohallaStreet].filter(Boolean).join(' → '))+'</div></div>'
   +'<h2 style="margin:14px 4px 6px">'+t('needWork')+'</h2>'
   +'<div class="card"><div class="grid">'+TRADES.map(tr=>'<div class="trade" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="ic">'+tr[2]+'</div><div class="nm">'+esc(tr[0])+'</div><div class="ur">'+esc(tr[1])+'</div></div>').join('')+'</div></div>'
   +(me.role==='worker'&&!me.verified?'<p style="text-align:center;padding:4px 10px">'+t('verifySentence')+'</p>':'')
-  +'<p class="small" style="text-align:center;margin-top:16px">'+t('totalUsers')+': '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+': '+(st.workers||0)+'</p>';
+  +'<p class="small" id="homeStats" style="text-align:center;margin-top:16px">'+t('totalUsers')+': '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+': '+(st.workers||0)+'</p>';
+}
+async function renderHome(app){
+  if(view!=='home')return;
+  app.innerHTML=homeHtml(homeStatsCache);
+  api('/api/gethomestats').catch(()=>({users:0,workers:0})).then(function(st){
+    if(!st||view!=='home')return;
+    homeStatsCache={users:st.users||0,workers:st.workers||0};
+    var el=document.getElementById('homeStats');
+    if(el)el.innerHTML=t('totalUsers')+': '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+': '+(st.workers||0);
+  });
 }
 function openTrade(tr){tradeSel=tr;tradeProv='';tradeCity='';tradeMohalla='';view='trade';render()}
 function provOptions(sel){return '<option value="">-- '+t('choose')+' --</option>'+Object.keys(CITIES).map(p=>'<option '+(p===sel?'selected':'')+'>'+esc(p)+'</option>').join('')}

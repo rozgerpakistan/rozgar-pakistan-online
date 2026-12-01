@@ -31,7 +31,7 @@ const OTP_MINUTES = 20;
 function loadDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
   catch (e) {
-    return { profiles: [], messages: [], calls: [], otps: [], friends: [],
+    return { profiles: [], messages: [], calls: [], otps: [], resetOtps: [], friends: [],
              reviews: [], jobs: [], reports: [], sessions: {}, pushSubs: [], fcmTokens: [], posts: [], settings: { appEmail: 'rozgerpakistan@gmail.com' } };
   }
 }
@@ -39,6 +39,7 @@ let db = loadDb();
 if (!Array.isArray(db.pushSubs)) db.pushSubs = [];
 if (!Array.isArray(db.fcmTokens)) db.fcmTokens = [];
 if (!Array.isArray(db.posts)) db.posts = [];
+if (!Array.isArray(db.resetOtps)) db.resetOtps = [];
 function saveDb() { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -268,6 +269,39 @@ const routes = {
     const p = db.profiles.find(x => x.email === String(b.email || '').trim());
     if (p) { p.otpVerified = 1; }
     saveDb();
+    return { ok: true };
+  },
+  // ---------- Forgot Password (sirf verified account: worker = Owner-approved, customer = Email OTP verified) ----------
+  'POST /api/forgotpassword': async (b) => {
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!email.includes('@')) return { ok: false, error: 'Sahi email likhein.' };
+    const p = db.profiles.find(x => String(x.email || '').trim().toLowerCase() === email);
+    if (!p) return { ok: false, error: 'Is email se koi account nahi mila.' };
+    const isVerified = p.role === 'worker' ? p.verified === 1 : p.otpVerified === 1;
+    if (!isVerified) return { ok: false, error: 'Ye account verify nahi hai — pehle apni verification mukammal karein, phir password reset ho sakega.' };
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    if (!Array.isArray(db.resetOtps)) db.resetOtps = [];
+    db.resetOtps = db.resetOtps.filter(o => o.email !== email);
+    db.resetOtps.push({ email, code: sha(code), expiresAt: now() + OTP_MINUTES * 60 * 1000 }); saveDb();
+    const sent = await sendEmailHttps(email, 'Rozgar Pakistan password reset code', 'Aap ka Rozgar Pakistan password reset code: ' + code + '\nYe code 20 minute tak valid hai. Agar aap ne ye request nahi ki to is email ko ignore karein.');
+    if (!sent) {
+      if (ALLOW_TEST_OTP) { console.log('[TEST RESET] ' + email + ' -> ' + code + ' (sirf local test mode mein log mein; production mein kabhi client ko nahi bheja jata)'); return { ok: true, sent: false, note: 'Email provider set nahi — code server log mein hai (test mode).' }; }
+      return { ok: false, error: 'Email bhejne wala provider set nahi hai (Brevo/Resend/SendGrid API key ya Gmail App Password). Owner se kahein ke wo key lagayein.' };
+    }
+    return { ok: true, sent: true };
+  },
+  'POST /api/resetpassword': (b) => {
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!email.includes('@')) return { ok: false, error: 'Sahi email likhein.' };
+    if (!b.newPassword || String(b.newPassword).length < 6) return { ok: false, error: 'Naya password kam az kam 6 harf ka ho.' };
+    if (!Array.isArray(db.resetOtps)) db.resetOtps = [];
+    const o = db.resetOtps.find(x => x.email === email);
+    if (!o || o.expiresAt < now()) return { ok: false, error: 'Code expire ho gaya — dobara bhejein.' };
+    if (o.code !== sha(String(b.code || '').trim())) return { ok: false, error: 'Ghalat code — dobara likhein.' };
+    const p = db.profiles.find(x => String(x.email || '').trim().toLowerCase() === email);
+    if (!p) return { ok: false, error: 'Is email se koi account nahi mila.' };
+    const salt = uid(); p.salt = salt; p.passwordHash = sha(salt + String(b.newPassword));
+    db.resetOtps = db.resetOtps.filter(x => x !== o); saveDb();
     return { ok: true };
   },
   // ---------- profiles / workers ----------

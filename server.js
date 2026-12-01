@@ -70,7 +70,7 @@ const routes = {
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
     if (dup) return { ok: false, error: 'Already Use', field: 'contact' };
     const salt = uid(); const id = uid();
-    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', facePhoto: '', blocked: 0, createdAt: now(), lastSeen: 0 };
+    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', facePhoto: '', blocked: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null };
     db.profiles.push(p); saveDb();
     const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubProfile(p) };
@@ -80,6 +80,14 @@ const routes = {
     const p = db.profiles.find(x => c.includes('@') ? x.email.toLowerCase() === c.toLowerCase() : (x.mobile && normPhone(x.mobile) === normPhone(c)));
     if (!p || p.passwordHash !== sha(p.salt + (b.password || ''))) return { ok: false, error: 'Email/number ya password ghalat hai.' };
     if (p.blocked) return { ok: false, error: 'Ye account block hai. Owner se rabta karein.' };
+    if (b.deviceId) {
+      if (p.deviceId && p.deviceId !== b.deviceId) {
+        for (const tk of Object.keys(db.sessions)) if (db.sessions[tk].profileId === p.id) delete db.sessions[tk];
+      }
+      p.deviceId = b.deviceId;
+    }
+    if (b.deviceName) p.deviceName = b.deviceName;
+    if (b.gps) p.lastGps = b.gps;
     const token = uid(); db.sessions[token] = { profileId: p.id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubProfile(p) };
   },
@@ -118,7 +126,8 @@ const routes = {
   'GET /api/getprofile': (b, q) => ({ ok: true, profile: pubProfile(db.profiles.find(p => p.id === q.id)) || null }),
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    ['mobile', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
+    ['fullName', 'mobile', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
+    if (b.gps) me.lastGps = b.gps;
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubProfile(me) };
   },
   'POST /api/verifyprofile': (b) => {

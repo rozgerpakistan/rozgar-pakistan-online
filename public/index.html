@@ -372,6 +372,11 @@ function timeAgo(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if
 function tradesList(){try{return (typeof TRADES!=='undefined'&&TRADES)?TRADES:[]}catch(e){return[]}}
 function tradeUrdu(name){const tr=tradesList().find(x=>x[0]===name);return tr?tr[1]:''}
 function tradeLabel(name){return name?(esc(name)+(tradeUrdu(name)?' ('+esc(tradeUrdu(name))+')':'')):''}
+/* Trade/role badge shown right with the name on a profile, so anyone opening the
+   profile sees at once who the person is and what work they do. Worker: real saved
+   trade (English + Urdu) with its trade icon; worker with no trade saved: plain
+   "Worker" — never invent a trade. Customer: "Customer" pointer. */
+function tradeBadge(p){if(!p)return'';if(p.role==='worker'){if(!p.trade)return '<span class="rolepill">👷 '+t('worker')+'</span>';const tr=tradesList().find(x=>x[0]===p.trade);return '<span class="rolepill">'+(tr?tr[2]+' ':'')+tradeLabel(p.trade)+'</span>'}return '<span class="rolepill">🙋 '+t('customer')+'</span>'}
 function photoHtml(p,cls){const src=p&&p.facePhoto?p.facePhoto:'';return src?'<img class="avatar '+(cls||'')+'" src="'+esc(src)+'">':'<div class="avatar '+(cls||'')+'" style="display:flex;align-items:center;justify-content:center;font-size:26px">👤</div>'}
 function timeStr(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 async function api(path,body,method){const r=await fetch(path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json','x-token':token},body:body?JSON.stringify(body):undefined});return r.json()}
@@ -644,6 +649,7 @@ async function renderProfile(app){
   app.innerHTML='<div style="display:flex;justify-content:flex-end;margin:2px 0 10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer">English / اردو</button></div>'
   +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+'</div>'
   +'<h2 style="margin-top:8px;font-size:30px;color:#0b3d2e">'+nameHtml(me)+'</h2>'
+  +'<div style="margin-top:6px">'+tradeBadge(me)+'</div>'
   +'<div class="small">@'+esc(uname)+'</div>'+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'')
   +'<div class="small">'+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div>'
   +(me.role==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
@@ -1331,7 +1337,7 @@ async function checkUnread(){
 async function renderWorker(app){
   const r=await api('/api/getprofile?id='+peer);const w=r.profile||{fullName:''};
   const rev=await api('/api/listreviews?workerId='+peer);
-  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla].filter(Boolean).join(' → '))+'</div><div>⭐ '+(rev.avg||'—')+' ('+(rev.reviews||[]).length+' '+t('reviews')+')</div></div>'
+  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla].filter(Boolean).join(' → '))+'</div><div>⭐ '+(rev.avg||'—')+' ('+(rev.reviews||[]).length+' '+t('reviews')+')</div></div>'
   +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\')">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true)">📞 '+t('call')+'</button></div>'
   +'<div class="divider"></div><h3>'+t('reviews')+'</h3>'
   +((rev.reviews||[]).map(x=>'<div class="listitem">⭐ '+x.stars+' — '+esc(x.text||'')+'</div>').join('')||'<p class="small">—</p>')

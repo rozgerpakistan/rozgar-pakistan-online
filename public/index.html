@@ -469,7 +469,7 @@ async function renderProfile(app){
   const st=await withTimeout(api('/api/gethomestats'),15000).catch(()=>({users:0,workers:0}));
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
   app.innerHTML='<div style="display:flex;justify-content:flex-end;margin:2px 0 10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer">English / اردو</button></div>'
-  +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+'</div>'+wideListenBtn(FACE_SPEAK)+(me.role==='worker'?'<p class="small" style="margin:8px auto 0;max-width:320px;color:#d92d20;font-weight:700">📷 '+t('photoMust')+'</p>':'')
+  +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+'</div>'
   +'<h2 style="margin-top:8px;font-size:30px;color:#0b3d2e">'+nameHtml(me)+'</h2>'
   +'<div class="small">@'+esc(uname)+'</div>'+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'')
   +'<div class="small">'+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div>'

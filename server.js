@@ -181,7 +181,10 @@ const routes = {
   'POST /api/verifyprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (!me.otpVerified) return { ok: false, error: 'Pehle Email OTP verify karein.' };
-    if (me.role === 'worker' && (!b.cnicFront || !b.cnicBack || !b.facePhoto)) return { ok: false, error: 'Worker ko CNIC front/back aur face photo dena lazmi hai.' };
+    // CUSTOMER: Email OTP hi uski verification hai — na Owner approval, na blue tick, kabhi nahi.
+    if (me.role !== 'worker') { me.verified = 0; me.verifyPending = 0; saveDb(); return { ok: true, customer: true, note: 'Customer Email OTP se verify ho gaya — approval ya blue tick nahi.' }; }
+    // WORKER: OTP sirf pehla step hai — CNIC front/back + face photo, phir Owner approval, tab blue tick.
+    if (!b.cnicFront && !me.cnicFront || !b.cnicBack && !me.cnicBack || !b.facePhoto && !me.facePhoto) return { ok: false, error: 'Worker ko CNIC front/back aur face photo dena lazmi hai.' };
     me.verifyPending = 1; me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; me.cnicName = b.cnicName || me.cnicName; saveDb();
     return { ok: true, note: 'Verification Owner ko bheji gayi — wo 24 ghante mein approve/reject karega.' };
   },
@@ -321,6 +324,8 @@ const routes = {
   'GET /api/adminpanel': (b, q) => {
     if (!ownerPinSet()) return { ok: false, error: 'no_pin', pinSet: false };
     if (!ownerPinOk(q.pin || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    // Self-heal: kisi customer ko ghalti se verified/tick ya pending mil gaya ho to hata dein — customer ko kabhi blue tick nahi.
+    let _fixed = false; db.profiles.forEach(x => { if (x.role !== 'worker' && (x.verified === 1 || x.verifyPending === 1)) { x.verified = 0; x.verifyPending = 0; _fixed = true; } }); if (_fixed) saveDb();
     const pending = db.profiles.filter(p => p.verifyPending === 1 || p.pendingName).map(p => {
       const { passwordHash, salt, ...rest } = p; return rest; // Owner ko CNIC photos bhi dikhte hain
     });
@@ -331,7 +336,8 @@ const routes = {
   'POST /api/adminreviewverification': (b) => {
     if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };
-    if (b.approve) { p.verified = 1; p.verifyPending = 0; if (p.pendingName) { p.fullName = p.pendingName; p.pendingName = ''; } } else { p.verified = 0; p.verifyPending = 0; p.rejectReason = b.reason || ''; }
+    // Approve: blue tick SIRF worker ko — customer ka naam badal sakta hai, lekin uska verified/tick hamesha 0 rahega.
+    if (b.approve) { if (p.pendingName) { p.fullName = p.pendingName; p.pendingName = ''; } if (p.role === 'worker' && p.verifyPending) p.verified = 1; if (p.role !== 'worker') p.verified = 0; p.verifyPending = 0; } else { p.verified = 0; p.verifyPending = 0; p.rejectReason = b.reason || ''; }
     saveDb(); return { ok: true };
   },
   'POST /api/adminsetblocked': (b) => {

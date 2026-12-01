@@ -263,7 +263,7 @@ async function doSignup(){
   if(!ok)return;
   const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:'customer',deviceId});
   if(!r.ok){if(r.field==='contact')fieldErr('eContact',r.error||t('alreadyUse'));else fieldErr('eContact',r.error);return}
-  storeToken(r.token,true);me=r.profile;view='verify';verifyRole=me.role||'customer';startLoops();render();
+  storeToken(r.token,true);me=r.profile;view='profile';verifyRole=me.role||'customer';startLoops();render();
 }
 async function doLogin(){
   const contact=document.getElementById('aContact').value.trim(), pass=document.getElementById('aPass').value;
@@ -416,7 +416,7 @@ async function submitVerify(){
   const isW=verifyRole==='worker';
   const trade=isW?document.getElementById('vTrade').value:'';
   const exp=isW?document.getElementById('vExp').value:'';
-  const up=await api('/api/updateprofile',{mobile,province:prov,city,mohalla,address,trade,experience:exp,role:verifyRole,facePhoto:faceUrl||undefined,cnicFront:cnicFUrl||undefined,cnicBack:cnicBUrl||undefined});
+  const up=await api('/api/updateprofile',{fullName:name,mobile,province:prov,city,mohalla,address,trade,experience:exp,role:verifyRole,facePhoto:faceUrl||undefined,cnicFront:cnicFUrl||undefined,cnicBack:cnicBUrl||undefined});
   if(!up.ok){fieldErr('eVSubmit',up.error||'');return}
   me=up.profile;
   if(isW&&(!cnicFUrl&&!me.cnicFront||!cnicBUrl&&!me.cnicBack||!faceUrl&&!me.facePhoto)){fieldErr('eVSubmit',t('reqCnic'));return}
@@ -435,22 +435,40 @@ async function renderProfile(app){
   +'<div class="small">'+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc([me.province,me.city,me.mohalla].filter(Boolean).join(' → '))+'</div>'
   +(me.role==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
   +(me.role==='customer'?'<p class="small">'+t('customerNoTick')+'</p>':'')
-  +'<div style="display:flex;gap:8px;margin-top:12px"><button class="pillbtn" style="flex:1" onclick="view=\'edit\';render()">✏️ '+t('edit')+'</button><button class="btn small dark" style="flex:1" onclick="verifyRole=me.role;view=\'verify\';render()">'+t('verifyAcc')+'</button></div>'
+  +'<div style="display:flex;gap:8px;margin-top:12px"><button class="pillbtn" style="flex:1" onclick="view=\'edit\';render()">✏️ '+t('edit')+'</button></div>'
   +'<input type="file" id="fProfPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
-  /* Complete Your ID Details card — same order + Listen buttons as the live app */
+  /* Complete Your ID Details card — single box, same as Muse: all fields here, one Verify button at the bottom */
   +'<div class="card"><h3 style="margin-top:0">Complete Your ID Details</h3>'
   +'<div style="display:flex;gap:10px;margin:10px 0"><div class="rolebox '+(verifyRole==='worker'?'on':'')+'" onclick="setVerifyRole(\'worker\')">👷 I Am a Worker</div><div class="rolebox '+(verifyRole==='customer'?'on':'')+'" onclick="setVerifyRole(\'customer\')">🙋 I Need Work Done</div></div>'
   +'<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
-  +'<input id="pName" value="'+esc(me.fullName)+'"><div class="err" id="ePName"></div>'
+  +'<input id="vName" value="'+esc(me.fullName)+'"><div class="err" id="eVName"></div>'
   +'<div class="fieldrow"><label>'+t('mobile')+' <span class="req">*</span></label>'+listenBtn('Apna mobile number likhein')+'</div>'
-  +'<input id="pMobile" value="'+esc(me.mobile||'')+'" placeholder="03XX-XXXXXXX" inputmode="tel"><div class="err" id="ePMobile"></div>'
-  +(verifyRole==='worker'?'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div>'+pickBtnHTML('pTrade',me.trade,"openTradePicker('p')")+'':'')
+  +'<input id="vMobile" value="'+esc(me.mobile||'')+'" placeholder="03XX-XXXXXXX" inputmode="tel"><div class="err" id="eVMobile"></div>'
+  +(verifyRole==='worker'?'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div>'
+    +''+pickBtnHTML('vTrade',me.trade,"openTradePicker('v')")+'<div class="err" id="eVTrade"></div>':'')
   +wideListenBtn(ADDR_SPEAK)+'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
-  +''+pickBtnHTML('pProv',me.province,"openProvPicker('p')")+''
+  +''+pickBtnHTML('vProv',me.province,"openProvPicker('v')")+'<div class="err" id="eVProv"></div>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
-  +''+pickBtnHTML('pCity',me.city,"openCityPicker('p')")+''
-  +'<div class="err" id="ePSave"></div>'
-  +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveIdDetails(false)">'+t('save')+'</button><button class="btn dark" style="flex:1" onclick="saveIdDetails(true)">'+t('verifyAcc')+' →</button></div></div>'
+  +''+pickBtnHTML('vCity',me.city,"openCityPicker('v')")+'<div class="err" id="eVCity"></div>'
+  +'<div class="fieldrow"><label>'+t('mohalla')+'</label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain, apne sheher ka mohalla chunein')+'</div>'
+  +''+pickBtnHTML('vMohallaSel',(MOHALLAS[me.city]||[]).indexOf(me.mohalla)>-1?me.mohalla:'',"openMohallaPicker('v')")+''
+  +'<div class="fieldrow"><label>'+t('mohalla')+' / '+t('address')+' <span class="req">*</span></label>'+listenBtn('Town ya Area ko mohalla ya ilaqa kehte hain. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein')+'</div>'
+  +'<input id="vMohalla" value="'+esc(me.mohalla||'')+'" placeholder="'+t('streetHouse')+'"><div class="err" id="eVMohalla"></div>'
+  +'<input id="vAddress" value="'+esc(me.address||'')+'" placeholder="'+t('address')+'">'
+  +(verifyRole==='worker'?'<div class="fieldrow"><label>'+t('experience')+'</label>'+listenBtn('Aap ko kitne saal ka tajurba hai, chunein')+'</div>'
+    +''+pickBtnHTML('vExp',me.experience?String(me.experience):'',"openExpPicker()",me.experience?(me.experience+' '+t('years')):'')+'':'')
+  +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein, us par code aayega')+'</div>'
+  +'<input id="vEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com"><div class="err" id="eVEmail"></div>'
+  +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
+  +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><span class="otptimer" id="otpTimer"></span></div>'
+  +'<button class="btn" style="background:#666" onclick="sendOtp()">'+t('sendOtp')+'</button><div class="err" id="eVOtp"></div>'
+  +'<p class="small">'+t('otpNote')+'</p>'
+  +(verifyRole==='worker'?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fCnicF\').click()">📷 '+t('chooseFile')+'</button></div></div>'
+    +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fCnicB\').click()">📷 '+t('chooseFile')+'</button></div></div></div>'
+    +'<p class="small">'+t('cnicNote')+'</p>'
+    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="uploadFace(this)"></div>'+wideListenBtn(FACE_SPEAK)+'<div class="photobtns"><button type="button" class="btn small" onclick="document.getElementById(\'fFace\').click()">📷 '+t('chooseFile')+'</button></div>':'')
+  +'<div class="err" id="ePSave"></div><div class="err" id="eVSubmit"></div>'
+  +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveIdDetails()">'+t('save')+'</button><button class="btn orange" style="flex:1" onclick="submitVerify()">'+t('verifyNow')+'</button></div></div>'
   /* Help Centre card */
   +'<div class="card"><h3 style="margin-top:0">🆘 '+t('helpCentre')+'</h3>'
   +'<label>Send Email</label><input value="rozgerpakistan@gmail.com" disabled>'
@@ -463,17 +481,19 @@ async function renderProfile(app){
   +'<p class="small" style="text-align:center;margin-top:12px">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
 }
 function pProvChange(){refreshCity('pProv','pCity')}
-async function saveIdDetails(goVerify){
-  const name=document.getElementById('pName').value.trim(), mobile=document.getElementById('pMobile').value.trim();
-  const tradeEl=document.getElementById('pTrade'); const trade=verifyRole==='worker'&&tradeEl?tradeEl.value:'', prov=document.getElementById('pProv').value, city=document.getElementById('pCity').value;
+async function saveIdDetails(){
+  const name=document.getElementById('vName').value.trim(), mobile=document.getElementById('vMobile').value.trim();
+  const tradeEl=document.getElementById('vTrade'); const trade=verifyRole==='worker'&&tradeEl?tradeEl.value:'';
+  const prov=document.getElementById('vProv').value, city=document.getElementById('vCity').value;
+  const mohalla=document.getElementById('vMohalla').value.trim(), address=document.getElementById('vAddress').value.trim();
+  const expEl=document.getElementById('vExp'); const exp=verifyRole==='worker'&&expEl?expEl.value:'';
   let ok=true;
-  if(!name){fieldErr('ePName',t('reqName'));ok=false}else fieldErr('ePName','');
-  if(!mobile){fieldErr('ePMobile',t('reqMobile'));ok=false}else fieldErr('ePMobile','');
+  if(!name){fieldErr('eVName',t('reqName'));ok=false}else fieldErr('eVName','');
+  if(!mobile){fieldErr('eVMobile',t('reqMobile'));ok=false}else fieldErr('eVMobile','');
   if(!ok)return;
-  const up=await api('/api/updateprofile',{mobile,trade,province:prov,city,role:verifyRole});
+  const up=await api('/api/updateprofile',{fullName:name,mobile,trade,province:prov,city,mohalla,address,experience:exp,role:verifyRole});
   if(!up.ok){fieldErr('ePSave',up.error||'');return}
-  me=up.profile;fieldErr('ePSave',t('sent'));
-  if(goVerify){view='verify';render()}else render();
+  me=up.profile;fieldErr('ePSave',t('sent'));render();
 }
 async function sendHelpRequest(){
   const person=document.getElementById('hPerson').value.trim(), txt=document.getElementById('hText').value.trim();

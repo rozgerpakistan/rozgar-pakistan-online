@@ -167,8 +167,16 @@ const routes = {
   'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); if (e && db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === e)) return { ok: false, error: 'Already Use' }; }
+    if (b.mobile !== undefined) { const m = normPhone(b.mobile); if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Use' }; }
     ['mobile', 'email', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubProfile(me) };
+  },
+  'POST /api/changepassword': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (!b.currentPassword || me.passwordHash !== sha(me.salt + String(b.currentPassword))) return { ok: false, error: 'Maujooda password ghalat hai.' };
+    if (!b.newPassword || String(b.newPassword).length < 6) return { ok: false, error: 'Naya password kam az kam 6 harf ka ho.' };
+    const salt = uid(); me.salt = salt; me.passwordHash = sha(salt + String(b.newPassword)); saveDb(); return { ok: true };
   },
   'POST /api/verifyprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };

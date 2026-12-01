@@ -63,6 +63,8 @@ function ownerPinOk(pin) {
 // woh kisi se bhi rabta kar sakta hai, chahe uska account worker ho.
 function isOwnerAccount(p){ return !!(p && p.email && db.settings && db.settings.appEmail && String(p.email).toLowerCase()===String(db.settings.appEmail).toLowerCase()); }
 const now = () => Date.now();
+// Client IP: Suga/proxy ke peeche x-forwarded-for mein asli IP hota hai, warna socket IP.
+function clientIp(req){const f=String((req&&req.headers&&req.headers['x-forwarded-for'])||'').split(',')[0].trim();if(f)return f;return (req&&req.socket&&req.socket.remoteAddress)||'';}
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 32 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
 function auth(req, b) { const t = (b && b.token) || (req && req.headers && req.headers['x-token']); if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
@@ -214,7 +216,7 @@ function pushBodyForMessage(me, m) {
 
 const routes = {
   // ---------- auth ----------
-  'POST /api/signup': (b) => {
+  'POST /api/signup': (b, q, req) => {
     const name = String(b.fullName || '').trim();
     const contact = String(b.email || b.mobile || '').trim();
     if (!name || !contact || !b.password) return { ok: false, error: 'Name, email/mobile aur password zaroori hain.' };
@@ -222,12 +224,12 @@ const routes = {
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
     if (dup) return { ok: false, error: 'Already Use', field: 'contact' };
     const salt = uid(); const id = uid();
-    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, pendingName: '' };
+    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, lastIp: clientIp(req), pendingName: '' };
     db.profiles.push(p); saveDb();
     const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubOwnProfile(p) };
   },
-  'POST /api/login': (b) => {
+  'POST /api/login': (b, q, req) => {
     const c = String(b.email || '').trim();
     const p = db.profiles.find(x => c.includes('@') ? x.email.toLowerCase() === c.toLowerCase() : (x.mobile && normPhone(x.mobile) === normPhone(c)));
     if (!p || p.passwordHash !== sha(p.salt + (b.password || ''))) return { ok: false, error: 'Email/number ya password ghalat hai.' };
@@ -242,7 +244,7 @@ const routes = {
     }
     if (b.deviceName) p.deviceName = b.deviceName;
     if (b.gps) p.lastGps = b.gps;
-    p.lastLoginAt = now(); saveDb();
+    p.lastLoginAt = now(); p.lastIp = clientIp(req); saveDb();
     const token = uid(); db.sessions[token] = { profileId: p.id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubOwnProfile(p) };
   },
@@ -675,7 +677,7 @@ const server = http.createServer(async (req, res) => {
       const b = req.method === 'GET' ? {} : await body(req);
       const q = Object.fromEntries(u.searchParams.entries());
       b.token = b.token || q.token || req.headers['x-token'];
-      const out = await routes[key](b, q);
+      const out = await routes[key](b, q, req);
       return send(res, 200, out);
     } catch (e) { return send(res, 500, { ok: false, error: String(e && e.message || e) }); }
   }

@@ -54,11 +54,11 @@ async function startCall(){const r=await api('/api/startcall',{toId:peer});if(!r
 async function endCall(id){await api('/api/endcallsignal',{callId:id});document.getElementById('callBox').innerHTML=''}
 function startLoops(){presenceTimer=setInterval(()=>api('/api/touchpresence',{}),15000);api('/api/touchpresence',{});
  setInterval(async()=>{if(!me)return;const d=await api('/api/getincomingcall');if(d.call){if(confirm('Incoming call from '+d.call.caller.fullName+' — Answer karein?')){await api('/api/answercall',{callId:d.call.id,accept:true});alert('Call accepted.')}else{await api('/api/answercall',{callId:d.call.id,accept:false})}}},5000)}
-(async()=>{if(token){const r=await fetch('/api/getprofile?id=',{headers:{'x-token':token}}).catch(()=>null);}
-// restore session via a tiny login-less check: try listprofiles with token
-if(token){const d=await api('/api/listprofiles');if(d.ok){/* session alive; load own profile from token via inboxlist */const i=await api('/api/inboxlist');/* me set below from a profile fetch */}
-// simplest: ask server who I am
+(async()=>{
+if(token){
 const who=await fetch('/api/whoami',{headers:{'x-token':token}}).then(r=>r.json()).catch(()=>({ok:false}));
 if(who.ok){me=who.profile;startLoops()}else{token='';localStorage.removeItem('rp_token')}
-render()})();
+}
+render();
+})();
 </script></body></html>

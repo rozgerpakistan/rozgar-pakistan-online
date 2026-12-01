@@ -285,10 +285,8 @@ const routes = {
   },
   // ---------- name change goes to Owner for approval, never applies directly ----------
   'POST /api/requestnamechange': (b) => {
-    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    const nm = String(b.newName || '').trim();
-    if (!nm) return { ok: false, error: 'Naya naam likhein.' };
-    me.pendingName = nm; saveDb(); return { ok: true, note: 'Naam ki tabdeeli Owner ko bheji gayi — manzori ke baad lage gi.' };
+    // Naam NON-changeable hai — CNIC wala naam fixed hai, is liye koi name-change request nahi banti.
+    return { ok: false, error: 'Naam change nahi ho sakta — CNIC wala naam fixed hai.' };
   },
   // ---------- Help Centre report (Rozgar Pakistan) ----------
   'POST /api/report': (b) => {

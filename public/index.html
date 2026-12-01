@@ -407,7 +407,7 @@ function renderVerify(app){
   +(isW?'<div class="fieldrow"><label>'+t('cnicName')+' <span class="req">*</span></label>'+listenBtn('CNIC par jo naam likha hai, wohi naam likhein')+'</div><input id="vCnicName" value="'+esc(me.cnicName||'')+'" placeholder="'+t('cnicName')+'"><div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'</div>'
     +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'</div></div>'
     +'<p class="small">'+t('cnicNote')+'</p>'
-    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="uploadFace(this)"></div>'+wideListenBtn(FACE_SPEAK)+'':'')
+    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'+wideListenBtn(FACE_SPEAK)+'':'')
   +'<div class="err" id="eVSubmit"></div>'
   +'<button class="btn orange" onclick="submitVerify()">'+t('verifyNow')+'</button>'
   +'<p class="small" style="text-align:center;margin-top:10px"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p></div>';
@@ -503,7 +503,7 @@ async function renderProfile(app){
   +(verifyRole==='worker'?'<div class="fieldrow"><label>'+t('cnicName')+' <span class="req">*</span></label>'+listenBtn('CNIC par jo naam likha hai, wohi naam likhein')+'</div><input id="vCnicName" value="'+esc(me.cnicName||'')+'" placeholder="'+t('cnicName')+'"><div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'</div>'
     +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'</div></div>'
     +'<p class="small">'+t('cnicNote')+'</p>'
-    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="uploadFace(this)"></div>'+wideListenBtn(FACE_SPEAK)+'':'')
+    +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(me.facePhoto?'✓ '+t('facePhoto'):'📷 '+t('chooseFile'))+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'+wideListenBtn(FACE_SPEAK)+'':'')
   +'<div class="err" id="ePSave"></div><div class="err" id="eVSubmit"></div>'
   +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveIdDetails()">'+t('save')+'</button><button class="btn orange" style="flex:1" onclick="submitVerify()">'+t('verifyNow')+'</button></div></div>'
   /* Help Centre card */
@@ -544,8 +544,8 @@ async function sendHelpRequest(){
 function pickProfilePhoto(){document.getElementById('fProfPic').click()}
 /* (Help Centre is now an inline card in the Profile view — see sendHelpRequest) */
 /* ---- photo adjust: drag + zoom, then Save ---- */
-let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null;
-function adjustPhoto(inp){const f=inp.files[0];if(!f)return;cropFile=f;
+let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null, cropTarget='';
+function adjustPhoto(inp){const f=inp.files[0];if(!f)return;cropFile=f;cropTarget=inp.id;
   const rd=new FileReader();rd.onload=()=>{document.getElementById('modal').innerHTML='<div class="overlay"><div class="box"><h3>'+t('changePhoto')+'</h3><div class="cropwrap" id="cropWrap"><img id="cropImg" src="'+rd.result+'"></div><label>Zoom</label><input type="range" id="cropZoom" min="50" max="300" value="100" oninput="cropZoom(this.value)"><p class="small">Drag the photo to adjust, then Save.</p><button class="btn" onclick="saveCrop()">'+t('save')+'</button><button class="btn grey" onclick="document.getElementById(\'modal\').innerHTML=\'\'">'+t('back')+'</button></div></div>';
   const img=document.getElementById('cropImg');cropImg=img;cropScale=1;cropX=0;cropY=0;
   img.onload=()=>{img.style.width='100%';img.style.left='0px';img.style.top='0px'};
@@ -566,7 +566,7 @@ async function saveCrop(){
   const up=await api('/api/uploadmedia',{kind:'photo',name:'profile.jpg',data});
   if(!up.ok){alert(up.error||'Upload failed');return}
   const res=await api('/api/updateprofile',{facePhoto:up.url});
-  if(res.ok){me=res.profile;document.getElementById('modal').innerHTML='';render()}
+  if(res.ok){me=res.profile;document.getElementById('modal').innerHTML='';if(cropTarget==='fFace'){const fp=document.getElementById('facePrev');if(fp)fp.textContent='✓ '+t('facePhoto')}else{render()}}
 }
 /* ================= edit profile ================= */
 function renderEdit(app){

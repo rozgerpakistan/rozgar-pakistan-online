@@ -531,7 +531,7 @@ function authHtml(){
     h+='<p style="text-align:right;margin:4px 0 0"><span class="link" onclick="openForgotPass()">'+t('forgotPass')+'</span></p>';
   }
   if(L){
-    h+='<label style="display:flex;gap:8px;align-items:flex-start;font-weight:700;margin-top:12px"><input type="checkbox" id="aRemember" checked style="width:22px;height:22px;margin:0;accent-color:#14532d"> '+t('remember')+'</label>'
+    h+='<label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-top:12px"><input type="checkbox" id="aRemember" checked style="width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none;accent-color:#14532d"><span>'+t('remember')+'</span></label>'
       +'<p class="small">'+t('rememberExp')+'</p>';
   }
   h+='<button class="btn" style="border-radius:28px;padding:15px" onclick="'+(L?'doLogin()':'doSignup()')+'">'+(L?t('login'):t('signup'))+'</button>';

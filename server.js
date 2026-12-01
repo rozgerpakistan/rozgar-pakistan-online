@@ -70,7 +70,7 @@ function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cni
 // Worker list/profile seen by others: NEVER show email or contact number — only location.
 function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return rest; }
 // Work post as seen by the client: counts only, never the raw likes/comments arrays.
-function pubPost(p, me) { if (!p) return null; return { id: p.id, userId: p.userId, authorName: p.authorName, authorPhoto: p.authorPhoto, photo: p.photo, caption: p.caption, likeCount: (p.likes || []).length, likedByMe: !!(me && (p.likes || []).indexOf(me.id) >= 0), commentCount: (p.comments || []).length, createdAt: p.createdAt }; }
+function pubPost(p, me) { if (!p) return null; return { id: p.id, userId: p.userId, authorName: p.authorName, authorPhoto: p.authorPhoto, photo: p.photo, caption: p.caption, privacy: p.privacy || 'public', isMine: !!(me && p.userId === me.id), likeCount: (p.likes || []).length, likedByMe: !!(me && (p.likes || []).indexOf(me.id) >= 0), commentCount: (p.comments || []).length, createdAt: p.createdAt }; }
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
 function isSuspended(p) { return !!(p && p.suspendedUntil && p.suspendedUntil > now()); }
 function suspendText(p) { return 'Ye account ' + new Date(p.suspendedUntil).toLocaleString() + ' tak suspend hai. Tab tak message, request ya call nahi kar sakte.'; }
@@ -443,18 +443,45 @@ const routes = {
     if (!photo.startsWith('/media/') && !photo.startsWith('data:image/')) return { ok: false, error: 'Photo upload karein.' };
     const caption = String(b.caption || '').slice(0, 500);
     if (!Array.isArray(db.posts)) db.posts = [];
-    const p = { id: uid(), userId: me.id, authorName: me.fullName, authorPhoto: me.facePhoto || '', photo, caption, likes: [], comments: [], createdAt: now() };
+    const p = { id: uid(), userId: me.id, authorName: me.fullName, authorPhoto: me.facePhoto || '', photo, caption, privacy: 'public', likes: [], comments: [], createdAt: now() };
     db.posts.push(p); saveDb();
     return { ok: true, post: pubPost(p, me) };
   },
   'GET /api/listposts': (b, q) => {
     const me = auth(null, b);
-    const list = (db.posts || []).filter(p => p.userId === q.userId).sort((a, c) => c.createdAt - a.createdAt);
+    // Private posts are visible ONLY to their own owner; everyone else sees Public posts only.
+    // Old posts without a privacy field count as Public.
+    const list = (db.posts || []).filter(p => p.userId === q.userId && (p.privacy !== 'private' || (me && me.id === p.userId))).sort((a, c) => c.createdAt - a.createdAt);
     return { ok: true, posts: list.map(p => pubPost(p, me)) };
+  },
+  'POST /api/editpost': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const p = (db.posts || []).find(x => x.id === b.postId); if (!p) return { ok: false, error: 'Post nahi mili.' };
+    if (p.userId !== me.id) return { ok: false, error: 'Sirf apni post edit kar sakte hain.' };
+    if (typeof b.caption === 'string') p.caption = String(b.caption).slice(0, 500);
+    if (b.photo) { const ph = String(b.photo).trim(); if (ph.startsWith('/media/') || ph.startsWith('data:image/')) p.photo = ph; }
+    saveDb();
+    return { ok: true, post: pubPost(p, me) };
+  },
+  'POST /api/setpostprivacy': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const p = (db.posts || []).find(x => x.id === b.postId); if (!p) return { ok: false, error: 'Post nahi mili.' };
+    if (p.userId !== me.id) return { ok: false, error: 'Sirf apni post ki privacy badal sakte hain.' };
+    if (b.privacy !== 'public' && b.privacy !== 'private') return { ok: false, error: 'Privacy Public ya Private honi chahiye.' };
+    p.privacy = b.privacy; saveDb();
+    return { ok: true, post: pubPost(p, me) };
+  },
+  'POST /api/deletepost': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const p = (db.posts || []).find(x => x.id === b.postId); if (!p) return { ok: false, error: 'Post nahi mili.' };
+    if (p.userId !== me.id) return { ok: false, error: 'Sirf apni post delete kar sakte hain.' };
+    db.posts = (db.posts || []).filter(x => x.id !== b.postId); saveDb();
+    return { ok: true };
   },
   'POST /api/likepost': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const p = (db.posts || []).find(x => x.id === b.postId); if (!p) return { ok: false, error: 'Post nahi mili.' };
+    if (p.privacy === 'private' && p.userId !== me.id) return { ok: false, error: 'Post nahi mili.' };
     if (!Array.isArray(p.likes)) p.likes = [];
     const i = p.likes.indexOf(me.id);
     if (i >= 0) p.likes.splice(i, 1); else p.likes.push(me.id);
@@ -465,6 +492,7 @@ const routes = {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
     const p = (db.posts || []).find(x => x.id === b.postId); if (!p) return { ok: false, error: 'Post nahi mili.' };
+    if (p.privacy === 'private' && p.userId !== me.id) return { ok: false, error: 'Post nahi mili.' };
     const text = String(b.text || '').trim().slice(0, 500);
     if (!text) return { ok: false, error: 'Comment likhein.' };
     if (!Array.isArray(p.comments)) p.comments = [];
@@ -473,7 +501,9 @@ const routes = {
     return { ok: true, comment: c };
   },
   'GET /api/listcomments': (b, q) => {
+    const me = auth(null, b);
     const p = (db.posts || []).find(x => x.id === q.postId); if (!p) return { ok: true, comments: [] };
+    if (p.privacy === 'private' && (!me || p.userId !== me.id)) return { ok: true, comments: [] };
     return { ok: true, comments: (p.comments || []).slice().sort((a, c) => a.createdAt - c.createdAt) };
   },
   'POST /api/createjob': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; const j = { id: uid(), by: me.id, trade: b.trade || '', city: b.city || '', desc: b.desc || '', status: 'open', createdAt: now() }; db.jobs.push(j); saveDb(); return { ok: true, job: j }; },

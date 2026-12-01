@@ -58,6 +58,9 @@ function ownerPinOk(pin) {
   if (s.ownerPinHash && s.ownerPinSalt) return sha(s.ownerPinSalt + p) === s.ownerPinHash;
   return false;
 }
+// Owner ka apna account (rozgerpakistan@gmail.com) contact pabandiyon se bahar hai —
+// woh kisi se bhi rabta kar sakta hai, chahe uska account worker ho.
+function isOwnerAccount(p){ return !!(p && p.email && db.settings && db.settings.appEmail && String(p.email).toLowerCase()===String(db.settings.appEmail).toLowerCase()); }
 const now = () => Date.now();
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 32 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
@@ -260,8 +263,11 @@ const routes = {
     const o = db.otps.find(x => x.email === String(b.email || '').trim());
     if (!o || o.expiresAt < now()) return { ok: false, error: 'Code expire ho gaya — dobara bhejein.' };
     if (o.code !== sha(String(b.code || '').trim())) return { ok: false, error: 'Ghalat code — dobara likhein.' };
+    // Mark this OTP as verified so a verified worker's email change can prove the new email belongs to him.
+    o.verifiedAt = now();
     const p = db.profiles.find(x => x.email === String(b.email || '').trim());
-    if (p) { p.otpVerified = 1; saveDb(); }
+    if (p) { p.otpVerified = 1; }
+    saveDb();
     return { ok: true };
   },
   // ---------- profiles / workers ----------
@@ -277,11 +283,47 @@ const routes = {
   'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    // Verified worker ka naam/CNIC kabhi change nahi — client se aaye to bhi reject (unverified worker ki verification flow ko ye guard nahi rokta).
+    if (me.verified === 1) {
+      const _norm = s2 => String(s2 || '').trim();
+      const _dig = s2 => String(s2 || '').replace(/\D/g, '');
+      if ((b.fullName !== undefined && _norm(b.fullName) && _norm(b.fullName) !== _norm(me.fullName)) || (b.cnicName !== undefined && _norm(b.cnicName) && _norm(b.cnicName) !== _norm(me.cnicName)) || (b.cnicNumber !== undefined && _dig(b.cnicNumber) && _dig(b.cnicNumber) !== _dig(me.cnicNumber))) return { ok: false, error: 'Naam aur CNIC change nahi ho sakte — CNIC wala naam fixed hai.' };
+    }
     if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); if (e && db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === e)) return { ok: false, error: 'Already Use' }; }
     if (b.mobile !== undefined) { const m = normPhone(b.mobile); if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Use' }; }
-    ['mobile', 'email', 'province', 'city', 'mohalla', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
+    ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
   },
+  // Verified worker ki detail edit — naam/CNIC hamesha locked, baaki (trade/address/email/mobile) badal sakte hain; blue tick rehta hai.
+  'POST /api/updateverifieddetails': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (me.role !== 'worker' || me.verified !== 1) return { ok: false, error: 'Sirf verified worker apni detail badal sakta hai.' };
+    // Naam / CNIC kabhi change nahi — client se aaye to bhi reject.
+    const _norm = s2 => String(s2 || '').trim();
+    const _dig = s2 => String(s2 || '').replace(/\D/g, '');
+    if ((b.fullName !== undefined && _norm(b.fullName) && _norm(b.fullName) !== _norm(me.fullName)) || (b.cnicName !== undefined && _norm(b.cnicName) && _norm(b.cnicName) !== _norm(me.cnicName)) || (b.cnicNumber !== undefined && _dig(b.cnicNumber) && _dig(b.cnicNumber) !== _dig(me.cnicNumber))) return { ok: false, error: 'Naam aur CNIC change nahi ho sakte — CNIC wala naam fixed hai.' };
+    // Email tabdeeli: naya email pehle OTP se verify hona lazmi hai.
+    if (b.email !== undefined) {
+      const ne = String(b.email || '').trim().toLowerCase();
+      if (ne && ne !== String(me.email || '').trim().toLowerCase()) {
+        if (!ne.includes('@')) return { ok: false, error: 'Sahi email likhein.' };
+        if (db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === ne)) return { ok: false, error: 'Already Use' };
+        const o = db.otps.find(x => x.email === ne && x.verifiedAt && (now() - x.verifiedAt) < 20 * 60 * 1000);
+        if (!o) return { ok: false, error: 'Pehle naye email ka OTP verify karein.' };
+        db.otps = db.otps.filter(x => x !== o);
+        me.email = ne; me.otpVerified = 1;
+      }
+    }
+    if (b.mobile !== undefined) {
+      const m = normPhone(b.mobile);
+      if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Use' };
+      if (m) me.mobile = b.mobile;
+    }
+    ['province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade'].forEach(k => { if (b[k] !== undefined && String(b[k]).trim() !== '') me[k] = b[k]; });
+    // Verified status rehta hai — CNIC identity nahi badli.
+    saveDb(); return { ok: true, profile: pubOwnProfile(me) };
+  },
+
   'POST /api/changepassword': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (!b.currentPassword || me.passwordHash !== sha(me.salt + String(b.currentPassword))) return { ok: false, error: 'Maujooda password ghalat hai.' };
@@ -307,9 +349,11 @@ const routes = {
     if (to.blocked) return { ok: false, error: 'Woh account block hai.' };
     // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
     if (me.role === 'customer' && to.role === 'customer') return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
+    // Worker kabhi doosre worker se rabta nahi kar sakta — sirf customer se.
+    if (!isOwnerAccount(me) && me.role === 'worker' && to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
     // Customer tab tak message nahi kar sakta jab tak uski verification mukammal na ho
     // (poora naam + mobile + mukammal pata + Email OTP).
-    if (me.role === 'customer' && (!me.otpVerified || !me.province || !me.city || !me.mohalla)) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
+    if (me.role === 'customer' && (!me.otpVerified || !me.fullName || !me.mobile || !me.mohalla)) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
     // Worker tab tak message nahi kar sakta jab tak uski ID verification (Owner approval + blue tick) mukammal na ho.
     if (me.role === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
     if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
@@ -347,6 +391,8 @@ const routes = {
   // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
   'POST /api/startcall': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
+    const _to = db.profiles.find(p => p.id === b.toId); if (!_to) return { ok: false, error: 'Woh banda nahi mila.' };
+    if (!isOwnerAccount(me) && me.role === 'worker' && _to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
     db.calls.push(c); saveDb();
     sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/' }).catch(() => {});

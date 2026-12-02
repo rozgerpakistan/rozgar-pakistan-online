@@ -589,9 +589,49 @@ function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
-function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
+function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();if(v!=='chat'&&v!=='worker'&&v!=='workerreviews')navClear();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
 function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
 function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
+/* ============ chat-back history + cold-start (2 Dec 2026) ============
+   BUG: chat kholna sirf JS view badalta tha — history mein koi entry nahi
+   banti thi. Android system Back (APK WebView) par webView.canGoBack()
+   false hota hai, is liye onBackPressed() poori app band kar deta tha.
+   FIX: chat / worker profile / reviews kholne par ek history entry push
+   hoti hai; system Back (popstate) usi chain se wapas chalta hai:
+   reviews -> worker -> chat -> Inbox list. Inbox list se Back pehle jaisa
+   hi app band karta hai (neeche koi entry nahi rehti).
+   DONO back raste ek hi hain: chat header ka in-app back arrow bhi
+   history.back() chalata hai (chatBack), aur phone ka system Back bhi
+   popstate se wahi karta hai — dono Inbox list par aate hain, chat se
+   app kabhi band nahi hoti. popstate na chale to 600ms fallback purana
+   rasta (show/workerBackOld) chalata hai. show() se kisi pushed screen
+   se nikalne par navClear() bachi entries ko chup-chap hata deta hai
+   (unwind), taake baad mein system Back dobara chat na khol de.
+   COLD START: sessionStorage sirf is WebView session mein rehta hai —
+   in-session reload (pull-to-refresh / update) mein bachta hai, app
+   poori tarah kill (recents se swipe) par khatam ho jata hai. Pehli load
+   par flag na mile to cold start hai -> Home; warna rp_view restore. */
+var navDepth=0,navUnwind=0,navSeq=0;
+function navPush(st){navSeq++;try{var s=history.state;if(s&&s.rp===st.rp&&s.peer===st.peer)return;st.d=navDepth+1;history.pushState(st,'');navDepth=st.d}catch(e){}}
+function navClear(){if(!navDepth)return;navUnwind=navDepth;navDepth=0;setTimeout(function(){navUnwind=0},800);try{history.back()}catch(e){navUnwind=0}}
+function navBackOr(fallback,stillHere){if(navDepth>0){var _sq=navSeq;try{history.back()}catch(e){fallback()}setTimeout(function(){try{if(navSeq===_sq&&stillHere())fallback()}catch(e){}},600)}else fallback()}
+window.addEventListener('popstate',function(e){
+  if(navUnwind>0){navUnwind--;if(navUnwind>0){try{history.back()}catch(x){}}return}
+  var st=null;try{st=e.state||null}catch(x){}
+  if(st&&st.rp==='chat'&&st.peer){navSeq++;navDepth=st.d||1;view='chat';peer=st.peer;if(!peerProfile||peerProfile.id!==st.peer)peerProfile=tradeSeedById[st.peer]||null;render();return}
+  if(st&&st.rp==='worker'&&st.peer){navSeq++;navDepth=st.d||1;view='worker';peer=st.peer;workerFrom=st.from||'home';workerFromPeer=st.fromPeer||null;render();return}
+  if(st&&st.rp==='workerreviews'&&st.peer){navSeq++;navDepth=st.d||1;view='workerreviews';peer=st.peer;workerFrom=st.from||'home';workerFromPeer=st.fromPeer||null;render();return}
+  navDepth=0;
+  if(view==='chat'){show('inbox');return}
+  if(view==='worker'){if(workerFrom==='chat'&&workerFromPeer){openChat(workerFromPeer,false,(peerProfile&&peerProfile.id===workerFromPeer)?peerProfile:(tradeSeedById[workerFromPeer]||null))}else if(workerFrom==='trade'){show('trade')}else{show('home')}return}
+  if(view==='workerreviews'){if(workerFrom==='chat'&&workerFromPeer){openChat(workerFromPeer,false,(peerProfile&&peerProfile.id===workerFromPeer)?peerProfile:(tradeSeedById[workerFromPeer]||null))}else{view='worker';render()}return}
+});
+function navSeedFromRestore(){try{
+  if(view==='chat'&&peer){navSeq++;history.pushState({rp:'chat',peer:peer,d:1},'');navDepth=1}
+  else if(view==='worker'&&peer){navSeq++;workerFrom='home';workerFromPeer=null;history.pushState({rp:'worker',peer:peer,from:'home',fromPeer:null,d:1},'');navDepth=1}
+  else if(view==='workerreviews'&&peer){navSeq++;workerFrom='home';workerFromPeer=null;history.pushState({rp:'workerreviews',peer:peer,from:'home',fromPeer:null,d:1},'');navDepth=1}
+}catch(e){}}
+function isColdStart(){try{if(sessionStorage.getItem('rp_alive'))return false;sessionStorage.setItem('rp_alive','1');return true}catch(e){return false}}
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
 function setSignupRole(r){signupRole=r;render()}
 function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
@@ -832,13 +872,14 @@ function openWorkerGo(id){
   workerFromPeer=(view==='chat')?peer:null;
   clearInterval(pollTimer);pollTimer=null;clearInterval(typingPollIv);typingPollIv=null;
   if(vRec||nativeRec)cancelVoiceRec();
-  peer=id;view='worker';render();
+  peer=id;view='worker';navPush({rp:'worker',peer:id,from:workerFrom,fromPeer:workerFromPeer});render();
 }
-function workerBack(){
+function workerBackOld(){
   if(workerFrom==='chat'&&workerFromPeer){openChat(workerFromPeer,false,(peerProfile&&peerProfile.id===workerFromPeer)?peerProfile:(tradeSeedById[workerFromPeer]||null));return}
   if(workerFrom==='trade'){show('trade');return}
   show('home');
 }
+function workerBack(){var _p=peer;navBackOr(workerBackOld,function(){return view==='worker'&&peer===_p})}
 
 /* ================= verification ================= */
 function verifyFormHTML(){
@@ -1781,7 +1822,8 @@ async function renderInbox(app){
   }
   clearInterval(pollTimer);pollTimer=setInterval(()=>{if(view==='inbox')render()},10000);
 }
-function openChat(id,callNow,seed){if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&me.role==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];peer=id;view='chat';render();if(callNow)setTimeout(()=>startCall(),400)}
+function openChat(id,callNow,seed){if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&me.role==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];peer=id;view='chat';navPush({rp:'chat',peer:id});render();if(callNow)setTimeout(()=>startCall(),400)}
+function chatBack(){var _p=peer;navBackOr(function(){show('inbox')},function(){return view==='chat'&&peer===_p})}
 /* ================= chat: separate full screen ================= */
 const WA_SVG={
 back:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>',
@@ -1809,7 +1851,7 @@ let chatPeerOnline=false;
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function chatHeadHtml(p,online){
-  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="show(\'inbox\')">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
+  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 function chatHtmlFull(p,msgs,online){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
@@ -2352,8 +2394,8 @@ async function renderWorker(app){
    kuch bhi NAHI hai (na badge, na Block/Suspend/Chat) — bad-review notification
    sirf PIN-gated Owner panel ke andar rehta hai. */
 function isOwnerViewer(){return !!ownerPin||(me&&me.email&&String(me.email).toLowerCase()==='rozgerpakistan@gmail.com')}
-function openWorkerReviews(){if(!peer)return;view='workerreviews';render()}
-function workerReviewsBack(){view='worker';render()}
+function openWorkerReviews(){if(!peer)return;navPush({rp:'workerreviews',peer:peer,from:workerFrom,fromPeer:workerFromPeer});view='workerreviews';render()}
+function workerReviewsBack(){var _p=peer;navBackOr(function(){view='worker';render()},function(){return view==='workerreviews'&&peer===_p})}
 function workerReviewsHtml(w,rev,loading){
   const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
   const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem"><div><b>'+esc(x.byName||'—')+'</b> <span style="color:#f5a623">'+revStars(x.stars)+'</span></div><div>'+esc(x.text||'')+'</div><div class="small">'+timeStr(x.createdAt)+'</div></div>').join('')||'<p class="small">—</p>');
@@ -2839,12 +2881,13 @@ window.addEventListener('resize',function(){alignVoicePills();syncTopBars()});
   applyTheme();
   registerOfflineSW();
   loadHomeSnap();
+  var _coldStart=isColdStart();
   token=loadToken();
   if(token){
     let who=null,whoErr=null;
     try{who=await withTimeout(fetch('/api/whoami',{headers:{'x-token':token}}).then(function(r){return r.json()}),8000)}catch(e){whoErr=e}
-    if(who&&who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;syncFcmToken();saveCachedMe();startLoops();restoreView()}
-    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;restoreView();loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online}}}}
+    if(who&&who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;syncFcmToken();saveCachedMe();startLoops();if(!_coldStart){restoreView();navSeedFromRestore()}}
+    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;if(!_coldStart){restoreView();navSeedFromRestore()}loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online}}}}
     else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');try{localStorage.removeItem('rp_me')}catch(e){}}
   }
   updateOffBar();

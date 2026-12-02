@@ -573,7 +573,7 @@ function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
-function show(v){view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
+function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
 function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
 function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
@@ -660,7 +660,7 @@ async function doLogin(){
   if(!r.ok){fieldErr('ePass',r.error);return}
   storeToken(r.token,remember);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';view='home';startLoops();render();
 }
-function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);authMode='login';view='home';render()}
+function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);lockOwner();authMode='login';view='home';render()}
 async function selfDeleteAccount(){
   /* Apna account khud delete karna — Verification tab (Option 2 link) se.
      DIRECT delete NAHI: pehle confirm (30 din ki note), phir apne EMAIL par OTP,
@@ -1238,6 +1238,12 @@ async function saveEdit(){
 /* ================= owner / admin: PIN first, no Listen button ================= */
 let ownerPin='', ownerData=null, ownerPinSetKnown=null, ownerPeer=null;
 let ownerCheckId=null, rejectTargetId=null;
+/* Owner PIN auto-lock (security): the PIN opens the panel only while the user stays
+   inside it. Leaving the Owner area — list / check page / user profile — locks it at
+   once; reopening Owner/Admin asks for the PIN again. Within the panel (list ↔ check
+   page ↔ user profile) it stays unlocked, so several workers can be checked in a row. */
+function isOwnerView(v){return v==='owner'||v==='owneruser'||v==='ownercheck'}
+function lockOwner(){ownerPin='';ownerData=null}
 function ownerRoleBadge(u){if(!u)return'';if(u.role==='worker')return ' <span class="rolepill">👷 '+t('worker')+'</span>';return ' <span class="rolepill blue">🙋 '+t('customer')+'</span>'}
 function ownerUserRow(u){
   /* Approved list mockup, same-to-same: photo | name+badge, trade • mobile, email | Block/Suspend buttons (workers only, right side). Row tap opens the inside profile; buttons stopPropagation so they never open it. */
@@ -1402,7 +1408,7 @@ function gpsHtml(gps){if(!gps||gps.lat==null)return '—';return '<a href="https
 function devHtml(u){if(!u)return '';return '<div class="small">'+t('deviceGps')+': '+esc(u.deviceName||'—')+' • '+esc(u.deviceId||'—')+'<br>'+gpsHtml(u.lastGps)+(u.lastLoginAt?' • '+t('lastLogin')+': '+new Date(u.lastLoginAt).toLocaleString():'')+'</div>'}
 function suspHtml(u){if(!u||!u.suspendedUntil||u.suspendedUntil<=Date.now())return '';return '<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('suspended')+' — '+new Date(u.suspendedUntil).toLocaleString()+'</div>'}
 function suspBtns(id,suspended){return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small red" onclick="adminSuspend(\''+id+'\',24)">'+t('suspend24')+'</button><button class="btn small red" onclick="adminSuspend(\''+id+'\',168)">'+t('suspend7')+'</button>'+(suspended?'<button class="btn small" onclick="adminSuspend(\''+id+'\',0)">'+t('unsuspend')+'</button>':'')+'</div>'}
-function ownerChat(id){if(!id||(me&&id===me.id))return;peer=id;view='chat';render()}
+function ownerChat(id){if(!id||(me&&id===me.id))return;lockOwner();peer=id;view='chat';render()}
 function toggleReport(id){const el=document.getElementById('rep-'+id);if(el)el.style.display=el.style.display==='none'?'block':'none'}
 async function adminSuspend(id,hours){if(hours>0&&!confirm(t('confirmSuspend')))return;const r=await api('/api/adminsetsuspend',{ownerPin,profileId:id,hours});if(r.ok){alert(hours>0?t('suspendDone'):t('suspendLifted'));const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render()}else alert(r.error||'')}
 async function ownerLogin(){
@@ -2461,6 +2467,9 @@ function startLoops(){
   },3000);
 }
 window.addEventListener('beforeunload',()=>{if(me)api('/api/gooffline',{})});
+/* Owner PIN auto-lock on hide: app/page hidden (switch app, lock screen) locks the
+   panel too; coming back re-renders, so an open panel shows the PIN screen again. */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){lockOwner()}else if(isOwnerView(view)){render()}});
 let updVer='';
 function showUpdBar(v){updVer=v;var b=document.getElementById('updBar');if(!b)return;b.style.display='block';b.innerHTML='<div style="background:#1b7a43;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:999"><span>\u2b06\ufe0f '+t('updateAvail')+'</span><span><button onclick="doAppUpdate()" style="background:#fff;color:#1b7a43;border:0;border-radius:8px;padding:6px 12px;font-weight:700">'+t('updateNow')+'</button> <button onclick="hideUpdBar()" style="background:transparent;color:#fff;border:1px solid #fff;border-radius:8px;padding:6px 10px">'+t('updateLater')+'</button></span></div>'}
 function hideUpdBar(){var b=document.getElementById('updBar');if(b)b.style.display='none'}

@@ -235,6 +235,20 @@ async function sendPushToProfile(profileId, payload) {
     const r = await sendWebPush(sub, payload);
     if (r.ok) sent++; else failed++;
   }
+  // FCM (APK closed-app): har push ke saath FCM bhi — web push se alag, usko chhede baghair.
+  // payload mein type/peerId/peerName/callId/fcmBody ho to wahi, warna tag se nikalo (chat-<id> / call-<id>).
+  // FCM ka fail hona message/call ko kabhi nahi rokta (callers pehle se .catch(()=>{}) karte hain).
+  try {
+    const tag = String(payload.tag || '');
+    await sendFcmToProfile(profileId, {
+      type: payload.type || (tag.indexOf('call-') === 0 ? 'call' : 'message'),
+      title: payload.title || 'Rozgar Pakistan',
+      body: payload.fcmBody || payload.body || '',
+      peerId: payload.peerId || (tag.indexOf('chat-') === 0 ? tag.slice(5) : ''),
+      peerName: payload.peerName || '',
+      callId: payload.callId || (tag.indexOf('call-') === 0 ? tag.slice(5) : '')
+    });
+  } catch (e) { console.log('[fcm] push fail:', e && e.message); }
   return { sent, failed, total: subs.length };
 }
 function pushBodyForMessage(me, m) {
@@ -246,6 +260,97 @@ function pushBodyForMessage(me, m) {
   return 'Naya message — ' + who + ': ' + String(m.text || '').slice(0, 80);
 }
 
+
+// ---------- FCM (APK closed-app push, FCM v1 REST, pure Node crypto — zero new deps) ----------
+// Kaise kaam karta hai: APK (v7/v8) apna FCM token POST /api/push-fcm-token par bhejta hai.
+// Server yahan se FCM v1 API ko DATA-ONLY message bhejta hai (notification field NAHI —
+// APK ki MyFirebaseMessagingService khud notification banati hai: call par ringtone +
+// vibration, message par normal sound; app BAND ho to bhi onMessageReceived chalta hai).
+// Credentials sirf env se: Suga Variables mein FCM_SERVICE_ACCOUNT_JSON set karein
+// (Firebase Console → Project settings → Service accounts → Generate new private key).
+// Kabhi bhi is file ya GitHub mein service-account key NA likhein.
+// Agar env nahi set to server bilkul pehle jaisa chalta hai — send skip, 'fcm-not-configured' log.
+let _fcmSa = undefined; // undefined = abhi check nahi hua; null = set nahi / ghalat
+let _fcmLogged = false;
+function fcmServiceAccount() {
+  if (_fcmSa !== undefined) return _fcmSa;
+  const raw = process.env.FCM_SERVICE_ACCOUNT_JSON || '';
+  if (!raw) { _fcmSa = null; return null; }
+  try {
+    const j = JSON.parse(raw);
+    if (!j.project_id || !j.client_email || !j.private_key) throw new Error('service account mein project_id/client_email/private_key nahi');
+    _fcmSa = j; return j;
+  } catch (e) { console.log('[fcm] FCM_SERVICE_ACCOUNT_JSON ghalat hai:', e && e.message); _fcmSa = null; return null; }
+}
+let _fcmTokenCache = null; // { token, expMs }
+async function fcmAccessToken() {
+  const sa = fcmServiceAccount(); if (!sa) return null;
+  if (_fcmTokenCache && _fcmTokenCache.expMs > Date.now() + 60000) return _fcmTokenCache.token;
+  const nowS = Math.floor(Date.now() / 1000);
+  const header = b64urlEncode(Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
+  const payload = b64urlEncode(Buffer.from(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', exp: nowS + 3600, iat: nowS })));
+  const input = header + '.' + payload;
+  let sig;
+  try {
+    const key = crypto.createPrivateKey(sa.private_key);
+    sig = crypto.sign('sha256', Buffer.from(input), key);
+  } catch (e) { console.log('[fcm] private_key se sign nahi hua:', e && e.message); return null; }
+  const jwt = input + '.' + b64urlEncode(sig);
+  try {
+    const res = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + encodeURIComponent(jwt),
+      signal: AbortSignal.timeout(10000)
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.access_token) { console.log('[fcm] access token nahi mila:', res.status, String(j.error || j.error_description || '').slice(0, 120)); return null; }
+    _fcmTokenCache = { token: j.access_token, expMs: Date.now() + (Math.max(60, (+j.expires_in || 3600) - 60) * 1000) };
+    return _fcmTokenCache.token;
+  } catch (e) { console.log('[fcm] oauth token fetch fail:', e && e.message); return null; }
+}
+async function sendFcmToProfile(profileId, data) {
+  const toks = (db.fcmTokens || []).filter(x => x.profileId === profileId);
+  if (!toks.length) return { sent: 0, failed: 0, total: 0, reason: 'no-tokens' };
+  const sa = fcmServiceAccount();
+  if (!sa) {
+    if (!_fcmLogged) { _fcmLogged = true; console.log('[fcm] fcm-not-configured — FCM_SERVICE_ACCOUNT_JSON nahi set, FCM push skip (message/call phir bhi deliver hota hai)'); }
+    return { sent: 0, failed: 0, total: toks.length, reason: 'fcm-not-configured' };
+  }
+  const at = await fcmAccessToken();
+  if (!at) return { sent: 0, failed: toks.length, total: toks.length, reason: 'no-access-token' };
+  let sent = 0, failed = 0;
+  for (const t of toks) {
+    try {
+      const res = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(sa.project_id) + '/messages:send', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + at, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: t.token, data: { type: String(data.type || 'message'), title: String(data.title || 'Rozgar Pakistan'), body: String(data.body || ''), peerId: String(data.peerId || ''), peerName: String(data.peerName || ''), callId: String(data.callId || '') }, android: { priority: 'high' } } }),
+        signal: AbortSignal.timeout(10000)
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok) { sent++; continue; }
+      const errMsg = String((j.error && (j.error.message || j.error.status)) || '');
+      if (res.status === 404 || /UNREGISTERED/i.test(errMsg)) {
+        db.fcmTokens = (db.fcmTokens || []).filter(x => x.token !== t.token); saveDb();
+        console.log('[fcm] dead token hataya:', String(t.token).slice(0, 20) + '...');
+      } else console.log('[fcm] send fail:', res.status, errMsg.slice(0, 120));
+      failed++;
+    } catch (e) { console.log('[fcm] send fail:', e && e.message); failed++; }
+  }
+  return { sent, failed, total: toks.length };
+}
+// Morning-test text (user ki spec): title "Rozgar Pakistan", body = sender ka naam + message preview,
+// taaki pata chale kis ne message bheja. Tap par chat khulni chahiye — data mein peerId/peerName
+// is liye hai (v9 APK deep-link karega; v7/v8 app kholta hai, specific chat abhi nahi).
+function fcmBodyForMessage(me, m) {
+  const who = me.fullName || '';
+  if (m.kind === 'voice') return who + ': 🎤 Voice message';
+  if (m.kind === 'photo') return who + ': 📷 Photo';
+  if (m.kind === 'video') return who + ': 🎬 Video';
+  if (m.kind === 'location') return who + ': 📍 Location';
+  return who + ': ' + String(m.text || '').slice(0, 100);
+}
 const routes = {
   // ---------- auth ----------
   'POST /api/signup': (b, q, req) => {
@@ -440,7 +545,7 @@ const routes = {
     if (b.kind === 'video' && ((b.size || 0) > 20 * 1024 * 1024 || (b.duration || 0) > 60)) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
     const m = { id: uid(), fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, status: 'sent', createdAt: now() };
     db.messages.push(m); saveDb();
-    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/' }).catch(() => {});
+    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).catch(() => {});
     return { ok: true, message: m };
   },
   'GET /api/listinbox': (b, q) => {
@@ -475,7 +580,7 @@ const routes = {
     if (!isOwnerAccount(me) && me.role === 'worker' && _to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
     db.calls.push(c); saveDb();
-    sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/' }).catch(() => {});
+    sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/', type: 'call', peerId: me.id, peerName: me.fullName || '', callId: c.id }).catch(() => {});
     return { ok: true, call: c };
   },
   'GET /api/getincomingcall': (b) => {
@@ -783,11 +888,12 @@ const routes = {
     const r = await sendPushToProfile(me.id, { title: 'Rozgar Pakistan', body: 'Test notification — Rozgar Pakistan ki notifications ON hain.', tag: 'test', url: '/' });
     return { ok: true, sent: r.sent, failed: r.failed, total: r.total };
   },
-  // ---------- FCM (APK closed-app push) — sirf token store; bhejna tab jab Firebase project ho ----------
+  // ---------- FCM (APK closed-app push) — token store + FCM v1 send (bhejna sirf jab FCM_SERVICE_ACCOUNT_JSON set ho) ----------
   'POST /api/push-fcm-token': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (!b.fcmToken) return { ok: false, error: 'FCM token nahi mila.' };
-    db.fcmTokens = (db.fcmTokens || []).filter(x => x.token !== b.fcmToken);
+    // Ek device = ek token: dobara login par usi device ka purana token replace ho jata hai.
+    db.fcmTokens = (db.fcmTokens || []).filter(x => x.token !== b.fcmToken && !(b.device && x.profileId === me.id && x.device === b.device));
     db.fcmTokens.push({ profileId: me.id, token: b.fcmToken, device: b.device || '', createdAt: now() });
     saveDb(); return { ok: true };
   },

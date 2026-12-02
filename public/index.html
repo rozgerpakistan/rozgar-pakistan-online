@@ -127,7 +127,14 @@ body.dark .rolepill.blue{background:#14324a;color:#bbdefb}
 .row{display:flex;gap:10px;align-items:center}
 .row .grow{flex:1;min-width:0}
 .pill{font-size:12px;font-weight:700}
-.bubble{display:block;width:fit-content;max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;word-break:break-word;line-height:1.35;font-size:16px}
+.bubble{display:block;position:relative;width:fit-content;max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;word-break:break-word;line-height:1.35;font-size:16px}
+.bubble.hasreact{margin-bottom:14px}
+.react-chips{position:absolute;right:8px;bottom:-9px;background:#fff;border:1px solid #e3e3e3;border-radius:12px;padding:1px 7px;font-size:13px;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,.25);z-index:2;white-space:nowrap}
+.reactpop{position:fixed;z-index:9999;background:#fff;border-radius:24px;box-shadow:0 4px 18px rgba(0,0,0,.3);padding:6px 8px;display:flex;gap:2px}
+.reactpop button{background:none;border:0;font-size:26px;line-height:1;padding:4px 5px;cursor:pointer;border-radius:50%}
+.reactpop button:hover{background:#f0f2f5}
+.reactpopbg{position:fixed;inset:0;z-index:9998}
+.typingtxt{color:#25d366;font-style:italic}
 .bubble.me{background:#dcf8c6;margin-left:auto;color:#111}
 .bubble.them{background:#fff;color:#111;margin-right:auto}
 body.dark .bubble.me{background:#005c4b;color:#fff}
@@ -173,17 +180,16 @@ body.dark .wa-chatbox{background-color:#0b141a}
 .bubble.photobubble img.msgimg{border-radius:10px;display:block}
 .photowrap{position:relative}
 .phototime{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.5);color:#fff;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:700}
-.vmsg{display:flex;align-items:center;gap:8px;min-width:200px}
+.vmsg{display:flex;align-items:center;gap:10px;min-width:200px}
 .vavatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#cfe8d8}
 .vplay2{background:none;border:0;color:#075E54;cursor:pointer;flex:none;padding:2px;display:flex;align-items:center;justify-content:center}
 .vplay2 svg{width:26px;height:26px;display:block}
-.vcol{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;position:relative;min-height:52px}
-.vrow{display:flex;align-items:center;gap:6px;min-width:0;align-self:stretch}
-.vspeed{background:#6b7f70;color:#fff;border:0;border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer;flex:none;min-width:44px;align-self:center;line-height:1.2}
+.vcol{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;position:relative;min-height:56px}
+.voicebubble .vrow{display:flex;align-items:center;gap:6px;min-width:0;align-self:stretch;padding:0;border-bottom:0;height:38px}
+.vspeed{background:#33383b;color:#fff;border:0;border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer;flex:none;min-width:44px;align-self:center;line-height:1.2}
 .bubble.them .vspeed{background:#8696a0}
 body.dark .vspeed{background:#2a3942;color:#d1e7dd}
 .vcol .vdur{position:absolute;left:0;top:50%;transform:translateY(10px);font-size:12px;color:#667781;white-space:nowrap;line-height:1}
-.vcol:has(.vspeed.on) .vdur{left:50px}
 .locmsg{display:flex;gap:10px;align-items:center;min-width:220px}
 .locmap{width:112px;height:88px;border-radius:8px;object-fit:cover;flex:none;background:#d9e8d0}
 .locmsg .loctitle{font-weight:700;font-size:16px;color:#111}
@@ -224,7 +230,9 @@ body.dark .datesep span{background:#1d4a34;color:#cfe8d8}
 .recbar .recbottom{display:flex;align-items:center;gap:12px;margin-top:10px}
 .recbar .rectrash{width:48px;height:48px;border-radius:50%;border:0;background:#fdeceb;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .rectrash svg{width:26px;height:26px;display:block}
-.recbar .recpause{flex:1;border:0;background:#f0f2f5;color:#111;font-size:16px;font-weight:600;border-radius:24px;padding:12px 0;cursor:pointer}
+.recbar .recmid{display:flex;align-items:center;gap:12px;margin-top:12px}
+.recbar .recfill{flex:1}
+.recbar .recstop{width:56px;height:56px;border-radius:50%;border:0;background:#f0f2f5;color:#111;font-size:22px;font-weight:700;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .recsend{width:56px;height:56px;border-radius:50%;border:0;background:#111;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .recsend svg{width:26px;height:26px;display:block}
 body.dark .recbar{background:#1f2c34}
@@ -232,17 +240,23 @@ body.dark .recbar .rtime{color:#e9edef}
 body.dark .recbar .recwave i{background:#e9edef}
 body.dark .recbar .reclock{background:#2a3942}
 body.dark .recbar .reclock.locked{background:#2a3942;box-shadow:0 0 0 2px #e9edef}
-body.dark .recbar .recpause{background:#2a3942;color:#e9edef}
+body.dark .recbar .recstop{background:#2a3942;color:#e9edef}
 body.dark .recbar .recsend{background:#00a884}
 .vmsg{display:flex;align-items:center;gap:8px;min-width:180px}
-.bubble.voicebubble{display:flex;align-items:center}
-.bubble.voicebubble .vmsg{flex:1;min-width:0}
-.bubble.voicebubble .tm{float:none;margin:0 0 0 8px;align-self:flex-end;flex:none}
-.vwave{flex:1;display:flex;align-items:center;gap:2px;height:28px;overflow:hidden;min-width:0;align-self:center}
-.vwave i{width:3px;background:#075E54;border-radius:2px;flex:none;opacity:.32}
-.vwave i.on{opacity:1}
-body.dark .vwave i{background:#7ddba4;opacity:.35}
-body.dark .vwave i.on{opacity:1}
+.bubble.voicebubble{display:flex;flex-wrap:wrap;align-items:center;max-width:92%;padding:10px 14px}
+.bubble.voicebubble .vmsg{flex:1 1 100%;min-width:0}
+.bubble.voicebubble .tm{float:none;margin:4px 0 0 auto;align-self:auto;flex:none}
+.vwave{flex:1;display:flex;align-items:center;justify-content:space-between;gap:2px;height:32px;overflow:hidden;min-width:0;align-self:center}
+.vwave i{flex:1 1 0;min-width:2px;max-width:4px;background:#6c757a;border-radius:2px;opacity:1}
+.vdot{width:12px;height:12px;border-radius:50%;background:#6c757a;flex:none;align-self:center}
+.vdot.on{background:#007bfc}
+.vavwrap{position:relative;flex:none;display:flex}
+.vavwrap .vmic{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:#fff;color:#6c757a;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.vavwrap .vmic.on{color:#007bfc}
+.vavwrap .vmic svg{width:12px;height:12px;display:block}
+.vwave i.on{background:#53bdeb;opacity:1}
+body.dark .vwave i{background:#5f6f77;opacity:1}
+body.dark .vwave i.on{background:#53bdeb;opacity:1}
 .vdur{font-size:12px;color:#667781;white-space:nowrap}
 body.dark .vdur{color:#a9c4b4}
 .emojipop{display:none;flex-direction:column;margin-top:8px;background:#fff;border-radius:18px 18px 0 0;padding:12px 10px 16px;box-shadow:0 -2px 14px rgba(0,0,0,.18)}
@@ -316,7 +330,7 @@ body.dark .rolebox.on{background:#1d4a34}
 .calltop .icbtn svg{display:block}
 .wa-callname{font-size:20px;font-weight:700;margin-top:24px;line-height:1.3}
 .wa-callsub{font-size:14px;color:#aebac1;margin-top:4px}
-.wa-calltimerpill{display:inline-block;background:#f5274b;color:#fff;font-weight:700;font-size:14px;border-radius:20px;padding:4px 14px;margin-top:10px;font-variant-numeric:tabular-nums}
+.wa-callsub.calltimer{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
 .wa-callavatar{width:180px;height:180px;border-radius:50%;background:#dcd6f7;display:flex;align-items:center;justify-content:center;margin-top:32px;flex:none;animation:ringpulse 1.2s infinite}
 .wa-callavatar svg{width:110px;height:110px;display:block}
 .wa-callpanel{margin-top:auto;margin-bottom:24px;width:100%;max-width:430px;background:#1f2c34;border-radius:28px;padding:18px 12px 16px;flex:none}
@@ -338,14 +352,14 @@ body.dark .rolebox.on{background:#1d4a34}
 .callmenu button:active{background:#f0f0f0}
 .wa-callbtn .carot{font-size:11px;line-height:1}
 #miniToast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:300;display:none;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:90vw;text-align:center}
-.tick-blue{color:#53bdeb;font-weight:700}.tick-grey{color:#8696a0;font-weight:700}
+.tick-blue{color:#53bdeb;font-weight:700}.tick-grey{color:#8696a0;font-weight:700}.wa-tick{display:inline-block;vertical-align:-2px}.tick-clock{display:inline-block;vertical-align:-2px;color:#667781}
 .notifbar{position:fixed;bottom:70px;left:12px;right:12px;z-index:150;background:#fff;color:#111;border-radius:14px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,.35);border:1px solid #ddd}
 body.dark .notifbar{background:#122b21;color:#eef6f1;border-color:#2c4a3a}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
 .overlay .box{background:#fff;color:#111;border-radius:16px;padding:16px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
 body.dark .overlay .box{background:#122b21;color:#eef6f1}
-.cropwrap{width:100%;height:280px;overflow:hidden;position:relative;background:#222;border-radius:12px;touch-action:none}
-.cropwrap img{position:absolute;max-width:none;cursor:grab}
+.cropwrap{width:100%;aspect-ratio:1/1;overflow:hidden;position:relative;background:#222;border-radius:12px;touch-action:none}
+.cropwrap img{position:absolute;max-width:none;cursor:grab;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .center{text-align:center}
 .link{color:#0b7a3e;font-weight:700;cursor:pointer;text-decoration:underline}
 body.dark .link{color:#7ddba4}
@@ -357,10 +371,65 @@ body.dark .divider{border-color:#2c4a3a}
 .listitem{padding:10px 2px;border-bottom:1px solid #e5e5e5;cursor:pointer}
 body.dark .listitem{border-color:#2c4a3a}
 .badge{background:var(--red);color:#fff;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700}
+.pendbadge{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:#fef3c7;color:#92400e;border:1px solid #fbbf24;vertical-align:middle;white-space:nowrap}
+.pend2head{background:linear-gradient(135deg,#0b7a3e,#128a4c);color:#fff;padding:18px 16px 14px;text-align:center}
+.pend2clock{font-size:38px;line-height:1}
+.pend2head h2{font-size:20px;margin:4px 0 0;color:#fff}
+.pend2urdu{font-size:14px;opacity:.92;margin-top:2px}
+.pend2steps{margin-top:16px}
+.pend2step{display:flex;gap:10px;padding:9px 2px;align-items:flex-start}
+.pend2dot{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;background:#0b7a3e}
+.pend2dot.now{background:#f59e0b}
+.pend2dot.todo{background:#d0d5dd;color:#667085}
+.pend2step b{font-size:14.5px;display:block;color:#111}
+.pend2step span{font-size:12.5px;color:#667085}
+.pend2bar{height:8px;background:#e4e7ec;border-radius:10px;overflow:hidden;margin:12px 2px 4px}
+.pend2bar i{display:block;height:100%;width:66%;background:linear-gradient(90deg,#0b7a3e,#f59e0b);border-radius:10px}
+.pend2barlbl{font-size:12px;color:#667085;text-align:center}
+body.dark .pend2step b{color:#eef6f1}
+body.dark .pend2step span,body.dark .pend2barlbl{color:#a9c4b4}
+body.dark .pend2dot.todo{background:#2c4a3a;color:#a9c4b4}
+body.dark .pend2bar{background:#24382d}
+.bigface{width:132px;height:132px;border-radius:50%;object-fit:cover;border:4px solid #0b7a3e;display:block;margin:6px auto 0;cursor:zoom-in}
+.cnicimg{width:100%;border-radius:10px;border:1px solid #ddd;display:block;cursor:zoom-in}
+.zoomchip{display:inline-block;background:#e8f5ee;color:#0b7a3e;border:1px solid #bfe3cd;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;margin-top:6px;cursor:zoom-in}
+.photolabel{font-size:13px;font-weight:700;color:#0b3d2e;margin:14px 0 6px}
+.detailrow{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
+.detailrow b{min-width:118px;color:#555;font-weight:600}
+.detailrow span{color:#111;overflow-wrap:anywhere;min-width:0;word-break:break-word}
+.matchok{color:#0b7a3e;font-weight:700}
+.reportbox{background:#fdeceb;border:1px solid #f5c6c0;border-radius:10px;padding:10px 12px;margin-top:8px}
+body.dark .zoomchip{background:#1d4a34;color:#7ddba4;border-color:#2c4a3a}
+body.dark .photolabel{color:#cfe8d8}
+body.dark .detailrow{border-bottom-color:#2c4a3a}
+body.dark .detailrow b{color:#a9c4b4}
+body.dark .detailrow span{color:#eef6f1}
+body.dark .reportbox{background:#3a1d1a;border-color:#6b2d28}
+.pvwrap{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:120;display:flex;flex-direction:column;color:#fff}
+.pvtop{display:flex;align-items:center;gap:10px;padding:12px 14px;flex:none}
+.pvtop b{flex:1;font-size:16px;text-align:center}
+.pvclose{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;flex:none}
+.pvstage{flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none}
+.pvstage img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform-origin:center;user-select:none;-webkit-user-drag:none;touch-action:none;cursor:grab}
+.pvbar{flex:none;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+.pvbar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:48px;height:48px;font-size:24px;font-weight:700;cursor:pointer}
+.pvbar .pvzoom{font-size:15px;font-weight:700;min-width:52px;text-align:center}
+.pvbar .pvreset{background:none;border:1px solid rgba(255,255,255,.4);border-radius:20px;width:auto;height:auto;padding:8px 14px;font-size:14px}
+.rejcard{background:#fdeceb;border:1px solid #f5c6c0;border-radius:12px;padding:14px;margin-bottom:12px}
+body.dark .rejcard{background:#3a1d1a;border-color:#6b2d28}
+.rejcard .rejtitle{color:#d92d20;font-weight:800;font-size:18px}
+.rejcard .rejreason{margin-top:8px;font-size:16px;font-weight:700;word-break:break-word}
+.pendpill{background:#fff3cd;color:#7a5b00;border-radius:12px;padding:3px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+.pendcount{background:#fff3cd;color:#7a5b00;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700}
+body.dark .pendpill{background:#5a4310;color:#ffe08a}
+body.dark .pendcount{background:#5a4310;color:#ffe08a}
+.cp-lock.red{background:#d92d20}
+.cropguide{position:absolute;inset:8px;border:2px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none;z-index:2}
 </style></head>
 <body>
 <div id="ptr"><span class="ptrspin">↻</span><span id="ptrTxt"></span></div>
 <div id="updBar" style="display:none"></div>
+<div id="offBar" style="display:none;background:#b45309;color:#fff;padding:8px 12px;text-align:center;font-size:13px;font-weight:700;position:sticky;top:0;z-index:999">⚠️ Offline — internet nahi hai • No internet — message bhejne par ghadi dikhegi, internet aate hi send ho jayega</div>
 <header style="display:none"><img class="logo" src="logo-icon.png" alt="Rozgar Pakistan logo"><h1>Rozgar Pakistan</h1><div class="sub" id="hdrSub">Jobs &amp; Careers Across Pakistan</div>
 <div class="hbtns"><button id="langBtn" onclick="toggleLang()">English / اردو</button></div></header>
 <main id="app"></main>
@@ -383,12 +452,12 @@ body.dark .listitem{border-color:#2c4a3a}
    gooffline/getpresence, friends, addreview/listreviews, admin endpoints,
    uploadmedia, adminpanel, requestnamechange, report. */
 let me=null, token='', lang=localStorage.getItem('rp_lang')||'ur', theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
-let view='home', authMode='login', peer=null, peerProfile=null, pollTimer=null, presenceTimer=null, incomingTimer=null, unreadTimer=null;
+let view='home', authMode='login', peer=null, peerProfile=null, pollTimer=null, typingPollIv=null, presenceTimer=null, incomingTimer=null, unreadTimer=null;
 let tradeSel=null, tradeProv='', tradeCity='', tradeMohalla='';
 let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=false, custEdit=false;
 let signupRole='worker';
 let homeStatsCache={users:0,workers:0}; // Home counters: painted instantly from cache, patched in background
-let callState=null, callTimer=null, callSecs=0, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false;
+let callState=null, callTimer=null, callSecs=0, callTimerRunning=false, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false;
 let spkOnBeforeCall=null; /* caller earpiece rule: dial se pehle wali speaker setting, call khatam par wapas */
 let deviceId=localStorage.getItem('rp_device')||'';
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
@@ -431,12 +500,12 @@ try{localStorage.removeItem('rp_theme')}catch(e){}
 if(window.matchMedia){var _sysMq=matchMedia('(prefers-color-scheme: dark)');var _sysMqH=function(e){theme=e.matches?'dark':'light';applyTheme()};if(_sysMq.addEventListener)_sysMq.addEventListener('change',_sysMqH);else if(_sysMq.addListener)_sysMq.addListener(_sysMqH)}
 const PRIVACY=typeof PRIVACY_URL!=='undefined'?PRIVACY_URL:'';
 const T={
-ur:{navHome:'ہوم',navFriends:'دوست',navInbox:'ان باکس',navProfile:'پروفائل',navVerification:'تصدیق',chooseRole:'آپ کون ہیں؟',postYourWork:'اپنا کام پوسٹ کریں',postWorkCaption:'اپنے کام کے بارے میں لکھیں...',postWork:'پوسٹ کریں',postDelete:'حذف کریں',postDeleteConfirm:'Ye post delete karein?',postMakePrivate:'🔒 پرائیویٹ کریں',postMakePublic:'🌍 پبلک کریں',postPrivateOnly:'🔒 پرائیویٹ — صرف آپ دیکھ سکتے ہیں',postEditTitle:'پوسٹ میں ترمیم کریں',postRowHint:'اپنے کام کی تصویر یا اپڈیٹ شیئر کریں...',postMind:"What's on your mind?",like:'Like',comments:'تبصرے',writeComment:'تبصرہ لکھیں...',noPosts:'ابھی کوئی پوسٹ نہیں ہے۔',noComments:'ابھی کوئی تبصرہ نہیں ہے۔',photoFirst:'پہلے کام کی تصویر چنیں۔',myWorkPosts:'میرے کام کی پوسٹس',workerVerifyFirst:'پہلے اپنی ID verification مکمل کریں — CNIC اور face photo — پھر میسج کر سکیں گے۔',welcomeBack:'خوش آمدید',signInCont:'جاری رکھنے کے لیے سائن ان کریں',createAcc:'نیا اکاؤنٹ بنائیں',signUpCont:'اپنا اکاؤنٹ بنائیں',emailMob:'ای میل (یوزر نیم) یا موبائل نمبر',password:'پاس ورڈ',fullName:'پورا نام (جیسا CNIC پر ہے)',confirmPass:'پاس ورڈ دوبارہ لکھیں',remember:'Remember me — keep me logged in',rememberExp:'اس پر ٹک کریں اور صحیح ای میل اور پاس ورڈ سے ایپ آپ کو لاگ ان رکھے گی — بار بار لاگ ان کرنے کی ضرورت نہیں۔',login:'لاگ ان',signup:'سائن اپ',noAcc:"اکاؤنٹ نہیں ہے؟",haveAcc:'پہلے سے اکاؤنٹ ہے؟',atLeast:'کم از کم 6 حروف',emailPh:'name@example.com یا 03XX-XXXXXXX',homeSub:'گھر بیٹھے روزگار ڈھونڈیں، باہر جانے کی ضرورت نہیں',needWork:'مجھے کام کروانا ہے',allWork:'تمام کام',listen:'سنیں',stopListening:'سننا بند کریں',voicePlaying:'آواز چل رہی ہے...',province:'صوبہ',city:'شہر / ضلع',pickProvCity:'پہلے اپنا صوبہ چنیں، پھر اپنا شہر چنیں، پھر اپنے شہر کا محلہ/علاقہ چنیں',workersHere:'اس جگہ کے ورکر',noWorkers:'اس شہر میں کوئی تصدیق شدہ ورکر نہیں۔',message:'میسج',call:'کال',verified:'تصدیق شدہ',notVerified:'تصدیق نہیں ہوئی',verifyAcc:'اپنا اکاؤنٹ تصدیق کریں',worker:'ورکر',workersList:'ورکرز',customer:'کسٹمر',customersList:'کسٹمرز',mobile:'موبائل نمبر',skill:'آپ کا کام / مہارت',experience:'تجربہ',address:'محلہ + گلی + مکان نمبر',mainAddress:'مین ایڈریس',mainAddressPh:'اپنا مکمل گھر کا پتہ لکھیں — علاقہ، گلی، مکان نمبر، شہر',emailAddr:'ای میل ایڈریس',otpCode:'6 ہندسوں کا OTP کوڈ',sendOtp:'ای میل سے OTP بھیجیں',sendOtpShort:'OTP بھیجیں',resendOtp:'OTP دوبارہ بھیجیں',cnicFront:'CNIC سامنے والی طرف',cnicBack:'CNIC پچھلی طرف',facePhoto:'آپ کے چہرے کی تصویر',withoutMask:'بغیر ماسک کے',verifyNow:'تصدیق کریں ✅',cnicNote:'یہ تصاویر صرف مالک کو دکھائی جاتی ہیں — کوئی اور صارف نہیں دیکھ سکتا۔',otpNote:'OTP: پہلے ای میل OTP بھیجیں، کوڈ 20 منٹ تک درست ہے۔ کوڈ ان باکس میں آتا ہے، نہ ملے تو اسپام چیک کریں۔',alreadyUse:'Already Use',verifySent:'تصدیق مالک کو بھیج دی گئی — وہ 24 گھنٹے میں منظور یا مسترد کرے گا۔',needVerifyMsg:'پہلے اپنا اکاؤنٹ تصدیق کریں — پورا نام، موبائل، مکمل پتہ اور ای میل OTP — تب ہی میسج کر سکیں گے۔',verifySentence:'جب تک آپ کا اکاؤنٹ تصدیق نہیں ہے، تب تک آپ کے ساتھ کوئی کسٹمر رابطہ نہیں کر سکے گا۔',totalUsers:'کل صارفین',totalWorkers:'کل ورکر',edit:'ترمیم',logout:'لاگ آؤٹ',monthlySub:'ماہانہ سبسکرپشن',ownerAdmin:'مالک / ایڈمن 👑',helpCentre:'مدد مرکز — Rozgar Pakistan',privacy:'پرائیویسی پالیسی',dark:'ڈارک',light:'لائٹ',friends:'دوست',friendReq:'دوست کی درخواستیں',addPeople:'لوگ شامل کریں',noReqs:'ابھی کوئی نئی friend request نہیں ہے۔',noMorePeople:'ابھی add کرنے کے لیے اور کوئی نہیں ہے۔',seeAll:'سب دیکھیں',accept:'قبول کریں',reject:'مسترد کریں',inbox:'ان باکس',inboxSearch:'تلاش کریں',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'ابھی کوئی چیٹ نہیں۔',typeMsg:'میسج',voiceMsg:'آواز والا میسج',missedCall:'مسڈ وائس کال',tapCallBack:'واپس کال کرنے کے لیے دبائیں',voiceCall:'وائس کال',noAnswer:'جواب نہیں ملا',online:'آن لائن',offline:'آف لائن',calling:'Calling',ringing:'Ringing',connected:'کال جڑ گئی — بات کریں۔',endCall:'کال ختم کریں',answer:'اٹھائیں',decline:'مسترد کریں',mute:'خاموش',speaker:'اسپیکر',spkOnTxt:'🔊 Speaker ON — loudspeaker (تیز آواز)',spkOffTxt:'🔇 Speaker OFF — earpiece (کان والا اسپیکر)',mic:'مائیک',incomingCall:'آنے والی کال',reviews:'جائزے',writeReview:'جائزہ لکھیں',yourReview:'اپنا جائزہ لکھیں...',submit:'جمع کرائیں',badReviews:'خراب جائزے',pendingVerify:'زیر التواء تصدیق',approve:'منظور کریں',block:'بلاک کریں',blockPerm:'ہمیشہ کے لیے بلاک کریں',unblock:'ان بلاک کریں',deleteUser:'اکاؤنٹ حذف کریں',confirmDeleteUser:'Ye account delete ho jayega — 30 din ke andar restore ho sakta hai.',userDeleted:'Account delete kar diya gaya.',deletedAccounts:'حذف شدہ اکاؤنٹس',deletedOn:'حذف ہوا',daysLeft:'دن باقی',restore:'بحال کریں',restored:'Account wapis aa gaya.',restoreExpired:'30 din guzar gaye — account hamesha ke liye delete ho gaya.',deleteMyAccount:'اپنا اکاؤنٹ حذف کریں',confirmDeleteMyAccount:'Apna account delete karna hai? 30 din ke andar dobara login karke khud wapis aa sakte hain — ya Owner restore kar sakta hai.',myAccountDeleted:'Apka account delete ho gaya — 30 din ke andar dobara login karke wapis aa sakte hain, ya Owner restore kar sakta hai.',allUsers:'تمام صارفین',reports:'رپورٹس',reportProb:'مسئلہ / فراڈ کی اطلاع دیں',send:'بھیجیں',sent:'بھیج دیا گیا۔',back:'واپس',save:'محفوظ کریں',changePhoto:'تصویر تبدیل کریں',username:'یوزر نیم',currentPass:'موجودہ پاس ورڈ',changePass:'پاس ورڈ تبدیل کریں',editSecurity:'Security Edit',nameLocked:'CNIC wala naam — ye change nahi ho sakta.',newPass:'نیا پاس ورڈ',confirmNewPass:'نیا پاس ورڈ دوبارہ لکھیں',passChanged:'Password badal gaya.',passMismatch:'Dono naye password ek jaise nahi.',passShort:'Naya password kam az kam 6 harf ka ho.',nameApproval:'نام کی تبدیلی مالک کی منظوری کے بعد لگے گی۔',photoTooBig:'تصویر 5 MB سے زیادہ نہیں۔',videoLimit:'ویڈیو 1 منٹ / 20 MB سے زیادہ نہیں۔',locSent:'لوکیشن بھیج دی گئی۔',sending:'بھیج رہے ہیں...',enterCodeFirst:'پہلے ای میل لکھ کر OTP بھیجیں۔',wrongCode:'غلط کوڈ — دوبارہ لکھیں۔',codeExpired:'کوڈ ختم ہو گیا — دوبارہ بھیجیں۔',otpOk:'OTP تصدیق ہو گیا۔',custVerified:'Email OTP se verify ho gaya — customer ko approval ya blue tick nahi milta.',photoMust:'Profile Picture Must — apni asli face photo lagayein, baghair mask ke. Mask wali photo acceptable nahi hai.',facePhotoShort:'Apni real face photo lagayein — baghair mask ke.',reqPhotoWorker:'Worker ke liye apni real face photo lagana zaruri hai — baghair mask ke. Pehle photo lagayein, phir Save karein.',photo:'تصویر',video:'ویڈیو',location:'لوکیشن',chooseFile:'فائل چنیں',noFile:'کوئی فائل نہیں چنی گئی',years:'سال',choose:'چنیں',typeOwn:'اپنا ایریا خود لکھیں',streetHouse:'محلہ، گلی، مکان نمبر لکھیں',area:'ایریا',mohallaStreet:'محلہ / گلی',mohallaStreetPh:'جیسے قائم آباد، گلی نمبر 3، مکان نمبر 12',areaPh:'اپنا ایریا لکھیں',reqName:'نام',reqMobile:'موبائل نمبر',reqSkill:'مہارت',reqCity:'شہر',reqStreet:'محلہ / گلی',reqEmail:'ای میل',reqCnic:'CNIC سامنے + پچھلی طرف اور تصویر لازمی ہے۔',reqCnicNum:'Apna 13 hindson wala CNIC number likhein.',reqOtp:'پہلے ای میل OTP تصدیق کریں۔',sentOtp:'کوڈ بھیج دیا گیا۔',noProvider:'ای میل بھیجنے والا ابھی سیٹ نہیں — مالک سے کہیں کہ OTP والا سسٹم لگائیں۔',ownerPin:'مالک کا PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Owner PIN بنائیں',confirmPin:'PIN دوبارہ لکھیں (Confirm PIN)',pinSetOk:'PIN لگ گیا — اب اسی PIN سے Owner Panel کھلے گا۔',pinMismatch:'دونوں PIN ایک جیسے نہیں — دوبارہ لکھیں۔',pinShort:'PIN کم از کم 4 ہندسے کا ہو۔',noPinSet:'Owner PIN ابھی سیٹ نہیں — نیچے اپنا پسندیدہ PIN بنائیں۔',changePin:'PIN تبدیل کریں',oldPin:'پرانا PIN',newPin:'نیا PIN',confirmNewPin:'نیا PIN دوبارہ لکھیں',pinChanged:'PIN تبدیل ہو گیا۔',deviceGps:'ڈیوائس / لوکیشن',customerNoTick:'کسٹمر — ای میل OTP سے تصدیق شدہ، کوئی ٹک نہیں۔',onlyVerified:'صرف تصدیق شدہ ورکر دکھائے جاتے ہیں۔',custOnlyWorkers:'کسٹمر صرف ورکر سے رابطہ کر سکتا ہے۔',recording:'ریکارڈ ہو رہا ہے... دبانے پر رکے گا',slideLock:'↑ اوپر کریں — لاک کریں',voiceLocked:'🔒 لاک ہو گیا — بھیجنے کے لیے Send دبائیں',tapToPlay:'سننے کے لیے دبائیں',gallery:'گیلری',camera:'کیمرہ',attach:'منسلک کریں',pause:'وقفہ',resume:'جاری رکھیں',today:'آج',yesterday:'کل',callHistoryNote:'کال کی تفصیل صرف اسی چیٹ میں دکھتی ہے۔',homeAddNumber:'موبائل نمبر شامل کریں',suspend:'Suspend karein',suspend24:'24 ghante suspend',suspend7:'7 din suspend',unsuspend:'Suspend khatam karein',suspended:'Suspend hai',suspendedUntil:'Suspend hai — kab tak',cnicName:'CNIC par likha naam',nameOnCnic:'CNIC wala naam',accountName:'Account ka naam',nameMatch:'✅ Naam same hai',nameMismatch:'❌ Naam same NAHI hai — check karein',checkPhoto:'Profile photo aur CNIC photo milayein — kya dono mein wohi banda hai?',reportedBy:'Kis ne report kiya',reportedPerson:'Kis ke khilaf report',chatWith:'Us se chat karein',tapToOpen:'Detail dekhne ke liye dabayein',viewMap:'Map par dekhein',reviewBy:'Review kis ne kiya',reviewAgainst:'Review kis ke khilaf',suspendDone:'Suspend kar diya gaya.',suspendLifted:'Suspend khatam kar diya gaya.',confirmSuspend:'Suspend karein?',lastLogin:'Aakhri login',devDetails:'ڈیوائس کی تفصیل',devId:'ڈیوائس ID',phoneModel:'فون کا ماڈل',curLoc:'موجودہ لوکیشن',ipAddr:'IP ایڈریس',locPerm:'لوکیشن کی اجازت',locOn:'ON — لوکیشن دی گئی ہے',locOff:'OFF — لوکیشن نہیں دی گئی',noActionCust:'کسٹمر — کسٹمر کے لیے کوئی کارروائی نہیں۔',backUsers:'← تمام صارفین',userProfile:'صارف کی پروفائل',blockedTxt:'بلاک ہے',updateAvail:'Naya update aa gaya hai',updateNow:'Update karein',updateLater:'Baad mein',ptrPull:'Neeche khainchein — refresh karein',ptrRelease:'Chhor dein — refresh ho jayega',ptrLoading:'Refresh ho raha hai...',groupCallNo:'Group call abhi nahi hai.',e2e:'🔒 End-to-end encrypted',reopenCall:'Call wapas kholein',notifPrompt:'Notifications ON karein taaki message, voice, photo/video aur call ki khabar app band hone par bhi mile — Allow dabayein',notifAllow:'Allow',notifLater:'Baad mein',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Notifications ON karein',notifDenied:'Notifications band hain — phone ki Settings se Allow karein.',recVoiceBar:'Record voice message',accVerified:'اکاؤنٹ تصدیق شدہ',verifiedByOwner:'Rozgar Pakistan کے مالک سے تصدیق شدہ',editDetails:'اپنی تفصیل بدلیں',saveChanges:'تبدیلیاں محفوظ کریں',cnicLocked:'CNIC نمبر تبدیل نہیں ہو سکتا۔',newEmailOtp:'نئے ای میل پر OTP بھیجیں اور کوڈ لکھیں۔',emailOtpReq:'پہلے نئے ای میل کا OTP تصدیق کریں۔',detailsSaved:'تفصیل محفوظ ہو گئی۔',lblName:'پورا نام',lblWork:'کام',lblEmail:'ای میل',yourDetails:'آپ کی تفصیل',emailVerified:'ای میل تصدیق شدہ',custEmailOnlyNote:'صرف آپ کا ای میل تصدیق شدہ ہے۔ آپ کا نام اور پتہ جیسا آپ نے لکھا ہے ویسا ہی ہے — Rozgar Pakistan نے اس کی جانچ نہیں کی۔',forgotPass:'Password bhool gaye?',fpTitle:'Password Reset karein',fpEmailHint:'Apna email likhein — code sirf verified account par bheja jata hai.',fpSendCode:'Code bhejein',fpCode:'Reset Code',fpEnterCode:'Pehle 6 harf ka code likhein.',fpResetBtn:'Password Reset karein',fpCodeSent:'Code bhej diya gaya — apna email inbox dekhein (Spam bhi check karein).',fpDone:'Password badal gaya — ab naye password se login karein.'},
-en:{navHome:'Home',navFriends:'Friends',navInbox:'Inbox',navProfile:'Profile',navVerification:'Verification',chooseRole:'Who are you?',postYourWork:'Post your work',postWorkCaption:'Write about your work...',postWork:'Post',postDelete:'Delete',postDeleteConfirm:'Delete this post?',postMakePrivate:'🔒 Make Private',postMakePublic:'🌍 Make Public',postPrivateOnly:'🔒 Private — only you can see it',postEditTitle:'Edit Post',postRowHint:'Share an update or work photo...',postMind:"What's on your mind?",like:'Like',comments:'Comments',writeComment:'Write a comment...',noPosts:'No posts yet.',noComments:'No comments yet.',photoFirst:'Choose a work photo first.',myWorkPosts:'My Work Posts',workerVerifyFirst:'Complete your ID verification first — CNIC and face photo — then you can message.',welcomeBack:'Welcome Back',signInCont:'Sign in to continue',createAcc:'Create Account',signUpCont:'Create your account',emailMob:'Email (Username) or Mobile Number',password:'Password',fullName:'Full Name (as on CNIC)',confirmPass:'Confirm Password',remember:'Remember me — keep me logged in',rememberExp:'Tick this and, with the correct email and password, the app keeps you logged in — no need to log in again and again.',login:'Login',signup:'Sign Up',noAcc:"Don't have an account?",haveAcc:'Already have an account?',atLeast:'At least 6 characters',emailPh:'name@example.com or 03XX-XXXXXXX',homeSub:'Find work from home, no need to go out',needWork:'I need work done',allWork:'All Work',listen:'Listen',stopListening:'Stop Listening',voicePlaying:'Voice playing...',province:'Province',city:'City / District',pickProvCity:'First choose your province, then your city, then your city mohalla/area',workersHere:'Workers in this place',noWorkers:'No verified worker in this city.',message:'Message',call:'Call',verified:'Verified',notVerified:'Not Verified',verifyAcc:'Verify your account',worker:'Worker',workersList:'Workers',customer:'Customer',customersList:'Customers',mobile:'Mobile Number',skill:'Your Work / Skill',experience:'Experience',address:'Mohalla + Street + House No.',mainAddress:'Main Address',mainAddressPh:'Write your full home address — area, street, house no., city',emailAddr:'Email Address',otpCode:'6-Digit OTP Code',sendOtp:'Send OTP by Email',sendOtpShort:'Send OTP',resendOtp:'Resend OTP',cnicFront:'CNIC Front Side',cnicBack:'CNIC Back Side',facePhoto:'Your Face Photo',withoutMask:'without mask',verifyNow:'Verify Now ✅',cnicNote:'These photos are shown ONLY to the Owner — no other user can see them.',otpNote:'OTP: first send Email OTP, code is valid for 20 minutes. Code arrives in Inbox, if not found check Spam.',alreadyUse:'Already Use',verifySent:'Verification sent to the Owner — he will approve or reject within 24 hours.',needVerifyMsg:'First complete your verification — full name, mobile, full address and Email OTP — only then can you message.',verifySentence:'Jab tak aapka account verify nahi hai, tab tak aapke saath koi customer rabta nahi kar sakega.',totalUsers:'Total Users',totalWorkers:'Total Workers',edit:'Edit',logout:'Log Out',monthlySub:'Monthly Subscription',ownerAdmin:'Owner / Admin 👑',helpCentre:'Help Centre — Rozgar Pakistan',privacy:'Privacy Policy',dark:'Dark',light:'Light',friends:'Friends',friendReq:'Friend Requests',addPeople:'Add People',noReqs:'No new friend requests yet.',noMorePeople:'No more people to add right now.',seeAll:'See All',accept:'Accept',reject:'Reject',inbox:'Inbox',inboxSearch:'Search',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'No chats yet.',typeMsg:'Message',voiceMsg:'Voice message',missedCall:'Missed voice call',tapCallBack:'Tap to call back',voiceCall:'Voice call',noAnswer:'No answer',online:'Online',offline:'Offline',calling:'Calling',ringing:'Ringing',connected:'Call connected — talk now.',endCall:'End Call',answer:'Answer',decline:'Decline',mute:'Mute',speaker:'Speaker',spkOnTxt:'🔊 Speaker ON — loudspeaker',spkOffTxt:'🔇 Speaker OFF — earpiece',mic:'Mic',incomingCall:'Incoming call',reviews:'Reviews',writeReview:'Write a review',yourReview:'Write your review...',submit:'Submit',badReviews:'Bad reviews',pendingVerify:'Pending verifications',approve:'Approve',block:'Block',blockPerm:'Block Permanently',unblock:'Unblock',deleteUser:'Delete',confirmDeleteUser:'This account will be deleted — it can be restored within 30 days.',userDeleted:'Account deleted.',deletedAccounts:'Deleted Accounts',deletedOn:'Deleted on',daysLeft:'days left',restore:'Restore',restored:'Account restored.',restoreExpired:'30 days have passed — the account is permanently deleted.',deleteMyAccount:'Delete my account',confirmDeleteMyAccount:'Delete your account? You can log in again within 30 days to restore it yourself — or the Owner can restore it.',myAccountDeleted:'Your account is deleted — log in again within 30 days to restore it, or ask the Owner.',allUsers:'All Users',reports:'Reports',reportProb:'Report a problem / scam',send:'Send',sent:'Sent.',back:'Back',save:'Save',changePhoto:'Change photo',username:'Username',currentPass:'Current password',changePass:'Change Password',editSecurity:'Security Edit',nameLocked:'Name as on CNIC — this cannot be changed.',newPass:'New Password',confirmNewPass:'Confirm New Password',passChanged:'Password changed.',passMismatch:'The two new passwords do not match.',passShort:'New password must be at least 6 characters.',nameApproval:'Name change will apply after Owner approval.',photoTooBig:'Photo must not be more than 5 MB.',videoLimit:'Video must not be more than 1 minute / 20 MB.',locSent:'Location sent.',sending:'Sending...',enterCodeFirst:'First enter email and send OTP.',wrongCode:'Wrong code — try again.',codeExpired:'Code expired — send again.',otpOk:'OTP verified.',custVerified:'Verified by Email OTP — a customer needs no approval and never gets a blue tick.',photoMust:'Profile Picture Must — upload your real face photo, without a mask. A photo with a mask is not acceptable.',facePhotoShort:'Upload your real face photo — without a mask.',reqPhotoWorker:'A worker must upload their real face photo — without a mask. Add your photo first, then Save.',photo:'Photo',video:'Video',location:'Location',chooseFile:'Choose File',noFile:'No file chosen',years:'years',choose:'Choose',typeOwn:'Type your own area',streetHouse:'Write mohalla, street, house number',area:'Area',mohallaStreet:'Mohalla / Street',mohallaStreetPh:'e.g. Qaimabad, Gali No. 3, House No. 12',areaPh:'Type your area name',reqName:'Name',reqMobile:'Mobile number',reqSkill:'Skill',reqCity:'City',reqStreet:'Mohalla / street',reqEmail:'Email',reqCnic:'CNIC front + back and photo are required.',reqCnicNum:'Enter your 13-digit CNIC number.',reqOtp:'First verify Email OTP.',sentOtp:'Code sent.',noProvider:'Email sender is not set up yet — ask the Owner to set up the OTP system.',ownerPin:'Owner PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Create Owner PIN',confirmPin:'Confirm PIN',pinSetOk:'PIN saved — the panel will now open with this PIN.',pinMismatch:'The two PINs do not match — type them again.',pinShort:'PIN must be at least 4 digits.',noPinSet:'No Owner PIN is set yet — create your favourite PIN below.',changePin:'Change PIN',oldPin:'Old PIN',newPin:'New PIN',confirmNewPin:'Confirm new PIN',pinChanged:'PIN changed.',deviceGps:'Device / Location',customerNoTick:'Customer — verified by Email OTP, no tick.',onlyVerified:'Only verified workers are shown.',custOnlyWorkers:'A customer can only contact a worker.',recording:'Recording... tap to stop',slideLock:'↑ Slide up to lock',voiceLocked:'🔒 Locked — tap Send to send',tapToPlay:'Tap to play',gallery:'Gallery',camera:'Camera',attach:'Attach',pause:'Pause',resume:'Resume',today:'Today',yesterday:'Yesterday',callHistoryNote:'Call history shows only inside this chat.',homeAddNumber:'Add mobile number',suspend:'Suspend',suspend24:'Suspend 24 hours',suspend7:'Suspend 7 days',unsuspend:'Lift suspension',suspended:'Suspended',suspendedUntil:'Suspended until',cnicName:'Name as on CNIC',nameOnCnic:'Name on CNIC',accountName:'Account name',nameMatch:'✅ Names match',nameMismatch:'❌ Names do NOT match — check',checkPhoto:'Compare profile photo and CNIC photo — is it the same person?',reportedBy:'Reported by',reportedPerson:'Reported against',chatWith:'Chat with them',tapToOpen:'Tap to see details',viewMap:'View on map',reviewBy:'Reviewed by',reviewAgainst:'Reviewed against',suspendDone:'Suspended.',suspendLifted:'Suspension lifted.',confirmSuspend:'Suspend this account?',lastLogin:'Last login',devDetails:'Device Details',devId:'Device ID',phoneModel:'Phone Model',curLoc:'Current Location',ipAddr:'IP Address',locPerm:'Location Permission',locOn:'ON — location given',locOff:'OFF — location not given',noActionCust:'Customer — no action needed for customers.',backUsers:'← All Users',userProfile:'User Profile',blockedTxt:'Blocked',updateAvail:'A new update is available',updateNow:'Update now',updateLater:'Later',ptrPull:'Pull down to refresh',ptrRelease:'Release to refresh',ptrLoading:'Refreshing...',groupCallNo:'Group calls are not available yet.',e2e:'🔒 End-to-end encrypted',reopenCall:'Reopen call',notifPrompt:'Turn notifications ON so you get message, voice, photo/video and call alerts even when the app is closed — tap Allow',notifAllow:'Allow',notifLater:'Later',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Turn notifications ON',notifDenied:'Notifications are off — allow them in your phone Settings.',recVoiceBar:'Record voice message',accVerified:'Account Verified',verifiedByOwner:'Verified by Rozgar Pakistan Owner',editDetails:'Edit Your Details',saveChanges:'Save Changes',cnicLocked:'CNIC number cannot be changed.',newEmailOtp:'Send OTP to the new email and enter the code.',emailOtpReq:'First verify OTP for the new email.',detailsSaved:'Details saved.',lblName:'Full Name',lblWork:'Work',lblEmail:'Email',yourDetails:'Your Details',emailVerified:'Email Verified',custEmailOnlyNote:'Only your email is verified. Your name and address are as you entered them — not checked by Rozgar Pakistan.',forgotPass:'Forgot Password?',fpTitle:'Reset Password',fpEmailHint:'Enter your email — the code is sent only to a verified account.',fpSendCode:'Send Code',fpCode:'Reset Code',fpEnterCode:'Enter the 6-digit code first.',fpResetBtn:'Reset Password',fpCodeSent:'Code sent — check your email inbox (and Spam).',fpDone:'Password changed — now log in with your new password.'}};
+ur:{navHome:'ہوم',navFriends:'دوست',navInbox:'ان باکس',navProfile:'پروفائل',navVerification:'تصدیق',chooseRole:'آپ کون ہیں؟',postYourWork:'اپنا کام پوسٹ کریں',postWorkCaption:'اپنے کام کے بارے میں لکھیں...',postWork:'پوسٹ کریں',postDelete:'حذف کریں',postDeleteConfirm:'Ye post delete karein?',postMakePrivate:'🔒 پرائیویٹ کریں',postMakePublic:'🌍 پبلک کریں',postPrivateOnly:'🔒 پرائیویٹ — صرف آپ دیکھ سکتے ہیں',postEditTitle:'پوسٹ میں ترمیم کریں',postRowHint:'اپنے کام کی تصویر یا اپڈیٹ شیئر کریں...',postMind:"What's on your mind?",like:'Like',comments:'تبصرے',writeComment:'تبصرہ لکھیں...',noPosts:'ابھی کوئی پوسٹ نہیں ہے۔',noComments:'ابھی کوئی تبصرہ نہیں ہے۔',photoFirst:'پہلے کام کی تصویر چنیں۔',myWorkPosts:'میرے کام کی پوسٹس',workerVerifyFirst:'پہلے اپنی ID verification مکمل کریں — CNIC اور face photo — پھر میسج کر سکیں گے۔',welcomeBack:'خوش آمدید',signInCont:'جاری رکھنے کے لیے سائن ان کریں',createAcc:'نیا اکاؤنٹ بنائیں',signUpCont:'اپنا اکاؤنٹ بنائیں',emailMob:'ای میل (یوزر نیم) یا موبائل نمبر',password:'پاس ورڈ',fullName:'پورا نام (جیسا CNIC پر ہے)',confirmPass:'پاس ورڈ دوبارہ لکھیں',remember:'Remember me — keep me logged in',rememberExp:'اس پر ٹک کریں اور صحیح ای میل اور پاس ورڈ سے ایپ آپ کو لاگ ان رکھے گی — بار بار لاگ ان کرنے کی ضرورت نہیں۔',login:'لاگ ان',signup:'سائن اپ',noAcc:"اکاؤنٹ نہیں ہے؟",haveAcc:'پہلے سے اکاؤنٹ ہے؟',atLeast:'کم از کم 6 حروف',emailPh:'name@example.com یا 03XX-XXXXXXX',homeSub:'گھر بیٹھے روزگار ڈھونڈیں، باہر جانے کی ضرورت نہیں',needWork:'مجھے کام کروانا ہے',allWork:'تمام کام',listen:'سنیں',stopListening:'سننا بند کریں',voicePlaying:'آواز چل رہی ہے...',province:'صوبہ',city:'شہر / ضلع',pickProvCity:'پہلے اپنا صوبہ چنیں، پھر اپنا شہر چنیں، پھر اپنے شہر کا محلہ/علاقہ چنیں',workersHere:'اس جگہ کے ورکر',noWorkers:'اس شہر میں کوئی تصدیق شدہ ورکر نہیں۔',message:'میسج',call:'کال',verified:'تصدیق شدہ',notVerified:'تصدیق نہیں ہوئی',verifyAcc:'اپنا اکاؤنٹ تصدیق کریں',worker:'ورکر',workersList:'ورکرز',customer:'کسٹمر',customersList:'کسٹمرز',mobile:'موبائل نمبر',skill:'آپ کا کام / مہارت',experience:'تجربہ',address:'محلہ + گلی + مکان نمبر',mainAddress:'مین ایڈریس',mainAddressPh:'اپنا مکمل گھر کا پتہ لکھیں — علاقہ، گلی، مکان نمبر، شہر',emailAddr:'ای میل ایڈریس',otpCode:'6 ہندسوں کا OTP کوڈ',sendOtp:'ای میل سے OTP بھیجیں',sendOtpShort:'OTP بھیجیں',resendOtp:'OTP دوبارہ بھیجیں',cnicFront:'CNIC سامنے والی طرف',cnicBack:'CNIC پچھلی طرف',facePhoto:'آپ کے چہرے کی تصویر',withoutMask:'بغیر ماسک کے',verifyNow:'تصدیق کریں ✅',cnicNote:'یہ تصاویر صرف مالک کو دکھائی جاتی ہیں — کوئی اور صارف نہیں دیکھ سکتا۔',otpNote:'OTP: پہلے ای میل OTP بھیجیں، کوڈ 20 منٹ تک درست ہے۔ کوڈ ان باکس میں آتا ہے، نہ ملے تو اسپام چیک کریں۔',alreadyUse:'Already Use',verifySent:'تصدیق مالک کو بھیج دی گئی — وہ 24 گھنٹے میں منظور یا مسترد کرے گا۔',needVerifyMsg:'پہلے اپنا اکاؤنٹ تصدیق کریں — پورا نام، موبائل، مکمل پتہ اور ای میل OTP — تب ہی میسج کر سکیں گے۔',verifySentence:'جب تک آپ کا اکاؤنٹ تصدیق نہیں ہے، تب تک آپ کے ساتھ کوئی کسٹمر رابطہ نہیں کر سکے گا۔',totalUsers:'کل صارفین',totalWorkers:'کل ورکر',edit:'ترمیم',logout:'لاگ آؤٹ',monthlySub:'ماہانہ سبسکرپشن',ownerAdmin:'مالک / ایڈمن 👑',helpCentre:'مدد مرکز — Rozgar Pakistan',privacy:'پرائیویسی پالیسی',dark:'ڈارک',light:'لائٹ',friends:'دوست',friendReq:'دوست کی درخواستیں',addPeople:'لوگ شامل کریں',noReqs:'ابھی کوئی نئی friend request نہیں ہے۔',noMorePeople:'ابھی add کرنے کے لیے اور کوئی نہیں ہے۔',seeAll:'سب دیکھیں',accept:'قبول کریں',reject:'مسترد کریں',inbox:'ان باکس',inboxSearch:'تلاش کریں',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'ابھی کوئی چیٹ نہیں۔',typeMsg:'میسج',voiceMsg:'آواز والا میسج',missedCall:'مسڈ وائس کال',tapCallBack:'واپس کال کرنے کے لیے دبائیں',voiceCall:'وائس کال',noAnswer:'جواب نہیں ملا',online:'آن لائن',offline:'آف لائن',calling:'Calling',ringing:'Ringing',connected:'کال جڑ گئی — بات کریں۔',endCall:'کال ختم کریں',answer:'اٹھائیں',decline:'مسترد کریں',mute:'خاموش',speaker:'اسپیکر',spkOnTxt:'🔊 Speaker ON — loudspeaker (تیز آواز)',spkOffTxt:'🔇 Speaker OFF — earpiece (کان والا اسپیکر)',mic:'مائیک',incomingCall:'آنے والی کال',reviews:'جائزے',writeReview:'جائزہ لکھیں',yourReview:'اپنا جائزہ لکھیں...',submit:'جمع کرائیں',badReviews:'خراب جائزے',pendingVerify:'زیر التواء تصدیق',approve:'منظور کریں',block:'بلاک کریں',blockPerm:'ہمیشہ کے لیے بلاک کریں',unblock:'ان بلاک کریں',deleteUser:'اکاؤنٹ حذف کریں',confirmDeleteUser:'Ye account delete ho jayega — 30 din ke andar restore ho sakta hai.',userDeleted:'Account delete kar diya gaya.',deletedAccounts:'حذف شدہ اکاؤنٹس',deletedOn:'حذف ہوا',daysLeft:'دن باقی',restore:'بحال کریں',restored:'Account wapis aa gaya.',restoreExpired:'30 din guzar gaye — account hamesha ke liye delete ho gaya.',deleteMyAccount:'اپنا اکاؤنٹ حذف کریں',confirmDeleteMyAccount:'Apna account delete karna hai? 30 din ke andar dobara login karke khud wapis aa sakte hain — ya Owner restore kar sakta hai.',myAccountDeleted:'Apka account delete ho gaya — 30 din ke andar dobara login karke wapis aa sakte hain, ya Owner restore kar sakta hai.',allUsers:'تمام صارفین',reports:'رپورٹس',reportProb:'مسئلہ / فراڈ کی اطلاع دیں',send:'بھیجیں',sent:'بھیج دیا گیا۔',back:'واپس',save:'محفوظ کریں',changePhoto:'تصویر تبدیل کریں',username:'یوزر نیم',currentPass:'موجودہ پاس ورڈ',changePass:'پاس ورڈ تبدیل کریں',editSecurity:'Security Edit',nameLocked:'CNIC wala naam — ye change nahi ho sakta.',newPass:'نیا پاس ورڈ',confirmNewPass:'نیا پاس ورڈ دوبارہ لکھیں',passChanged:'Password badal gaya.',passMismatch:'Dono naye password ek jaise nahi.',passShort:'Naya password kam az kam 6 harf ka ho.',nameApproval:'نام کی تبدیلی مالک کی منظوری کے بعد لگے گی۔',photoTooBig:'تصویر 50 MB سے زیادہ نہیں۔',videoTooBig:'ویڈیو 80 MB سے زیادہ نہیں۔',videoLimit:'ویڈیو 1 منٹ سے زیادہ نہیں ہو سکتی۔',locSent:'لوکیشن بھیج دی گئی۔',sending:'بھیج رہے ہیں...',enterCodeFirst:'پہلے ای میل لکھ کر OTP بھیجیں۔',wrongCode:'غلط کوڈ — دوبارہ لکھیں۔',codeExpired:'کوڈ ختم ہو گیا — دوبارہ بھیجیں۔',otpOk:'OTP تصدیق ہو گیا۔',custVerified:'Email OTP se verify ho gaya — customer ko approval ya blue tick nahi milta.',photoMust:'Profile Picture Must — apni asli face photo lagayein, baghair mask ke. Mask wali photo acceptable nahi hai.',facePhotoShort:'Apni real face photo lagayein — baghair mask ke.',reqPhotoWorker:'Worker ke liye apni real face photo lagana zaruri hai — baghair mask ke. Pehle photo lagayein, phir Save karein.',photo:'تصویر',video:'ویڈیو',location:'لوکیشن',chooseFile:'فائل چنیں',noFile:'کوئی فائل نہیں چنی گئی',years:'سال',choose:'چنیں',typeOwn:'اپنا ایریا خود لکھیں',streetHouse:'محلہ، گلی، مکان نمبر لکھیں',area:'ایریا',mohallaStreet:'محلہ / گلی',mohallaStreetPh:'جیسے قائم آباد، گلی نمبر 3، مکان نمبر 12',areaPh:'اپنا ایریا لکھیں',reqName:'نام',reqMobile:'موبائل نمبر',reqSkill:'مہارت',reqCity:'شہر',reqStreet:'محلہ / گلی',reqEmail:'ای میل',reqCnic:'CNIC سامنے + پچھلی طرف اور تصویر لازمی ہے۔',reqCnicNum:'Apna 13 hindson wala CNIC number likhein.',reqOtp:'پہلے ای میل OTP تصدیق کریں۔',sentOtp:'کوڈ بھیج دیا گیا۔',noProvider:'ای میل بھیجنے والا ابھی سیٹ نہیں — مالک سے کہیں کہ OTP والا سسٹم لگائیں۔',ownerPin:'مالک کا PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Owner PIN بنائیں',confirmPin:'PIN دوبارہ لکھیں (Confirm PIN)',pinSetOk:'PIN لگ گیا — اب اسی PIN سے Owner Panel کھلے گا۔',pinMismatch:'دونوں PIN ایک جیسے نہیں — دوبارہ لکھیں۔',pinShort:'PIN کم از کم 4 ہندسے کا ہو۔',noPinSet:'Owner PIN ابھی سیٹ نہیں — نیچے اپنا پسندیدہ PIN بنائیں۔',changePin:'PIN تبدیل کریں',oldPin:'پرانا PIN',newPin:'نیا PIN',confirmNewPin:'نیا PIN دوبارہ لکھیں',pinChanged:'PIN تبدیل ہو گیا۔',deviceGps:'ڈیوائس / لوکیشن',customerNoTick:'کسٹمر — ای میل OTP سے تصدیق شدہ، کوئی ٹک نہیں۔',onlyVerified:'صرف تصدیق شدہ ورکر دکھائے جاتے ہیں۔',custOnlyWorkers:'کسٹمر صرف ورکر سے رابطہ کر سکتا ہے۔',recording:'ریکارڈ ہو رہا ہے... دبانے پر رکے گا',slideLock:'↑ اوپر کریں — لاک کریں',voiceLocked:'🔒 لاک ہو گیا — بھیجنے کے لیے Send دبائیں',tapToPlay:'سننے کے لیے دبائیں',gallery:'گیلری',camera:'کیمرہ',attach:'منسلک کریں',pause:'وقفہ',resume:'جاری رکھیں',today:'آج',yesterday:'کل',callHistoryNote:'کال کی تفصیل صرف اسی چیٹ میں دکھتی ہے۔',homeAddNumber:'موبائل نمبر شامل کریں',suspend:'Suspend karein',suspend24:'24 ghante suspend',suspend7:'7 din suspend',unsuspend:'Suspend khatam karein',suspended:'Suspend hai',suspendedUntil:'Suspend hai — kab tak',cnicName:'CNIC par likha naam',nameOnCnic:'CNIC wala naam',accountName:'Account ka naam',nameMatch:'✅ Naam same hai',nameMismatch:'❌ Naam same NAHI hai — check karein',checkPhoto:'Profile photo aur CNIC photo milayein — kya dono mein wohi banda hai?',reportedBy:'Kis ne report kiya',reportedPerson:'Kis ke khilaf report',chatWith:'Us se chat karein',tapToOpen:'Detail dekhne ke liye dabayein',viewMap:'Map par dekhein',reviewBy:'Review kis ne kiya',reviewAgainst:'Review kis ke khilaf',suspendDone:'Suspend kar diya gaya.',suspendLifted:'Suspend khatam kar diya gaya.',confirmSuspend:'Suspend karein?',lastLogin:'Aakhri login',devDetails:'ڈیوائس کی تفصیل',devId:'ڈیوائس ID',phoneModel:'فون کا ماڈل',curLoc:'موجودہ لوکیشن',ipAddr:'IP ایڈریس',locPerm:'لوکیشن کی اجازت',locOn:'ON — لوکیشن دی گئی ہے',locOff:'OFF — لوکیشن نہیں دی گئی',noActionCust:'کسٹمر — کسٹمر کے لیے کوئی کارروائی نہیں۔',backUsers:'← تمام صارفین',userProfile:'صارف کی پروفائل',blockedTxt:'بلاک ہے',updateAvail:'Naya update aa gaya hai',updateNow:'Update karein',updateLater:'Baad mein',ptrPull:'Neeche khainchein — refresh karein',ptrRelease:'Chhor dein — refresh ho jayega',ptrLoading:'Refresh ho raha hai...',groupCallNo:'Group call abhi nahi hai.',e2e:'🔒 End-to-end encrypted',reopenCall:'Call wapas kholein',notifPrompt:'Notifications ON karein taaki message, voice, photo/video aur call ki khabar app band hone par bhi mile — Allow dabayein',notifAllow:'Allow',notifLater:'Baad mein',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Notifications ON karein',notifDenied:'Notifications band hain — phone ki Settings se Allow karein.',recVoiceBar:'Record voice message',accVerified:'اکاؤنٹ تصدیق شدہ',verifiedByOwner:'Rozgar Pakistan کے مالک سے تصدیق شدہ',editDetails:'اپنی تفصیل بدلیں',saveChanges:'تبدیلیاں محفوظ کریں',cnicLocked:'CNIC نمبر تبدیل نہیں ہو سکتا۔',newEmailOtp:'نئے ای میل پر OTP بھیجیں اور کوڈ لکھیں۔',emailOtpReq:'پہلے نئے ای میل کا OTP تصدیق کریں۔',detailsSaved:'تفصیل محفوظ ہو گئی۔',lblName:'پورا نام',lblWork:'کام',lblEmail:'ای میل',yourDetails:'آپ کی تفصیل',emailVerified:'ای میل تصدیق شدہ',custEmailOnlyNote:'صرف آپ کا ای میل تصدیق شدہ ہے۔ آپ کا نام اور پتہ جیسا آپ نے لکھا ہے ویسا ہی ہے — Rozgar Pakistan نے اس کی جانچ نہیں کی۔',forgotPass:'Password bhool gaye?',fpTitle:'Password Reset karein',fpEmailHint:'Apna email likhein — code sirf verified account par bheja jata hai.',fpSendCode:'Code bhejein',fpCode:'Reset Code',fpEnterCode:'Pehle 6 harf ka code likhein.',fpResetBtn:'Password Reset karein',fpCodeSent:'Code bhej diya gaya — apna email inbox dekhein (Spam bhi check karein).',fpDone:'Password badal gaya — ab naye password se login karein.',verCheck:'تصدیق کی جانچ',verCheckDetails:'تفصیل',verCheckFaceQ:'کیا یہ وہی شخص ہے جو CNIC تصویر میں ہے؟',verCheckNewName:'نیا نام (درخواست شدہ)',verCheckReadReport:'فیصلہ کرنے سے پہلے رپورٹ پڑھیں',verCheckRejectNote:'مسترد کرنے کے لیے پہلے وجہ لکھیں — ورکر کو یہ نظر آئے گی۔',verCheckZoom:'زوم کرنے کے لیے دبائیں',verCheckZoomFront:'زوم کریں — CNIC سامنے والی طرف',verCheckZoomBack:'زوم کریں — CNIC پچھلی طرف',verPendBadge:'زیر التواء',verPendBar:'24 گھنٹے کے اندر منظوری ملے گی',verPendStep1:'دستاویزات بھیج دی گئیں',verPendStep2:'مالک جانچ کر رہا ہے',verPendStep2Sub:'مالک آپ کے دستاویزات دیکھ رہا ہے',verPendStep3:'24 گھنٹے کے اندر منظوری',verPendStep3Sub:'منظوری ملتے ہی آپ کو اطلاع مل جائے گی',verPendTitle:'تصدیق زیر التواء ہے',verPendUrdu:'آپ کی تصدیق زیر غور ہے',verPendWait:'براہ کرم انتظار کریں — مالک 24 گھنٹے کے اندر منظوری یا مسترد کرے گا۔',verRejectedFix:'اس کو درست کر کے اپنے دستاویزات دوبارہ جمع کرائیں۔',verRejectedReason:'وجہ',verRejectedTitle:'تصدیق مسترد کر دی گئی',confirmReject:'مسترد کریں',reasonRequired:'پہلے وجہ لکھیں۔',rejectReasonHint:'لکھیں کہ یہ تصدیق کیوں مسترد کی جا رہی ہے۔ ورکر کو یہ وجہ نظر آئے گی۔',rejectReasonLbl:'مسترد کرنے کی وجہ',rejectReasonPh:'مثلاً CNIC کی تصویر صاف نہیں ہے…',rejectReasonTitle:'تصدیق مسترد کریں',pvZoomReset:'ری سیٹ کریں',typingNow:'typing...',recordingNow:'recording voice...',attachFile:'فائل',},
+en:{navHome:'Home',navFriends:'Friends',navInbox:'Inbox',navProfile:'Profile',navVerification:'Verification',chooseRole:'Who are you?',postYourWork:'Post your work',postWorkCaption:'Write about your work...',postWork:'Post',postDelete:'Delete',postDeleteConfirm:'Delete this post?',postMakePrivate:'🔒 Make Private',postMakePublic:'🌍 Make Public',postPrivateOnly:'🔒 Private — only you can see it',postEditTitle:'Edit Post',postRowHint:'Share an update or work photo...',postMind:"What's on your mind?",like:'Like',comments:'Comments',writeComment:'Write a comment...',noPosts:'No posts yet.',noComments:'No comments yet.',photoFirst:'Choose a work photo first.',myWorkPosts:'My Work Posts',workerVerifyFirst:'Complete your ID verification first — CNIC and face photo — then you can message.',welcomeBack:'Welcome Back',signInCont:'Sign in to continue',createAcc:'Create Account',signUpCont:'Create your account',emailMob:'Email (Username) or Mobile Number',password:'Password',fullName:'Full Name (as on CNIC)',confirmPass:'Confirm Password',remember:'Remember me — keep me logged in',rememberExp:'Tick this and, with the correct email and password, the app keeps you logged in — no need to log in again and again.',login:'Login',signup:'Sign Up',noAcc:"Don't have an account?",haveAcc:'Already have an account?',atLeast:'At least 6 characters',emailPh:'name@example.com or 03XX-XXXXXXX',homeSub:'Find work from home, no need to go out',needWork:'I need work done',allWork:'All Work',listen:'Listen',stopListening:'Stop Listening',voicePlaying:'Voice playing...',province:'Province',city:'City / District',pickProvCity:'First choose your province, then your city, then your city mohalla/area',workersHere:'Workers in this place',noWorkers:'No verified worker in this city.',message:'Message',call:'Call',verified:'Verified',notVerified:'Not Verified',verifyAcc:'Verify your account',worker:'Worker',workersList:'Workers',customer:'Customer',customersList:'Customers',mobile:'Mobile Number',skill:'Your Work / Skill',experience:'Experience',address:'Mohalla + Street + House No.',mainAddress:'Main Address',mainAddressPh:'Write your full home address — area, street, house no., city',emailAddr:'Email Address',otpCode:'6-Digit OTP Code',sendOtp:'Send OTP by Email',sendOtpShort:'Send OTP',resendOtp:'Resend OTP',cnicFront:'CNIC Front Side',cnicBack:'CNIC Back Side',facePhoto:'Your Face Photo',withoutMask:'without mask',verifyNow:'Verify Now ✅',cnicNote:'These photos are shown ONLY to the Owner — no other user can see them.',otpNote:'OTP: first send Email OTP, code is valid for 20 minutes. Code arrives in Inbox, if not found check Spam.',alreadyUse:'Already Use',verifySent:'Verification sent to the Owner — he will approve or reject within 24 hours.',needVerifyMsg:'First complete your verification — full name, mobile, full address and Email OTP — only then can you message.',verifySentence:'Jab tak aapka account verify nahi hai, tab tak aapke saath koi customer rabta nahi kar sakega.',totalUsers:'Total Users',totalWorkers:'Total Workers',edit:'Edit',logout:'Log Out',monthlySub:'Monthly Subscription',ownerAdmin:'Owner / Admin 👑',helpCentre:'Help Centre — Rozgar Pakistan',privacy:'Privacy Policy',dark:'Dark',light:'Light',friends:'Friends',friendReq:'Friend Requests',addPeople:'Add People',noReqs:'No new friend requests yet.',noMorePeople:'No more people to add right now.',seeAll:'See All',accept:'Accept',reject:'Reject',inbox:'Inbox',inboxSearch:'Search',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'No chats yet.',typeMsg:'Message',voiceMsg:'Voice message',missedCall:'Missed voice call',tapCallBack:'Tap to call back',voiceCall:'Voice call',noAnswer:'No answer',online:'Online',offline:'Offline',calling:'Calling',ringing:'Ringing',connected:'Call connected — talk now.',endCall:'End Call',answer:'Answer',decline:'Decline',mute:'Mute',speaker:'Speaker',spkOnTxt:'🔊 Speaker ON — loudspeaker',spkOffTxt:'🔇 Speaker OFF — earpiece',mic:'Mic',incomingCall:'Incoming call',reviews:'Reviews',writeReview:'Write a review',yourReview:'Write your review...',submit:'Submit',badReviews:'Bad reviews',pendingVerify:'Pending verifications',approve:'Approve',block:'Block',blockPerm:'Block Permanently',unblock:'Unblock',deleteUser:'Delete',confirmDeleteUser:'This account will be deleted — it can be restored within 30 days.',userDeleted:'Account deleted.',deletedAccounts:'Deleted Accounts',deletedOn:'Deleted on',daysLeft:'days left',restore:'Restore',restored:'Account restored.',restoreExpired:'30 days have passed — the account is permanently deleted.',deleteMyAccount:'Delete my account',confirmDeleteMyAccount:'Delete your account? You can log in again within 30 days to restore it yourself — or the Owner can restore it.',myAccountDeleted:'Your account is deleted — log in again within 30 days to restore it, or ask the Owner.',allUsers:'All Users',reports:'Reports',reportProb:'Report a problem / scam',send:'Send',sent:'Sent.',back:'Back',save:'Save',changePhoto:'Change photo',username:'Username',currentPass:'Current password',changePass:'Change Password',editSecurity:'Security Edit',nameLocked:'Name as on CNIC — this cannot be changed.',newPass:'New Password',confirmNewPass:'Confirm New Password',passChanged:'Password changed.',passMismatch:'The two new passwords do not match.',passShort:'New password must be at least 6 characters.',nameApproval:'Name change will apply after Owner approval.',photoTooBig:'Photo must not be more than 50 MB.',videoTooBig:'Video must not be more than 80 MB.',videoLimit:'Video must not be more than 1 minute.',locSent:'Location sent.',sending:'Sending...',enterCodeFirst:'First enter email and send OTP.',wrongCode:'Wrong code — try again.',codeExpired:'Code expired — send again.',otpOk:'OTP verified.',custVerified:'Verified by Email OTP — a customer needs no approval and never gets a blue tick.',photoMust:'Profile Picture Must — upload your real face photo, without a mask. A photo with a mask is not acceptable.',facePhotoShort:'Upload your real face photo — without a mask.',reqPhotoWorker:'A worker must upload their real face photo — without a mask. Add your photo first, then Save.',photo:'Photo',video:'Video',location:'Location',chooseFile:'Choose File',noFile:'No file chosen',years:'years',choose:'Choose',typeOwn:'Type your own area',streetHouse:'Write mohalla, street, house number',area:'Area',mohallaStreet:'Mohalla / Street',mohallaStreetPh:'e.g. Qaimabad, Gali No. 3, House No. 12',areaPh:'Type your area name',reqName:'Name',reqMobile:'Mobile number',reqSkill:'Skill',reqCity:'City',reqStreet:'Mohalla / street',reqEmail:'Email',reqCnic:'CNIC front + back and photo are required.',reqCnicNum:'Enter your 13-digit CNIC number.',reqOtp:'First verify Email OTP.',sentOtp:'Code sent.',noProvider:'Email sender is not set up yet — ask the Owner to set up the OTP system.',ownerPin:'Owner PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Create Owner PIN',confirmPin:'Confirm PIN',pinSetOk:'PIN saved — the panel will now open with this PIN.',pinMismatch:'The two PINs do not match — type them again.',pinShort:'PIN must be at least 4 digits.',noPinSet:'No Owner PIN is set yet — create your favourite PIN below.',changePin:'Change PIN',oldPin:'Old PIN',newPin:'New PIN',confirmNewPin:'Confirm new PIN',pinChanged:'PIN changed.',deviceGps:'Device / Location',customerNoTick:'Customer — verified by Email OTP, no tick.',onlyVerified:'Only verified workers are shown.',custOnlyWorkers:'A customer can only contact a worker.',recording:'Recording... tap to stop',slideLock:'↑ Slide up to lock',voiceLocked:'🔒 Locked — tap Send to send',tapToPlay:'Tap to play',gallery:'Gallery',camera:'Camera',attach:'Attach',pause:'Pause',resume:'Resume',today:'Today',yesterday:'Yesterday',callHistoryNote:'Call history shows only inside this chat.',homeAddNumber:'Add mobile number',suspend:'Suspend',suspend24:'Suspend 24 hours',suspend7:'Suspend 7 days',unsuspend:'Lift suspension',suspended:'Suspended',suspendedUntil:'Suspended until',cnicName:'Name as on CNIC',nameOnCnic:'Name on CNIC',accountName:'Account name',nameMatch:'✅ Names match',nameMismatch:'❌ Names do NOT match — check',checkPhoto:'Compare profile photo and CNIC photo — is it the same person?',reportedBy:'Reported by',reportedPerson:'Reported against',chatWith:'Chat with them',tapToOpen:'Tap to see details',viewMap:'View on map',reviewBy:'Reviewed by',reviewAgainst:'Reviewed against',suspendDone:'Suspended.',suspendLifted:'Suspension lifted.',confirmSuspend:'Suspend this account?',lastLogin:'Last login',devDetails:'Device Details',devId:'Device ID',phoneModel:'Phone Model',curLoc:'Current Location',ipAddr:'IP Address',locPerm:'Location Permission',locOn:'ON — location given',locOff:'OFF — location not given',noActionCust:'Customer — no action needed for customers.',backUsers:'← All Users',userProfile:'User Profile',blockedTxt:'Blocked',updateAvail:'A new update is available',updateNow:'Update now',updateLater:'Later',ptrPull:'Pull down to refresh',ptrRelease:'Release to refresh',ptrLoading:'Refreshing...',groupCallNo:'Group calls are not available yet.',e2e:'🔒 End-to-end encrypted',reopenCall:'Reopen call',notifPrompt:'Turn notifications ON so you get message, voice, photo/video and call alerts even when the app is closed — tap Allow',notifAllow:'Allow',notifLater:'Later',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Turn notifications ON',notifDenied:'Notifications are off — allow them in your phone Settings.',recVoiceBar:'Record voice message',accVerified:'Account Verified',verifiedByOwner:'Verified by Rozgar Pakistan Owner',editDetails:'Edit Your Details',saveChanges:'Save Changes',cnicLocked:'CNIC number cannot be changed.',newEmailOtp:'Send OTP to the new email and enter the code.',emailOtpReq:'First verify OTP for the new email.',detailsSaved:'Details saved.',lblName:'Full Name',lblWork:'Work',lblEmail:'Email',yourDetails:'Your Details',emailVerified:'Email Verified',custEmailOnlyNote:'Only your email is verified. Your name and address are as you entered them — not checked by Rozgar Pakistan.',forgotPass:'Forgot Password?',fpTitle:'Reset Password',fpEmailHint:'Enter your email — the code is sent only to a verified account.',fpSendCode:'Send Code',fpCode:'Reset Code',fpEnterCode:'Enter the 6-digit code first.',fpResetBtn:'Reset Password',fpCodeSent:'Code sent — check your email inbox (and Spam).',fpDone:'Password changed — now log in with your new password.',verCheck:'Verification Check',verCheckDetails:'Details',verCheckFaceQ:'Is this the same person as in the CNIC photo?',verCheckNewName:'New name (requested)',verCheckReadReport:'Read the report before deciding',verCheckRejectNote:'To reject, write the reason first — the worker will see it.',verCheckZoom:'Tap to zoom',verCheckZoomFront:'Tap to zoom — CNIC Front',verCheckZoomBack:'Tap to zoom — CNIC Back',verPendBadge:'Pending',verPendBar:'Approval within 24 hours',verPendStep1:'Documents sent',verPendStep2:'Owner is checking',verPendStep2Sub:'The Owner is reviewing your documents',verPendStep3:'Approval within 24 hours',verPendStep3Sub:'You will be notified once approved',verPendTitle:'Verification Pending',verPendUrdu:'Your verification is under review',verPendWait:'Please wait — the Owner will approve or reject within 24 hours.',verRejectedFix:'Please fix this and submit your documents again.',verRejectedReason:'Reason',verRejectedTitle:'Verification Rejected',confirmReject:'Reject',reasonRequired:'Please write the reason first.',rejectReasonHint:'Write why this verification is being rejected. The worker will see this reason.',rejectReasonLbl:'Reason for rejection',rejectReasonPh:'e.g. CNIC photo is not clear…',rejectReasonTitle:'Reject verification',pvZoomReset:'Reset',typingNow:'typing...',recordingNow:'recording voice...',attachFile:'File',}};
 function t(k){return (T[lang]&&T[lang][k])||T.en[k]||k}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function tickImg(big){return '<img class="tick" src="blue-tick-v2.png" alt="✓">'}
-function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+(p.role==='worker'&&p.verified?' '+tickImg(true):(p.role==='worker'?' <b style="color:#d92d20">'+t('notVerified')+'</b>':''))}
+function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+(p.role==='worker'&&p.verified?' '+tickImg(true):(p.role==='worker'&&p.verifyPending?' <span class="pendbadge">⏳ '+t('verPendBadge')+'</span>':(p.role==='worker'?' <b style="color:#d92d20">'+t('notVerified')+'</b>':'')))}
 function timeAgo(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+(m===1?' minute ago':' minutes ago');const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d+(d===1?' day ago':' days ago')}
 function tradesList(){try{return (typeof TRADES!=='undefined'&&TRADES)?TRADES:[]}catch(e){return[]}}
 function tradeUrdu(name){const tr=tradesList().find(x=>x[0]===name);return tr?tr[1]:''}
@@ -450,7 +519,12 @@ function photoHtml(p,cls){const src=p&&p.facePhoto?p.facePhoto:'';return src?'<i
 function timeStr(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 async function api(path,body,method){const r=await fetch(path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json','x-token':token},body:body?JSON.stringify(body):undefined});return r.json()}
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
-function storeToken(tk,remember){if(remember){localStorage.setItem('rp_token',tk);sessionStorage.removeItem('rp_token')}else{sessionStorage.setItem('rp_token',tk);localStorage.removeItem('rp_token')}token=tk}
+function storeToken(tk,remember){if(remember){localStorage.setItem('rp_token',tk);sessionStorage.removeItem('rp_token')}else{sessionStorage.setItem('rp_token',tk);localStorage.removeItem('rp_token')}token=tk;syncFcmToken()}
+/* FCM token fix (notification ulta): the APK bridge sendFcmToken exists in v9 but the page
+   never called it, so a phone's token stayed mapped to whichever account was logged in at
+   cold start. Re-register the token under the CURRENT session on every login + every boot,
+   so a crossed mapping self-heals. No-op on the link (no AndroidVoice there). */
+function syncFcmToken(){try{if(window.AndroidVoice&&window.AndroidVoice.sendFcmToken&&token)window.AndroidVoice.sendFcmToken(token)}catch(e){}}
 function loadToken(){return localStorage.getItem('rp_token')||sessionStorage.getItem('rp_token')||''}
 /* ---- Urdu speaker: ALWAYS speaks Urdu, with visible playing state ---- */
 let speakingBtn=null;
@@ -481,9 +555,9 @@ function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
-function show(v){view=v;if(v!=='owneruser')ownerPeer=null;if(view!=='chat'){peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec()}render()}
-function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','edit'];if(ok.indexOf(view)<0)return;localStorage.setItem('rp_view',JSON.stringify({v:view,peer:peer||null,ou:ownerPeer||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
-function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
+function show(v){view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec()}render()}
+function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
+function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
 function setSignupRole(r){signupRole=r;render()}
 function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
@@ -492,6 +566,7 @@ function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent
 async function render(){
   const _mn=document.querySelector('main');if(_mn)_mn.classList.remove('chatmain');
   document.body.classList.toggle('chatlocked',view==='chat');
+  document.documentElement.style.overflow=view==='chat'?'hidden':'';
   document.body.classList.toggle('inboxlocked',view==='inbox');
   document.body.classList.toggle('verifytab',view==='verify'||view==='verifyedit');
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='trade'&&b.dataset.v==='home')||(view==='verifyedit'&&b.dataset.v==='verify')));
@@ -509,6 +584,7 @@ async function render(){
   if(view==='worker')return renderWorker(app);
   if(view==='owner'){if(IS_APK){view='profile';return renderProfile(app)}return renderOwner(app)}
   if(view==='owneruser')return renderOwnerUser(app);
+  if(view==='ownercheck')return renderOwnerCheck(app);
   if(view==='edit')return renderEdit(app);
   renderHome(app);
 }
@@ -554,7 +630,7 @@ async function doSignup(){
   if(!ok)return;
   const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:signupRole,deviceId,deviceName,gps:lastGps});
   if(!r.ok){if(r.field==='contact')fieldErr('eContact',r.error||t('alreadyUse'));else fieldErr('eContact',r.error);return}
-  storeToken(r.token,true);me=r.profile;verifyRole=me.role||'customer';startLoops();view=(me.role==='worker')?'verify':'home';render();
+  storeToken(r.token,true);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';startLoops();view=(me.role==='worker')?'verify':'home';render();
 }
 async function doLogin(){
   const contact=document.getElementById('aContact').value.trim(), pass=document.getElementById('aPass').value;
@@ -563,9 +639,9 @@ async function doLogin(){
   if(!pass){fieldErr('ePass',t('atLeast'));return}
   const r=await api('/api/login',{email:contact,password:pass,deviceId,deviceName,gps:lastGps});
   if(!r.ok){fieldErr('ePass',r.error);return}
-  storeToken(r.token,remember);me=r.profile;verifyRole=me.role||'customer';view='home';startLoops();render();
+  storeToken(r.token,remember);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';view='home';startLoops();render();
 }
-function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(presenceTimer);clearInterval(incomingTimer);authMode='login';view='home';render()}
+function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);authMode='login';view='home';render()}
 async function selfDeleteAccount(){
   /* Apna account khud delete karna — Verification tab (Option 2 link) se.
      DIRECT delete NAHI: pehle confirm (30 din ki note), phir apne EMAIL par OTP,
@@ -621,7 +697,7 @@ async function renderHome(app){
   app.innerHTML=homeHtml(homeStatsCache);
   api('/api/gethomestats').catch(()=>({users:0,workers:0})).then(function(st){
     if(!st||view!=='home')return;
-    homeStatsCache={users:st.users||0,workers:st.workers||0};
+    homeStatsCache={users:st.users||0,workers:st.workers||0};saveHomeSnap();
     var el=document.getElementById('homeStats');
     if(el)el.innerHTML=t('totalUsers')+': '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+': '+(st.workers||0);
   });
@@ -651,7 +727,9 @@ function areaVal(p){var s=document.getElementById(p+'MohallaSel');if(s&&s.value)
 function mohallaStreetRowHTML(p,hasArea,streetVal,withSpeak){return '<div id="'+p+'MohallaStreetRow" style="display:'+(hasArea?'':'none')+'"><div class="fieldrow"><label>'+t('mohallaStreet')+'</label>'+(withSpeak?listenBtn('Apna mohalla, gali aur makan number likhein, jaise Qaimabad'):'')+'</div><input id="'+p+'MohallaStreet" value="'+esc(streetVal||'')+'" placeholder="'+t('mohallaStreetPh')+'"></div>'}
 function syncMohallaStreetRow(p){var row=document.getElementById(p+'MohallaStreetRow');if(!row)return;var has=!!areaVal(p);row.style.display=has?'':'none';if(!has){var inp=document.getElementById(p+'MohallaStreet');if(inp)inp.value=''}}
 function mohallaField(city){
-  return '<input id="tMohalla" placeholder="'+t('typeOwn')+'" value="'+esc(tradeMohalla)+'">';
+  var picked=tradeMohalla&&tradeMohalla!=='__other__'?tradeMohalla:'';
+  return pickBtnHTML('tMohalla',picked,"openMohallaPicker('t')",picked)
+  +'<input id="tMohallaOther" placeholder="'+t('typeOwn')+'" value="'+esc(picked)+'" style="display:'+(tradeMohalla==='__other__'?'block':'none')+';margin-top:8px">';
 }
 async function renderTrade(app){
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button>'
@@ -675,18 +753,16 @@ async function renderTradeList(){
   let list=(d.profiles||[]).filter(w=>w.trade===tradeSel&&w.city===tradeCity);
   if(tradeMohalla&&tradeMohalla!=='__other__')list=list.filter(w=>w.mohalla===tradeMohalla);
   if(me&&me.role==='customer')list=list.filter(w=>w.verified===1);
+  list.forEach(w=>{tradeSeedById[w.id]=w});
   box.innerHTML='<h3>'+t('workersHere')+' — '+esc(tradeCity)+(tradeMohalla&&tradeMohalla!=='__other__'?' ('+esc(tradeMohalla)+')':'')+'</h3>'
-  +(list.length?list.map(w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div></div></div><div style="display:flex;gap:8px;margin-top:8px">'+(me&&me.role==='worker'?'':'<button class="btn small" style="flex:1" onclick="openChat(\''+w.id+'\')">'+t('message')+'</button><button class="btn small dark" style="flex:1" onclick="openChat(\''+w.id+'\',true)">📞 '+t('call')+'</button>')+'<button class="btn small grey" onclick="openWorker(\''+w.id+'\')">★</button></div></div>').join(''):'<p class="small">'+t('noWorkers')+'</p>');
+  +(list.length?list.map(w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div></div></div><div style="display:flex;gap:8px;margin-top:8px">'+(me&&me.role==='worker'?'':'<button class="btn small" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn small dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button>')+'<button class="btn small grey" onclick="openWorker(\''+w.id+'\')">★</button></div></div>').join(''):'<p class="small">'+t('noWorkers')+'</p>');
 }
 function openWorker(id){peer=id;view='worker';render()}
 
 /* ================= verification ================= */
-function renderVerify(app){
-  verifyRole=me.role||verifyRole;
+function verifyFormHTML(){
   const isW=verifyRole==='worker';
-  if(isW&&me.verified)return renderVerifiedCard(app);
-  if(!isW&&!custEdit&&me.otpVerified&&me.fullName&&me.mobile&&me.mohalla)return renderCustomerCard(app);
-  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><h2>'+t('verifyAcc')+'</h2>'
+  return '<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><h2>'+t('verifyAcc')+'</h2>'
   +'<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
   +'<input id="vName" value="'+esc(me.fullName)+'"><div class="err" id="eVName"></div>'
   +(isW?'<div class="fieldrow"><label>CNIC <span class="req">*</span></label>'+listenBtn('Apna CNIC number likhein, 13 hindse wala')+'</div><input id="vCnicNumber" value="'+esc(me.cnicNumber||(/^[0-9][0-9-]*$/.test(me.cnicName||'')?me.cnicName:''))+'" placeholder="16101-2345678-9" inputmode="numeric" maxlength="15"><div class="err" id="eVCnicNum"></div>':'')
@@ -717,6 +793,38 @@ function renderVerify(app){
   +'<button class="btn orange" onclick="submitVerify()">'+t('verifyNow')+'</button>'
   +'<p class="small" style="text-align:center;margin-top:10px"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p>'
   +'<button class="btn red" style="margin-top:14px" onclick="logout()">'+t('logout')+'</button></div>';
+}
+function renderPendingCard(app){
+  const sub=me.verifySubmittedAt?fmtSubmitTime(me.verifySubmittedAt):'';
+  app.innerHTML='<div class="card" style="padding:0;overflow:hidden">'
+  +'<div class="pend2head"><div class="pend2clock">🕐</div><h2>'+t('verPendTitle')+'</h2><div class="pend2urdu">'+t('verPendUrdu')+'</div></div>'
+  +'<div style="padding:0 14px 16px">'
+  +'<div class="pend2steps">'
+  +'<div class="pend2step"><div class="pend2dot">✓</div><div><b>'+t('verPendStep1')+'</b><span>CNIC Front, CNIC Back, Face Photo'+(sub?' — '+sub:'')+'</span></div></div>'
+  +'<div class="pend2step"><div class="pend2dot now">2</div><div><b>'+t('verPendStep2')+'</b><span>'+t('verPendStep2Sub')+'</span></div></div>'
+  +'<div class="pend2step"><div class="pend2dot todo">3</div><div><b>'+t('verPendStep3')+'</b><span>'+t('verPendStep3Sub')+'</span></div></div>'
+  +'</div>'
+  +'<div class="pend2bar"><i></i></div><div class="pend2barlbl">'+t('verPendBar')+'</div>'
+  +'<p class="small" style="text-align:center;margin-top:12px">'+t('verPendWait')+'</p>'
+  +subBoxHTML()
+  +'<button class="btn red" style="margin-top:16px" onclick="logout()">'+t('logout')+'</button>'+selfDeleteLinkHTML()
+  +'</div></div>';
+}
+function renderRejectedCard(app){
+  app.innerHTML='<div class="card"><div class="rejcard"><div class="rejtitle">❌ '+t('verRejectedTitle')+'</div>'
+  +'<div class="rejreason">'+t('verRejectedReason')+': \u201c'+esc(me.rejectReason)+'\u201d</div>'
+  +'<p class="small" style="margin-top:8px">'+t('verRejectedFix')+'</p></div></div>'
+  +verifyFormHTML();
+}
+function fmtSubmitTime(ts){if(!ts)return'';const d=new Date(ts);const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()+', '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap}
+function renderVerify(app){
+  verifyRole=me.role||verifyRole;
+  const isW=verifyRole==='worker';
+  if(isW&&me.verified)return renderVerifiedCard(app);
+  if(isW&&me.verifyPending)return renderPendingCard(app);
+  if(isW&&me.rejectReason)return renderRejectedCard(app);
+  if(!isW&&!custEdit&&me.otpVerified&&me.fullName&&me.mobile&&me.mohalla)return renderCustomerCard(app);
+  app.innerHTML=verifyFormHTML();
 }
 /* ================= verified worker card + edit (approved design #1) ================= */
 function maskCnic(n){n=String(n||'').replace(/\D/g,'');if(n.length!==13)return '—';return n.slice(0,5)+'-*******-'+n.slice(12)}
@@ -918,8 +1026,6 @@ function eProvChange(){setPickVal('eCity','');eCityChange()}
 function eCityChange(){refreshMohalla('eCity','eMohallaSel');var m=document.getElementById('eMohalla');if(m&&document.getElementById('eMohallaSel'))m.value='';syncMohallaStreetRow('e')}
 function vCityChange(){refreshMohalla('vCity','vMohallaSel');var m=document.getElementById('vMohalla');if(m&&document.getElementById('vMohallaSel'))m.value='';syncMohallaStreetRow('v')}
 async function uploadFile(file,kind){
-  if(kind==='photo'&&file.size>5*1024*1024){alert(t('photoTooBig'));return null}
-  if(kind==='video'&&file.size>20*1024*1024){alert(t('videoLimit'));return null}
   const data=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(file)});
   const ci=data.indexOf(',');const clean=data.slice(0,ci).split(';')[0]+';base64,'+data.slice(ci+1);
   const r=await api('/api/uploadmedia',{kind,name:file.name,data:clean});
@@ -984,7 +1090,8 @@ async function submitVerify(){
   if(isW&&(!cnicFUrl&&!me.cnicFront||!cnicBUrl&&!me.cnicBack||!faceUrl&&!me.facePhoto)){fieldErr('eVSubmit',t('reqCnic'));return}
   const r=await api('/api/verifyprofile',{cnicFront:cnicFUrl||me.cnicFront||'',cnicBack:cnicBUrl||me.cnicBack||'',facePhoto:faceUrl||me.facePhoto||'',cnicNumber:cnicNum,cnicName:name});
   if(!r.ok){fieldErr('eVSubmit',r.error||'');return}
-  alert(t('verifySent'));view='profile';render();
+  if(r.profile)me=r.profile;
+  alert(t('verifySent'));view='verify';render();
 }
 /* ================= profile ================= */
 async function renderProfile(app){
@@ -1044,18 +1151,18 @@ async function sendHelpRequest(){
 function pickProfilePhoto(){document.getElementById('fProfPic').click()}
 /* (Help Centre is now an inline card in the Profile view — see sendHelpRequest) */
 /* ---- photo adjust: drag + zoom, then Save ---- */
-let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null, cropTarget='';
+let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null, cropTarget='', cropBaseW=0, cropBaseH=0;
 function adjustPhoto(inp){const f=inp.files[0];if(!f)return;cropFile=f;cropTarget=inp.id;
-  const rd=new FileReader();rd.onload=()=>{document.getElementById('modal').innerHTML='<div class="overlay"><div class="box"><h3>'+t('changePhoto')+'</h3><div class="cropwrap" id="cropWrap"><img id="cropImg" src="'+rd.result+'"></div><label>Zoom</label><input type="range" id="cropZoom" min="50" max="300" value="100" oninput="cropZoom(this.value)"><p class="small">Drag the photo to adjust, then Save.</p><button class="btn" onclick="saveCrop()">'+t('save')+'</button><button class="btn grey" onclick="document.getElementById(\'modal\').innerHTML=\'\'">'+t('back')+'</button></div></div>';
+  const rd=new FileReader();rd.onload=()=>{document.getElementById('modal').innerHTML='<div class="overlay"><div class="box"><h3>'+t('changePhoto')+'</h3><div class="cropwrap" id="cropWrap"><img id="cropImg" src="'+rd.result+'" draggable="false"><div class="cropguide"></div></div><label>Zoom</label><input type="range" id="cropZoom" min="100" max="300" value="100" oninput="cropZoom(this.value)"><p class="small">Drag the photo to adjust, then Save. Square 4x4 crop — keep your face inside the circle.</p><button class="btn" onclick="saveCrop()">'+t('save')+'</button><button class="btn grey" onclick="document.getElementById(\'modal\').innerHTML=\'\'">'+t('back')+'</button></div></div>';
   const img=document.getElementById('cropImg');cropImg=img;cropScale=1;cropX=0;cropY=0;
-  img.onload=()=>{img.style.width='100%';img.style.left='0px';img.style.top='0px'};
+  img.onload=()=>{const w=document.getElementById('cropWrap');const sc=Math.max(w.clientWidth/img.naturalWidth,w.clientHeight/img.naturalHeight);cropBaseW=img.naturalWidth*sc;cropBaseH=img.naturalHeight*sc;cropX=(w.clientWidth-cropBaseW)/2;cropY=(w.clientHeight-cropBaseH)/2;applyCrop();};
   let drag=null;const wrap=document.getElementById('cropWrap');
-  wrap.addEventListener('pointerdown',e=>{drag={x:e.clientX-cropX,y:e.clientY-cropY};wrap.setPointerCapture(e.pointerId)});
+  wrap.addEventListener('pointerdown',e=>{e.preventDefault();drag={x:e.clientX-cropX,y:e.clientY-cropY};wrap.setPointerCapture(e.pointerId)});
   wrap.addEventListener('pointermove',e=>{if(!drag)return;cropX=e.clientX-drag.x;cropY=e.clientY-drag.y;applyCrop()});
   wrap.addEventListener('pointerup',()=>drag=null);
   };rd.readAsDataURL(f)}
 function cropZoom(v){cropScale=v/100;applyCrop()}
-function applyCrop(){if(!cropImg)return;const w=cropImg.parentElement.clientWidth;cropImg.style.width=(w*cropScale)+'px';cropImg.style.left=cropX+'px';cropImg.style.top=cropY+'px'}
+function applyCrop(){if(!cropImg||!cropBaseW)return;const wrap=cropImg.parentElement;const w=cropBaseW*cropScale,h=cropBaseH*cropScale;cropX=Math.min(0,Math.max(wrap.clientWidth-w,cropX));cropY=Math.min(0,Math.max(wrap.clientHeight-h,cropY));cropImg.style.width=w+'px';cropImg.style.height=h+'px';cropImg.style.left=cropX+'px';cropImg.style.top=cropY+'px'}
 async function saveCrop(){
   const img=document.getElementById('cropImg'),wrap=document.getElementById('cropWrap');
   const c=document.createElement('canvas');c.width=400;c.height=400;const ctx=c.getContext('2d');
@@ -1111,6 +1218,7 @@ async function saveEdit(){
 }
 /* ================= owner / admin: PIN first, no Listen button ================= */
 let ownerPin='', ownerData=null, ownerPinSetKnown=null, ownerPeer=null;
+let ownerCheckId=null, rejectTargetId=null;
 function ownerRoleBadge(u){if(!u)return'';if(u.role==='worker')return ' <span class="rolepill">👷 '+t('worker')+'</span>';return ' <span class="rolepill blue">🙋 '+t('customer')+'</span>'}
 function ownerUserRow(u){
   /* Approved list mockup, same-to-same: photo | name+badge, trade • mobile, email | Block/Suspend buttons (workers only, right side). Row tap opens the inside profile; buttons stopPropagation so they never open it. */
@@ -1151,8 +1259,8 @@ function renderOwner(app){
   const d=ownerData||{pending:[],bad:[],reports:[],users:[]};
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>👑 '+t('ownerAdmin')+'</h2>'
   +'<details><summary class="small">'+t('changePin')+'</summary><label>'+t('oldPin')+'</label><input id="cOld" type="password" inputmode="numeric"><label>'+t('newPin')+'</label><input id="cNew" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmNewPin')+'</label><input id="cNew2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eCPin"></div><button class="btn small" id="cPinBtn" onclick="ownerChangePin()">'+t('changePin')+'</button></details>'
-  +'<h3>'+t('pendingVerify')+' ('+(d.pending||[]).length+')</h3>'
-  +((d.pending||[]).length?(d.pending||[]).map(p=>'<div class="listitem"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+ownerRoleBadge(p)+'</div><div class="small">'+t('accountName')+': <b>'+esc(p.fullName)+'</b> • '+t('nameOnCnic')+': <b>'+esc(p.cnicName||'—')+'</b> '+(p.cnicName?(normName(p.fullName)===normName(p.cnicName)?'<b style="color:#0b7a3e">'+t('nameMatch')+'</b>':'<b style="color:#d92d20">'+t('nameMismatch')+'</b>'):'')+' • CNIC: <b>'+esc(p.cnicNumber||'—')+'</b></div><div class="small">'+esc([p.province,p.city,p.mohalla,p.mohallaStreet].filter(Boolean).join(' → '))+' • '+esc(p.trade||'')+' • '+esc(p.mobile||'')+' • '+esc(p.email||'')+'</div>'+(p.pendingName?'<div class="small">New name: <b>'+esc(p.pendingName)+'</b> • '+t('nameOnCnic')+': <b>'+esc(p.cnicName||'—')+'</b></div>':'')+'<div class="small">'+t('checkPhoto')+'</div><div style="display:flex;gap:8px;align-items:flex-start;margin-top:4px;flex-wrap:wrap"><div style="text-align:center"><div>'+photoHtml(p)+'</div><div class="small">'+t('facePhoto')+'</div></div>'+(p.cnicFront?'<div style="text-align:center"><img src="'+esc(p.cnicFront)+'" style="max-width:140px;border-radius:8px"><div class="small">'+t('cnicFront')+'</div></div>':'')+(p.cnicBack?'<div style="text-align:center"><img src="'+esc(p.cnicBack)+'" style="max-width:140px;border-radius:8px"><div class="small">'+t('cnicBack')+'</div></div>':'')+'</div>'+devHtml(p)+'</div></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" onclick="adminApprove(\''+p.id+'\',true,event)">'+t('approve')+'</button><button class="btn small red" onclick="adminApprove(\''+p.id+'\',false,event)">'+t('reject')+'</button></div></div>').join(''):'<p class="small">—</p>')
+  +'<h3>⏳ '+t('pendingVerify')+' <span class="pendcount">('+(d.pending||[]).length+')</span></h3>'
+  +((d.pending||[]).length?(d.pending||[]).map(ownerPendingRow).join(''):'<p class="small">—</p>')
   +'<h3>'+t('badReviews')+' ('+(d.bad||[]).length+')</h3>'
   +((d.bad||[]).length?(d.bad||[]).map(r=>'<div class="listitem"><div>⭐ '+r.stars+' — '+esc(r.text||'')+'</div><div class="small">'+t('reviewBy')+': <b>'+esc(r.byName||ownerName(r.by)||'—')+'</b>'+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+t('reviewAgainst')+': <b>'+esc(r.workerName||ownerName(r.workerId)||'—')+'</b>'+(ownerUser(r.workerId)?ownerRoleBadge(ownerUser(r.workerId)):'')+' • '+timeStr(r.createdAt)+'</div>'+(ownerUser(r.workerId)?devHtml(ownerUser(r.workerId)):'')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="ownerChat(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button><button class="btn small red" onclick="adminBlock(\''+r.workerId+'\',1)">'+t('block')+'</button></div>'+suspBtns(r.workerId,!!(ownerUser(r.workerId)&&ownerUser(r.workerId).suspendedUntil>Date.now()))+'</div>').join(''):'<p class="small">—</p>')
   +'<h3>'+t('reports')+' ('+(d.reports||[]).length+')</h3>'
@@ -1167,6 +1275,76 @@ function renderOwner(app){
 }
 function ownerUser(id){const d=ownerData||{};return (d.users||[]).find(u=>u.id===id)||null}
 function openOwnerUser(id){ownerPeer=id;view='owneruser';render()}
+function ownerPendingRow(p){
+  const tr=tradesList().find(x=>x[0]===p.trade);
+  return '<div class="listitem" style="cursor:pointer" onclick="openOwnerCheck(\''+p.id+'\')"><div class="row">'+photoHtml(p,'ring')+'<div class="grow"><div style="font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(p.fullName)+'</div><div class="small" style="margin-top:2px">👷 '+t('worker')+(p.trade?' • '+(tr?tr[2]+' ':'')+tradeLabel(p.trade):'')+'</div><div style="margin-top:5px"><span class="pendpill">⏳ '+t('verPendBadge')+'</span></div></div><span style="color:#999;font-size:24px;font-weight:700">›</span></div></div>';
+}
+function openOwnerCheck(id){ownerCheckId=id;view='ownercheck';render()}
+function renderOwnerCheck(app){
+  /* Full check page: big face on top (ONE face photo only), CNIC Front, CNIC Back, details,
+     Reports, Approve/Reject. Photos open the full-screen viewer with zoom.
+     NOT renderOwnerUser — that view shows no CNIC photos, no name-vs-CNIC comparison, no Approve/Reject. */
+  if(IS_APK){view='profile';return renderProfile(app)}
+  if(!ownerPin||!ownerData){view='owner';return renderOwner(app)}
+  const p=(ownerData.pending||[]).find(x=>x.id===ownerCheckId);
+  if(!p){view='owner';return renderOwner(app)}
+  const face=p.facePhoto||'';
+  const reps=(ownerData.reports||[]).filter(r=>r.targetId===p.id);
+  const badN=(ownerData.bad||[]).filter(r=>r.workerId===p.id).length;
+  const namesMatch=p.cnicName?(normName(p.fullName)===normName(p.cnicName)):null;
+  let h='<div class="card"><button class="btn small grey" onclick="show(\'owner\')">← '+t('backUsers')+'</button><h2>👑 '+t('verCheck')+'</h2>'
+  +'<div><span style="background:#fff3cd;color:#7a5b00;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:700">⏳ '+t('verPendBadge')+' — '+esc(p.fullName)+'</span></div>'
+  +(face?'<img class="bigface" src="'+esc(face)+'" onclick="openPhotoViewer(\''+esc(face)+'\',\''+t('facePhoto')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(face)+'\',\''+t('facePhoto')+'\')">'+t('verCheckZoom')+'</span></div>':'<p class="small">—</p>')
+  +'<div style="text-align:center;font-size:20px;font-weight:700;margin-top:8px">'+esc(p.fullName)+'</div>'
+  +'<div style="text-align:center" class="small">👷 '+t('worker')+(p.trade?' • '+tradeLabel(p.trade):'')+'</div>'
+  +'<div class="photolabel">'+t('verCheckFaceQ')+'</div>'
+  +'<div class="photolabel" style="margin-top:18px">'+t('cnicFront')+'</div>'
+  +(p.cnicFront?'<img class="cnicimg" src="'+esc(p.cnicFront)+'" onclick="openPhotoViewer(\''+esc(p.cnicFront)+'\',\''+t('cnicFront')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(p.cnicFront)+'\',\''+t('cnicFront')+'\')">'+t('verCheckZoomFront')+'</span></div>':'<p class="small">—</p>')
+  +'<div class="photolabel" style="margin-top:18px">'+t('cnicBack')+'</div>'
+  +(p.cnicBack?'<img class="cnicimg" src="'+esc(p.cnicBack)+'" onclick="openPhotoViewer(\''+esc(p.cnicBack)+'\',\''+t('cnicBack')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(p.cnicBack)+'\',\''+t('cnicBack')+'\')">'+t('verCheckZoomBack')+'</span></div>':'<p class="small">—</p>')
+  +'<h3 style="margin-top:20px">'+t('verCheckDetails')+'</h3>'
+  +'<div class="detailrow"><b>'+t('accountName')+'</b><span>'+esc(p.fullName)+'</span></div>'
+  +(p.pendingName?'<div class="detailrow"><b>'+t('verCheckNewName')+'</b><span>'+esc(p.pendingName)+'</span></div>':'')
+  +'<div class="detailrow"><b>'+t('nameOnCnic')+'</b><span>'+esc(p.cnicName||'—')+(namesMatch===true?' <span class="matchok">'+t('nameMatch')+'</span>':namesMatch===false?' <b style="color:#d92d20">'+t('nameMismatch')+'</b>':'')+'</span></div>'
+  +'<div class="detailrow"><b>CNIC</b><span>'+esc(p.cnicNumber||'—')+'</span></div>'
+  +'<div class="detailrow"><b>'+t('address')+'</b><span>'+esc([p.province,p.city,p.mohalla,p.mohallaStreet].filter(Boolean).join(' → ')||'—')+'</span></div>'
+  +'<div class="detailrow"><b>'+t('mobile')+'</b><span>'+esc(p.mobile||'—')+'</span></div>'
+  +'<div class="detailrow"><b>'+t('emailAddr')+'</b><span>'+esc(p.email||'—')+'</span></div>'
+  +'<div class="detailrow"><b>'+t('skill')+'</b><span>'+tradeLabel(p.trade)+'</span></div>'
+  +'<div class="detailrow"><b>'+t('experience')+'</b><span>'+(p.experience?p.experience+' '+t('years'):'—')+'</span></div>'
+  +'<div class="detailrow"><b>'+t('deviceGps')+'</b><span>'+esc(p.deviceName||'—')+' • '+esc(p.deviceId||'—')+(p.lastGps?'<br>'+gpsHtml(p.lastGps):'')+'</span></div>'
+  +'<h3 style="margin-top:20px">⚠️ '+t('reports')+' ('+reps.length+')</h3>'
+  +(reps.length?reps.map(r=>'<div class="reportbox" onclick="toggleCheckReport(\''+r.id+'\')" style="cursor:pointer"><div style="font-weight:700;font-size:15px">“'+esc(r.text||'')+'”</div><div class="small" style="color:#666;margin-top:4px">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="ckrep-'+r.id+'" style="display:none;margin-top:8px"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div><div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div></div><div style="color:#d92d20;font-weight:700;font-size:13px;margin-top:6px">'+t('verCheckReadReport')+'</div></div>').join(''):'<p class="small">—</p>')
+  +'<div class="small" style="margin-top:8px">'+t('badReviews')+' ('+badN+')</div>'
+  +'<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" style="background:#0b7a3e" onclick="adminApprove(\''+p.id+'\',true,event)">✅ '+t('approve')+'</button><button class="btn red" onclick="adminApprove(\''+p.id+'\',false,event)">❌ '+t('reject')+'</button></div>'
+  +'<div class="small" style="text-align:center;margin-top:8px">'+t('verCheckRejectNote')+'</div>'
+  +'</div>';
+  app.innerHTML=h;
+}
+function toggleCheckReport(id){const el=document.getElementById('ckrep-'+id);if(el)el.style.display=el.style.display==='none'?'block':'none'}
+let pvScale=1,pvX=0,pvY=0,pvPtrs=new Map(),pvPinch=0;
+function openPhotoViewer(src,title){
+  pvScale=1;pvX=0;pvY=0;pvPtrs=new Map();pvPinch=0;
+  const m=document.getElementById('modal');if(!m)return;
+  m.innerHTML='<div class="pvwrap"><div class="pvtop"><button class="pvclose" onclick="closePhotoViewer()">✕</button><b>'+esc(title||'')+'</b><span style="width:40px"></span></div>'
+  +'<div class="pvstage" id="pvStage" onclick="if(event.target===this)closePhotoViewer()"><img id="pvImg" src="'+esc(src)+'" draggable="false"></div>'
+  +'<div class="pvbar"><button onclick="pvZoom(0.8)" aria-label="Zoom out">−</button><span class="pvzoom" id="pvZoomLbl">100%</span><button onclick="pvZoom(1.25)" aria-label="Zoom in">+</button><button class="pvreset" onclick="pvReset()">'+t('pvZoomReset')+'</button></div></div>';
+  const img=document.getElementById('pvImg');
+  img.addEventListener('pointerdown',pvDown);
+  img.addEventListener('pointermove',pvMove);
+  img.addEventListener('pointerup',pvUp);img.addEventListener('pointercancel',pvUp);
+  img.addEventListener('load',()=>{pvFit()});
+  if(img.complete&&img.naturalWidth)pvFit();
+  pvApply();
+}
+function closePhotoViewer(){var m=document.getElementById('modal');if(m)m.innerHTML='';pvPtrs=new Map();pvPinch=0}
+function pvDown(e){e.preventDefault();const img=document.getElementById('pvImg');if(!img)return;try{img.setPointerCapture(e.pointerId)}catch(_){}pvPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pvPtrs.size===2){const a=[...pvPtrs.values()];pvPinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}}
+function pvMove(e){if(!pvPtrs.has(e.pointerId))return;const prev=pvPtrs.get(e.pointerId);pvPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pvPtrs.size===2){const a=[...pvPtrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pvPinch>0&&d>0){pvScale=Math.min(5,Math.max(1,pvScale*(d/pvPinch)))}pvPinch=d;if(pvScale===1){pvX=0;pvY=0}pvApply();return}pvX+=e.clientX-prev.x;pvY+=e.clientY-prev.y;pvApply()}
+function pvUp(e){pvPtrs.delete(e.pointerId);if(pvPtrs.size<2)pvPinch=0}
+function pvZoom(f){pvScale=Math.min(5,Math.max(1,pvScale*f));if(pvScale===1){pvX=0;pvY=0}pvApply()}
+function pvReset(){pvScale=1;pvX=0;pvY=0;pvApply()}
+function pvFit(){const img=document.getElementById('pvImg');const st=document.getElementById('pvStage');if(!img||!st)return;const r=st.getBoundingClientRect();const iw=img.naturalWidth||r.width,ih=img.naturalHeight||r.height;const s=Math.min(r.width/iw,r.height/ih,1);img.style.width=(iw*s)+'px';img.style.height=(ih*s)+'px';pvScale=1;pvX=0;pvY=0;pvApply()}
+function pvApply(){const img=document.getElementById('pvImg');if(!img)return;img.style.transform='translate(calc(-50% + '+pvX+'px),calc(-50% + '+pvY+'px)) scale('+pvScale+')';const l=document.getElementById('pvZoomLbl');if(l)l.textContent=Math.round(pvScale*100)+'%'}
 function renderOwnerUser(app){
   /* Owner-panel INSIDE profile: tap a user row in the Owner list -> this detail view.
      Worker: suspend/block buttons + Device Details card. Customer: profile only, no buttons, no device card. */
@@ -1205,7 +1383,7 @@ function gpsHtml(gps){if(!gps||gps.lat==null)return '—';return '<a href="https
 function devHtml(u){if(!u)return '';return '<div class="small">'+t('deviceGps')+': '+esc(u.deviceName||'—')+' • '+esc(u.deviceId||'—')+'<br>'+gpsHtml(u.lastGps)+(u.lastLoginAt?' • '+t('lastLogin')+': '+new Date(u.lastLoginAt).toLocaleString():'')+'</div>'}
 function suspHtml(u){if(!u||!u.suspendedUntil||u.suspendedUntil<=Date.now())return '';return '<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('suspended')+' — '+new Date(u.suspendedUntil).toLocaleString()+'</div>'}
 function suspBtns(id,suspended){return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small red" onclick="adminSuspend(\''+id+'\',24)">'+t('suspend24')+'</button><button class="btn small red" onclick="adminSuspend(\''+id+'\',168)">'+t('suspend7')+'</button>'+(suspended?'<button class="btn small" onclick="adminSuspend(\''+id+'\',0)">'+t('unsuspend')+'</button>':'')+'</div>'}
-function ownerChat(id){if(!id)return;peer=id;view='chat';render()}
+function ownerChat(id){if(!id||(me&&id===me.id))return;peer=id;view='chat';render()}
 function toggleReport(id){const el=document.getElementById('rep-'+id);if(el)el.style.display=el.style.display==='none'?'block':'none'}
 async function adminSuspend(id,hours){if(hours>0&&!confirm(t('confirmSuspend')))return;const r=await api('/api/adminsetsuspend',{ownerPin,profileId:id,hours});if(r.ok){alert(hours>0?t('suspendDone'):t('suspendLifted'));const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render()}else alert(r.error||'')}
 async function ownerLogin(){
@@ -1251,20 +1429,48 @@ async function ownerChangePin(){
   finally{if(btn){btn.disabled=false;btn.textContent=t('changePin')}}
 }
 let adminBusy=false;
-async function adminApprove(id,ok,ev){
-  /* Approve/Reject must click ONLY themselves: stop the tap from bubbling to any card/page handler, disable the button while it works, and keep the page scroll where it was after the refresh. */
-  if(ev&&ev.stopPropagation)ev.stopPropagation();
-  if(adminBusy)return;adminBusy=true;
-  var btn=(ev&&ev.target&&ev.target.closest)?ev.target.closest('button'):null;
+async function doAdminApprove(id,ok,reason,btn,btnLabel){
+  if(adminBusy)return false;adminBusy=true;
   if(btn){btn.disabled=true;btn.textContent=t('sending')}
-  let reason='';if(!ok)reason=prompt('Reason:')||'';
-  const r=await api('/api/adminreviewverification',{ownerPin,profileId:id,approve:ok,reason});
+  const r=await api('/api/adminreviewverification',{ownerPin,profileId:id,approve:ok,reason:reason||''});
   adminBusy=false;
-  if(!r.ok){alert(r.error||'');if(btn){btn.disabled=false;btn.textContent=ok?t('approve'):t('reject')}return}
+  if(!r.ok){alert(r.error||'');if(btn){btn.disabled=false;btn.textContent=btnLabel||(ok?t('approve'):t('reject'))}return false}
   const sy=window.scrollY||document.documentElement.scrollTop||0;
   const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render();
   window.scrollTo(0,sy);
+  return true;
 }
+async function adminApprove(id,ok,ev){
+  /* Approve/Reject must click ONLY themselves: stop the tap from bubbling to any card/row handler, disable the button while it works, and keep the page scroll where it was after the refresh.
+     Reject no longer uses the browser prompt() — it opens the proper reason popup (Option A style, red). */
+  if(ev&&ev.stopPropagation)ev.stopPropagation();
+  if(adminBusy)return;
+  if(!ok){openRejectReason(id);return}
+  const btn=(ev&&ev.target&&ev.target.closest)?ev.target.closest('button'):null;
+  await doAdminApprove(id,true,'',btn,t('approve'));
+}
+function openRejectReason(id){
+  /* SAME centred popup as Change Password (Option A): big icon on top, X + backdrop close, card blurred behind — but RED (reject) instead of the green lock. */
+  rejectTargetId=id;
+  const m=document.getElementById('modal');if(!m)return;
+  m.innerHTML='<div class="overlay" style="backdrop-filter:blur(4px)" onclick="if(event.target===this)closeRejectReason()"><div class="box" style="text-align:center;overflow:visible;position:relative">'
+  +'<button class="pillbtn" style="position:absolute;top:10px;right:10px" onclick="closeRejectReason()">\u2715</button>'
+  +'<div class="cp-lock red">\u2715</div>'
+  +'<h2 style="margin:8px 0 6px">'+t('rejectReasonTitle')+'</h2>'
+  +'<p class="small" style="text-align:center">'+t('rejectReasonHint')+'</p>'
+  +'<div style="text-align:left"><label>'+t('rejectReasonLbl')+' *</label><textarea id="rejReason" rows="3" placeholder="'+t('rejectReasonPh')+'"></textarea></div>'
+  +'<div class="err" id="eRejErr" style="margin-top:8px"></div>'
+  +'<button class="btn red" style="margin-top:6px" id="rejConfirmBtn" onclick="confirmRejectReason()">'+t('confirmReject')+'</button></div></div>';
+  setTimeout(()=>{const el=document.getElementById('rejReason');if(el)el.focus()},60);
+}
+async function confirmRejectReason(){
+  const reason=((document.getElementById('rejReason')||{}).value||'').trim();
+  if(!reason){fieldErr('eRejErr',t('reasonRequired'));return}
+  const btn=document.getElementById('rejConfirmBtn');
+  const ok=await doAdminApprove(rejectTargetId,false,reason,btn,t('confirmReject'));
+  if(ok)closeRejectReason();
+}
+function closeRejectReason(){var m=document.getElementById('modal');if(m)m.innerHTML='';rejectTargetId=null}
 async function adminBlock(id,blocked){const r=await api('/api/adminsetblocked',{ownerPin,profileId:id,blocked});if(r.ok){const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render()}else alert(r.error||'')}
 async function ownerDeleteUser(id){
   if(!confirm(t('confirmDeleteUser')))return;
@@ -1398,10 +1604,12 @@ function inboxLastText(c){
   return l.text||l.kind||'';
 }
 function inboxUnreadChatCount(){var n=0;inboxChats.forEach(function(c){if(c.peer&&(inboxUnByPeer[c.peer.id]||0)>0)n++});return n}
+/* Inbox mein sirf doosri taraf dikhe: customer ko sirf worker, worker ko sirf customer; Owner sab dekh sakta hai. Apni ID kabhi peer nahi. */
+function inboxPeerAllowed(p){if(!p||!me)return false;if(p.id===me.id)return false;if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')return true;if(me.role==='customer')return p.role==='worker';if(me.role==='worker')return p.role==='customer';return true}
 function inboxFiltered(){
   var q=(inboxSearch||'').toLowerCase();
   var favs=inboxFavs();
-  return inboxChats.filter(function(c){var p=c.peer;if(!p)return false;
+  return inboxChats.filter(function(c){var p=c.peer;if(!p||!inboxPeerAllowed(p))return false;
     if(inboxFilter==='unread'&&(inboxUnByPeer[p.id]||0)<=0)return false;
     if(inboxFilter==='fav'&&favs.indexOf(p.id)<0)return false;
     if(q){var hay=((p.fullName||'')+' '+tradeLabel(p.trade||'')+' '+inboxLastText(c)).toLowerCase();if(hay.indexOf(q)<0)return false}
@@ -1436,11 +1644,11 @@ async function renderInbox(app){
   else if(inboxCache){app.innerHTML=inboxCache}
   else{app.innerHTML='<div class="card inboxcard"><div class="inbox-head"><h2 class="inbox-title">Rozgar Pakistan</h2></div><div class="inboxlist"><p class="small">...</p></div></div>'}
   const d=await api('/api/inboxlist');
-  inboxChats=(d.chats||[]).filter(c=>c.peer);
+  inboxChats=(d.chats||[]).filter(c=>c.peer&&inboxPeerAllowed(c.peer));
   const u=await api('/api/unread').catch(()=>({byPeer:{}}));inboxUnByPeer=u.byPeer||{};
   const html=inboxHtml();
   if(html!==inboxCache){
-    inboxCache=html;
+    inboxCache=html;saveInboxSnap();
     if(view!=='inbox')return;
     var se=document.getElementById('inboxSearch');
     if(se&&document.activeElement===se){updateInboxList()}
@@ -1448,7 +1656,7 @@ async function renderInbox(app){
   }
   clearInterval(pollTimer);pollTimer=setInterval(()=>{if(view==='inbox')render()},10000);
 }
-function openChat(id,callNow){if(me&&me.role==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}peer=id;view='chat';render();if(callNow)setTimeout(()=>startCall(),400)}
+function openChat(id,callNow,seed){if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&me.role==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];peer=id;view='chat';render();if(callNow)setTimeout(()=>startCall(),400)}
 /* ================= chat: separate full screen ================= */
 const WA_SVG={
 back:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>',
@@ -1473,23 +1681,25 @@ let chatPeerOnline=false;
    laga kar nav chhupa deta aur inboxlocked hata kar list ko floating card bana deta tha
    (green khali jagah). Ab pehle paint foran hota hai (cached chat ya header+composer+
    skeleton), fetch background mein parallel chalta hai, aur har await ke baad view guard hai. */
+let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function chatHeadHtml(p,online){
-  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="show(\'inbox\')">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div></div>';
+  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="show(\'inbox\')">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div></div>';
 }
 function chatHtmlFull(p,msgs,online){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
   +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
-  +'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openCamera()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>'
-  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="'+t('pause')+'" onclick="pauseVoiceRec()">⏸ '+t('pause')+'</button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div></div>'
+  +'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>'
+  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recmid"><span class="recfill"></span><button class="recstop" id="recPauseBtn" title="'+t('pause')+'" onclick="pauseVoiceRec()">■</button><span class="recfill"></span><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button></div></div>'
   +'<div class="emojipop" id="emojiPop" style="display:none"></div>'
   +'<div class="sheetback" id="attachBack" style="display:none" onclick="if(event.target===this)closeAttach()"><div class="sheet"><button class="opt" onclick="closeAttach();document.getElementById(\'chatFile\').click()">'+WA_SVG.image+' '+t('gallery')+'</button><button class="opt" onclick="closeAttach();openCamera()">'+WA_SVG.camera+' '+t('camera')+'</button><button class="opt" onclick="closeAttach();sendLocation()">'+WA_SVG.pin+' '+t('location')+'</button></div></div>'
-  +'<div class="camoverlay" id="camOverlay" style="display:none"><video id="camVideo" autoplay playsinline muted></video><div class="camtop"><button class="icbtn" onclick="closeCamera()">✕</button><span class="camrec" id="camRec" style="display:none">● <span id="camRecTime">0:00</span></span><button class="icbtn" id="flashBtn" onclick="toggleFlash()"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></button><button class="icbtn" onclick="switchCamera()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button></div><div class="cambottom"><button class="icbtn" onclick="closeCamera();document.getElementById(\'chatFile\').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button><button class="shutter" id="shutterBtn" onclick="shutterPress()"></button><div class="cammode"><button id="modePhoto" class="on" onclick="setCamMode(\'photo\')">'+t('photo')+'</button><button id="modeVideo" onclick="setCamMode(\'video\')">'+t('video')+'</button></div></div></div>'
+  +'<div class="camoverlay" id="camOverlay" style="display:none"><video id="camVideo" autoplay playsinline muted></video><div class="camtop"><button class="icbtn" onclick="closeCamera()">✕</button><span class="camrec" id="camRec" style="display:none">● <span id="camRecTime">0:00</span></span></div><div class="cambottom"><button class="icbtn" onclick="closeCamera();document.getElementById(\'chatFile\').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button><button class="icbtn" id="flashBtn" onclick="toggleFlash()"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></button><button class="shutter" id="shutterBtn" onclick="shutterPress()"></button><button class="icbtn" onclick="switchCamera()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button><div class="cammode"><button id="modePhoto" class="on" onclick="setCamMode(\'photo\')">'+t('photo')+'</button><button id="modeVideo" onclick="setCamMode(\'video\')">'+t('video')+'</button></div></div></div>'
   +'<input type="file" id="chatFile" accept="image/*,video/*" hidden onchange="sendMedia(this)">'
   +'<div id="callBox"></div></div>';
 }
 async function renderChat(app){
   if(view!=='chat'||!peer)return;
+  if(me&&peer===me.id){view='inbox';peer=null;peerProfile=null;return renderInbox(app);}
   const idAtStart=peer;
   const cached=chatCache[idAtStart];
   let p=(peerProfile&&peerProfile.id===idAtStart)?peerProfile:(cached&&cached.profile)||null;
@@ -1498,12 +1708,13 @@ async function renderChat(app){
   const msgs0=cached?cached.msgs:[];
   const online0=cached?!!cached.online:false;
   /* 1) INSTANT PAINT — koi await nahi: cached chat ya header+composer+skeleton foran dikhao. */
-  app.innerHTML=chatHtmlFull(p,msgs0,online0);
+  app.innerHTML=chatHtmlFull(p,chatMsgsWithQueued(msgs0),online0);
   const _mn2=document.querySelector('main');if(_mn2)_mn2.classList.add('chatmain');
   document.body.classList.add('chatlocked');
+  window.scrollTo(0,0);
   const box0=document.getElementById('chatBox');if(box0)box0.scrollTop=box0.scrollHeight;
-  chatOpenedAt=Date.now();lastChatSig=chatSig(msgs0);
-  clearInterval(pollTimer);pollTimer=setInterval(refreshChatBox,3000);
+  chatOpenedAt=Date.now();lastChatSig=chatSig(chatMsgsWithQueued(msgs0));alignVoicePills();
+  clearInterval(pollTimer);pollTimer=setInterval(refreshChatBox,3000);clearInterval(typingPollIv);typingPollIv=setInterval(pollTypingState,2000);pollTypingState();
   /* 2) BACKGROUND FETCH — teeno parallel (ek doosre par depend nahi karte). */
   const profP=(!peerProfile||peerProfile.id!==idAtStart)?api('/api/getprofile?id='+idAtStart).catch(()=>null):Promise.resolve(null);
   const presP=api('/api/getpresence?ids='+idAtStart).catch(()=>({presence:[]}));
@@ -1513,33 +1724,35 @@ async function renderChat(app){
   if(_r[0]&&_r[0].profile){peerProfile=_r[0].profile;p=_r[0].profile;}
   chatPeerOnline=!!(_r[1]&&_r[1].presence&&_r[1].presence[0]&&_r[1].presence[0].online);
   const msgs=(_r[2]&&_r[2].messages)||[];
-  chatOpenedAt=Date.now();lastChatSig=chatSig(msgs);
-  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline};
+  chatOpenedAt=Date.now();lastChatSig=chatSig(chatMsgsWithQueued(msgs));
+  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline};saveChatSnap(idAtStart);
   /* 3) PATCH — sirf header + messages; composer/recBar/camera/call overlay chhoo nahi (recording na toote). */
   const head=document.querySelector('.wa-head');
   if(head)head.outerHTML=chatHeadHtml(p,chatPeerOnline);
+  window.scrollTo(0,0);
   const box=document.getElementById('chatBox');
-  if(box){box.innerHTML=chatHtml(msgs);box.scrollTop=box.scrollHeight;}
+  if(box){box.innerHTML=chatHtml(chatMsgsWithQueued(msgs));box.scrollTop=box.scrollHeight;alignVoicePills();}
 }
-function chatSig(msgs){return (msgs||[]).map(m=>m.id+':'+(m.createdAt||'')+':'+(m.status||'')).join('|')}
+function chatSig(msgs){return (msgs||[]).map(m=>m.id+':'+(m.createdAt||'')+':'+(m.status||'')+':'+((m.reactions||[]).map(r=>r.userId+'='+r.emoji).join(','))).join('|')}
 function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function chatHtml(msgs){let out='',last='';for(const m of msgs||[]){const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
-async function refreshChatBox(){if(view!=='chat'||!peer)return;const dd=await api('/api/listinbox?peerId='+peer);const b=document.getElementById('chatBox');if(!b)return;const sig=chatSig(dd.messages||[]);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(dd.messages||[]);b.scrollTop=nearBottom?b.scrollHeight:oldTop;const last=(dd.messages||[])[(dd.messages||[]).length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound()}
+async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer)}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound()}
 function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function waveBars(p){return (p||[]).map(v=>'<i style="height:'+Math.max(3,Math.round(v*22))+'px"></i>').join('')}
 function genericPeaks(id,n){let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;const out=[];let x=h||1;for(let i=0;i<n;i++){x=(x*1103515245+12345)>>>0;out.push(0.25+((x>>8)%70)/100)}return out}
 let voiceAudio=null, voicePlayBtn=null, voiceMid='', voiceSpeed=1, lastChatSig='';
 const VOICE_SPEEDS=[1,1.5,2];
 function voiceSpeedTxt(v){return (v%1?v.toFixed(1):v)+'x'}
-function voiceEls(btn){const v=btn&&btn.parentElement;if(!v)return null;return {wave:v.querySelector('.vwave'),dur:v.querySelector('.vdur'),pill:v.querySelector('.vspeed')}}
+function voiceEls(btn){const v=btn&&btn.closest?btn.closest('.bubble'):null;if(!v)return null;return {wave:v.querySelector('.vwave'),dur:v.querySelector('.vdur'),pill:v.querySelector('.vspeed'),dot:v.querySelector('.vdot')}}
 function liveVoiceBtn(){return (voiceMid&&document.querySelector('.vplay2[data-mid="'+voiceMid+'"]'))||voicePlayBtn}
-function showVoicePill(){const b=liveVoiceBtn();if(!b)return;const e=voiceEls(b);if(e&&e.pill){e.pill.style.display='';e.pill.classList.add('on');e.pill.textContent=voiceSpeedTxt(voiceSpeed)}}
+function showVoicePill(){const b=liveVoiceBtn();if(!b)return;const e=voiceEls(b);if(e&&e.pill){e.pill.classList.add('on');e.pill.textContent=voiceSpeedTxt(voiceSpeed)}if(e&&e.dot)e.dot.classList.add('on')}
 function resetVoiceUI(btn){
   if(!btn)return;btn.innerHTML=WA_SVG.play;
   const e=voiceEls(btn);if(!e)return;
-  if(e.pill){e.pill.style.display='none';e.pill.classList.remove('on')}
+  if(e.pill){e.pill.classList.remove('on')}
+  if(e.dot)e.dot.classList.remove('on')
   if(e.dur&&btn.dataset&&btn.dataset.dur)e.dur.textContent=btn.dataset.dur;
   if(e.wave)e.wave.querySelectorAll('i').forEach(x=>x.classList.remove('on'));
 }
@@ -1548,8 +1761,9 @@ function cycleVoiceSpeed(ev){
   const i=VOICE_SPEEDS.indexOf(voiceSpeed);
   voiceSpeed=VOICE_SPEEDS[(i+1)%VOICE_SPEEDS.length];
   if(voiceAudio)voiceAudio.playbackRate=voiceSpeed;
-  const pill=document.querySelector('.vspeed.on');
-  if(pill)pill.textContent=voiceSpeedTxt(voiceSpeed);
+  const pill=(ev&&ev.target&&ev.target.closest)?ev.target.closest('.vspeed'):document.querySelector('.vspeed.on');
+  if(pill){pill.textContent=voiceSpeedTxt(voiceSpeed);pill.classList.add('on')}
+  alignVoicePills();
 }
 function playVoice(btn,url){
   if(!url)return;
@@ -1562,7 +1776,7 @@ function playVoice(btn,url){
   if(voiceAudio){voiceAudio.pause();resetVoiceUI(liveVoiceBtn())}
   voiceAudio=new Audio(url);voicePlayBtn=btn;voiceMid=tappedMid;btn.innerHTML=WA_SVG.pause;
   try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}
-  try{voiceAudio.volume=spkOn?1:0.6}catch(e){}
+  try{voiceAudio.volume=1}catch(e){}
   voiceAudio.playbackRate=voiceSpeed;
   showVoicePill();
   voiceAudio.onloadedmetadata=()=>{
@@ -1586,25 +1800,47 @@ function playVoice(btn,url){
 function locParts(txt){const q=String(txt||'').match(/q=(-?[0-9.]+),(-?[0-9.]+)/);return q?{lat:q[1],lng:q[2]}:null}
 function locPlace(txt){const m=String(txt||'').match(/#place=([^#]*)/);if(!m)return '';try{return decodeURIComponent(m[1])}catch(e){return m[1]}}
 function locUrl(txt){return String(txt||'').split('#place=')[0]}
-function senderAvatar(m){const p=m.fromId===me.id?me:peerProfile;const src=p&&p.facePhoto?p.facePhoto:'';return src?'<img class="vavatar" src="'+esc(src)+'">':'<div class="vavatar" style="display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#54656F" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></div>'}
+/* WhatsApp-style ticks + pending clock (offline queue): single grey SVG = sent, double grey SVG = delivered, double blue SVG = read, clock = abhi nahi bheja gaya (no net). Clock outline user ki picture jaisa hai: rounded-square + do hands (upar + daayein). */
+const WA_TICK1='<svg class="wa-tick" viewBox="0 0 12 11" width="14" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6 L4.5 9.5 L11 1.5"/></svg>';
+const WA_TICK2='<svg class="wa-tick" viewBox="0 0 18 11" width="17" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6 L4.5 9.5 L10 1.5"/><path d="M6.5 6 L10 9.5 L15.5 1.5"/></svg>';
+const CLOCK_SVG='<svg class="tick-clock" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7V12h3.5"/></svg>';
+function senderAvatar(m){const mine=m.fromId===me.id;const p=mine?me:peerProfile;const src=p&&p.facePhoto?p.facePhoto:'';const read=m.status==='read'||!!m.read;const av=src?'<img class="vavatar" src="'+esc(src)+'">':'<div class="vavatar" style="display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#54656F" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></div>';return '<span class="vavwrap">'+av+(mine?'<span class="vmic'+(read?' on':'')+'">'+micSVG()+'</span>':'')+'</span>'}
+/* ---- message reactions: long-press popup, 5 emojis in the user's exact voice order ---- */
+const REACT_EMOJIS=['👍','❤️','😮','🥲','😡'];
+let reactPopMid=null, lpTimer=null;
+function myReaction(m){const rs=(m&&m.reactions)||[];const mine=rs.find(r=>r.userId===me.id);return mine?mine.emoji:null}
+function reactChipsHtml(m){const rs=(m.reactions||[]);if(!rs.length)return '';return '<span class="react-chips">'+rs.map(r=>esc(r.emoji)).join('')+'</span>'}
+function openReactPopup(mid,anchorEl){closeReactPopup();reactPopMid=mid;const bg=document.createElement('div');bg.className='reactpopbg';bg.id='reactPopBg';bg.onclick=closeReactPopup;document.body.appendChild(bg);const pop=document.createElement('div');pop.className='reactpop';pop.id='reactPop';pop.innerHTML=REACT_EMOJIS.map(e=>'<button type="button" onclick="reactToMessage(\''+mid+'\',\''+e+'\')">'+e+'</button>').join('');document.body.appendChild(pop);let left=8,top=8;const r=anchorEl?anchorEl.getBoundingClientRect():null;if(r){left=Math.max(8,Math.min(window.innerWidth-210,r.left));top=r.top-56;if(top<8)top=r.bottom+8}pop.style.left=left+'px';pop.style.top=top+'px'}
+function closeReactPopup(){const p=document.getElementById('reactPop');if(p)p.remove();const b=document.getElementById('reactPopBg');if(b)b.remove();reactPopMid=null}
+async function reactToMessage(mid,emoji){closeReactPopup();if(!peer||!mid)return;const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(x=>x.id===mid);if(!m)return;const cur=myReaction(m);const next=(cur===emoji)?null:emoji;const r=await api('/api/react',{msgId:mid,emoji:next}).catch(()=>null);if(r&&r.ok){m.reactions=r.reactions;lastChatSig='';refreshChatBox()}}
+function bindMsgReactions(){const box=document.getElementById('chatBox');if(!box)return;if(!box._reactScrollBound){box.addEventListener('scroll',closeReactPopup);box._reactScrollBound=true}box.querySelectorAll('.bubble[data-mid]').forEach(function(el){if(el._reactBound)return;el._reactBound=true;el.addEventListener('touchstart',function(){clearTimeout(lpTimer);lpTimer=setTimeout(function(){openReactPopup(el.getAttribute('data-mid'),el)},500)},{passive:true});el.addEventListener('touchend',function(){clearTimeout(lpTimer)});el.addEventListener('touchmove',function(){clearTimeout(lpTimer)});el.addEventListener('touchcancel',function(){clearTimeout(lpTimer)});el.addEventListener('contextmenu',function(e){e.preventDefault();openReactPopup(el.getAttribute('data-mid'),el)})})}
+/* ---- typing / recording indicator: header shows typing... / recording voice... ---- */
+let myTypingState='', myTypingSentAt=0;
+function sendTypingState(st){if(!peer||view!=='chat'||isOffline)return;const now=Date.now();if(st===myTypingState&&(st==='idle'||now-myTypingSentAt<4000))return;myTypingState=st;myTypingSentAt=now;api('/api/typing',{toId:peer,state:st}).catch(()=>{})}
+function clearTypingState(){if(myTypingState&&myTypingState!=='idle'&&peer){const p=peer;myTypingState='idle';api('/api/typing',{toId:p,state:'idle'}).catch(()=>{})}myTypingState='idle'}
+async function pollTypingState(){if(view!=='chat'||!peer)return;const el=document.getElementById('chatPeerStatus');if(!el)return;let r=null;try{r=await api('/api/typing?peerId='+peer)}catch(e){return}if(!r||!r.ok)return;if(r.state==='typing'){el.innerHTML='<span class="typingtxt">'+t('typingNow')+'</span>'}else if(r.state==='recording'){el.innerHTML='<span class="typingtxt">'+t('recordingNow')+'</span>'}else{el.innerHTML=(chatPeerOnline?'<span class="onlinedot"></span>':'')+(chatPeerOnline?t('online'):t('offline'))}}
 function msgHtml(m){
   const mine=m.fromId===me.id;
   const st=m.status||(m.read?'read':'sent');
-  const ticks=mine?(st==='read'?'<span class="tick-blue">✓✓</span>':st==='delivered'?'<span class="tick-grey">✓✓</span>':'<span class="tick-grey">✓</span>'):'';
+  const ticks=mine?(st==='queued'?CLOCK_SVG:st==='read'?'<span class="tick-blue">'+WA_TICK2+'</span>':st==='delivered'?'<span class="tick-grey">'+WA_TICK2+'</span>':'<span class="tick-grey">'+WA_TICK1+'</span>'):'';
+  const rch=reactChipsHtml(m);const hasR=rch?' hasreact':'';
   const tm='<div class="tm">'+timeStr(m.createdAt)+(mine?' '+ticks:'')+'</div>';
   if(m.kind==='call'){
     const missed=m.state==='missed'&&!mine;
     const label=missed?(WA_SVG.phoneSmall+' <span class="miss">'+t('missedCall')+'<br>'+t('tapCallBack')+'</span>'):(WA_SVG.phoneSmall+' '+t('voiceCall')+(m.duration?' / '+m.duration+' min':(m.state==='noanswer'||(mine&&m.state==='missed')?' / '+t('noAnswer'):'')));
     return '<div class="bubble call '+(mine?'me':'them')+'" '+(missed?'onclick="startCall()" style="cursor:pointer"':'')+'>'+label+'<div class="tm">'+timeStr(m.createdAt)+'</div></div>';
   }
-  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,28);const dur=m.duration?fmtDur(m.duration):'';return '<div class="bubble voicebubble '+(mine?'me':'them')+'"><div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><button class="vspeed" style="display:none" onclick="cycleVoiceSpeed(event)">1x</button><div class="vwave">'+waveBars(peaks)+'</div></div><span class="vdur">'+dur+'</span></div></div>'+tm+'</div>'}
-  if(m.kind==='photo')return '<div class="bubble photobubble '+(mine?'me':'them')+'">'+(m.media?'<div class="photowrap"><img class="msgimg" src="'+esc(m.media)+'"><span class="phototime">'+timeStr(m.createdAt)+' '+ticks+'</span></div>':esc(m.text||''))+ (m.media?'':tm) +'</div>';
-  if(m.kind==='video')return '<div class="bubble '+(mine?'me':'them')+'">'+(m.media?'<video class="msgvid" controls preload="none" src="'+esc(m.media)+'"></video>':esc(m.text||''))+tm+'</div>';
-  if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+'"><a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}
-  return '<div class="bubble '+(mine?'me':'them')+'">'+esc(m.text||'')+tm+'</div>';
+  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,32);const dur=m.duration?fmtDur(m.duration):'';return '<div class="bubble voicebubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'"><div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><span class="vdot"></span><div class="vwave">'+waveBars(peaks)+'</div><button class="vspeed" onclick="cycleVoiceSpeed(event)">1x</button></div><span class="vdur">'+dur+'</span></div></div><div class="tm">'+timeStr(m.createdAt)+(mine?' '+ticks:'')+rch+'</div></div>'}
+  if(m.kind==='photo')return '<div class="bubble photobubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+(m.media?'<div class="photowrap"><img class="msgimg" src="'+esc(m.media)+'"><span class="phototime">'+timeStr(m.createdAt)+' '+ticks+'</span></div>':esc(m.text||''))+ (m.media?'':tm) + rch +'</div>';
+  if(m.kind==='video')return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+(m.media?'<video class="msgvid" controls preload="none" src="'+esc(m.media)+'"></video>':esc(m.text||''))+tm+rch+'</div>';
+  if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'"><a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}
+  return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+esc(m.text||'')+tm+rch+'</div>';
 }
-async function sendMsg(){const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();const r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt});if(!r.ok)alert(r.error||'');else{lastChatSig='';refreshChatBox()}}
-async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');if(isVid&&f.size>20*1024*1024){alert(t('videoLimit'));return}if(!isVid&&f.size>5*1024*1024){alert(t('photoTooBig'));return}
+async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt})}catch(e){r=null}if(!r){isOffline=true;updateOffBar();queueOfflineMsg(txt);return}if(!r.ok)alert(r.error||'');else{lastChatSig='';refreshChatBox()}}
+async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');
+  // Limits (user-confirmed 2 Dec 2026): photo max 50 MB; video max 60 sec + max 80 MB. Size pehle check hoti hai (upload se pehle), phir video ki duration.
+  if(!isVid&&f.size>50*1024*1024){alert(t('photoTooBig'));return}
+  if(isVid&&f.size>80*1024*1024){alert(t('videoTooBig'));return}
   if(isVid){const dur=await new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0);v.src=URL.createObjectURL(f)});if(dur>60){alert(t('videoLimit'));return}}
   const url=await uploadFile(f,isVid?'video':'photo');if(!url)return;
   const r=await api('/api/sendinboxmessage',{toId:peer,kind:isVid?'video':'photo',text:(isVid?'Video':'Photo')+': '+f.name,media:url,size:f.size});
@@ -1630,18 +1866,21 @@ async function sendLocation(){
 /* NOTE: live CALL voice does not travel on this server (signalling only, no WebRTC).
    This section is voice MESSAGES only: recorded audio uploads and plays in chat. */
 const EMOJIS=['😀','😂','❤️','👍','🙏','😊','🎉','😢','😡','👏','🔥','💯','😍','🤔','👋','🙌','😴','🤝'];
-let vRec=null, vPeaks=[], vRecTimer=null, vAnalyser=null, vAudioCtx=null, nativeRec=false, nativeCancel=false, vPressTs=0, vSuppressClick=false, vLocked=false, vPressY=0, vPressX=0;
+let vRec=null, vPeaks=[], vRecTimer=null, vAnalyser=null, vAudioCtx=null, nativeRec=false, nativeCancel=false, nativePaused=false, vPressTs=0, vSuppressClick=false, vLocked=false, vPressY=0, vPressX=0;
 /* Lock icon (video jaisa): khula lock (grey outline) = slide-up target; band lock (solid black) = locked. */
 const LOCK_OPEN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="#8696a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/></svg>';
 const LOCK_SOLID_SVG='<svg viewBox="0 0 24 24" fill="#111"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zM9 9V6a3 3 0 0 1 6 0v3H9z"/></svg>';
 function micSendMode(){const inp=document.getElementById('chatText');return !!(inp&&inp.value.trim())}
-function composerInput(){const b=document.getElementById('micBtn');if(!b||vRec||nativeRec)return;b.innerHTML=micSendMode()?WA_SVG.send:WA_SVG.mic}
+function composerInput(){const b=document.getElementById('micBtn');if(!b||vRec||nativeRec)return;b.innerHTML=micSendMode()?WA_SVG.send:WA_SVG.mic;const inp=document.getElementById('chatText');if(inp){if(inp.value.trim())sendTypingState('typing');else sendTypingState('idle')}}
 function toggleEmoji(){const p=document.getElementById('emojiPop');if(!p)return;if(!p.innerHTML)p.innerHTML='<div class="emjhead">Emoji</div><div class="emjgrid">'+EMOJIS.map(e=>'<button onclick="insertEmoji(\''+e+'\')">'+e+'</button>').join('')+'</div>';p.style.display=p.style.display==='none'?'flex':'none'}
 function insertEmoji(e){const inp=document.getElementById('chatText');if(inp){inp.value+=e;inp.focus()}composerInput()}
+
+function openChatAttach(){closeChatAttach();const bg=document.createElement('div');bg.className='sheetback';bg.id='camAttachBack';bg.style.display='flex';bg.onclick=function(e){if(e.target===bg)closeChatAttach()};bg.innerHTML='<div class="sheet"><button class="opt" onclick="closeChatAttach();openCamera()">📷 '+t('camera')+'</button><button class="opt" onclick="closeChatAttach();document.getElementById(\'chatFile\').click()">📁 '+t('attachFile')+'</button></div>';document.body.appendChild(bg)}
+function closeChatAttach(){const s=document.getElementById('camAttachBack');if(s)s.remove()}
 function openAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='flex'}
 function closeAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='none'}
-function showRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked');lk.title=t('slideLock')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const c=document.getElementById('composer');if(c)c.style.display='none';const r=document.getElementById('recBar');if(r)r.style.display='block';const p=document.getElementById('recPauseBtn');if(p){p.style.display=nativeRec?'none':'block';p.innerHTML='⏸ '+t('pause')}}
-function hideRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const r=document.getElementById('recBar');if(r)r.style.display='none';const c=document.getElementById('composer');if(c)c.style.display='flex';composerInput()}
+function showRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked');lk.title=t('slideLock')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const c=document.getElementById('composer');if(c)c.style.display='none';const r=document.getElementById('recBar');if(r)r.style.display='block';const p=document.getElementById('recPauseBtn');if(p){p.style.display='block';p.innerHTML='■';p.title=t('pause')}}
+function hideRecBar(){vLocked=false;nativePaused=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const r=document.getElementById('recBar');if(r)r.style.display='none';const c=document.getElementById('composer');if(c)c.style.display='flex';composerInput()}
 function vRecTotalMs(){if(!vRec)return 0;return vRec.accMs+(vRec.paused?0:Date.now()-vRec.startTs)}
 function vRecTick(){const t=document.getElementById('recTime');if(t)t.textContent=fmtDur(vRecTotalMs()/1000);if(vAnalyser&&vRec&&!vRec.paused){const buf=new Uint8Array(vAnalyser.fftSize);vAnalyser.getByteTimeDomainData(buf);let pk=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128)/128;if(v>pk)pk=v}vPeaks.push(pk);if(vPeaks.length>300)vPeaks.shift();const w=document.getElementById('recWave');if(w)w.innerHTML=waveBars(vPeaks.slice(-32))}}
 function downsamplePeaks(arr,n){if(!arr.length)return[];const out=[];const step=arr.length/n;for(let i=0;i<n;i++){let mx=0;const a=Math.floor(i*step),b=Math.min(arr.length,Math.floor((i+1)*step));for(let j=a;j<b;j++)if(arr[j]>mx)mx=arr[j];out.push(Math.round(mx*100)/100)}return out}
@@ -1663,7 +1902,7 @@ function micMove(e){
 function lockVoiceRec(){
   vLocked=true;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_SOLID_SVG;lk.classList.add('locked');lk.title=t('voiceLocked')}
   const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='none';
-  /* Locked: recording hands-free chalti rehti hai; sheet mein BARA KAALA SEND button hamesha
+  /* Locked: recording hands-free chalti rehti hai; SEND button lock ke neeche hamesha
      nazar aata hai — usay dabayein to voice send hoti hai. Release par kuch nahi hota. */
 }
 function micRelease(e){
@@ -1676,12 +1915,12 @@ function micClick(e){
   if(vSuppressClick){vSuppressClick=false;return}
   /* tap without hold: recording already started on pointerdown and stays on (tap mode) */
 }
-async function startVoiceRec(){
+async function startVoiceRec(){sendTypingState('recording');
   let stream;
-  /* ORIGINAL VOICE: ask the mic for the raw signal — echo/noise/gain processing OFF.
-     If a phone refuses the raw request, fall back to a plain mic stream (still no
-     transcoding or normalising anywhere in this app). */
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  /* CLEAR VOICE: mic processing ON (echoCancellation + noiseSuppression +
+     autoGainControl, 48kHz) + Opus at 128k — taaki voice bilkul saaf sunai de.
+     If a phone refuses the enhanced request, fall back to a plain mic stream. */
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,sampleRate:48000}})}
   catch(err0){
     try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
     catch(err){
@@ -1694,7 +1933,7 @@ async function startVoiceRec(){
     const src=vAudioCtx.createMediaStreamSource(stream);
     vAnalyser=vAudioCtx.createAnalyser();vAnalyser.fftSize=512;src.connect(vAnalyser);
   }catch(err){vAnalyser=null}
-  const mr=new MediaRecorder(stream);const chunks=[];
+  const mrOpts={audioBitsPerSecond:128000};if(typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported('audio/webm;codecs=opus'))mrOpts.mimeType='audio/webm;codecs=opus';else if(typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported('audio/mp4'))mrOpts.mimeType='audio/mp4';const mr=new MediaRecorder(stream,mrOpts);const chunks=[];
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   vRec={mr:mr,stream:stream,chunks:chunks,startTs:Date.now(),accMs:0,paused:false};
   vPeaks=[];
@@ -1704,12 +1943,18 @@ async function startVoiceRec(){
   setTimeout(()=>{if(vRec)stopVoiceSend()},60000);
 }
 function pauseVoiceRec(){
+  if(nativeRec){
+    if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML='▶';b.title=t('resume')}return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordResume&&nativePaused){try{window.AndroidVoice.recordResume()}catch(e){}nativePaused=false;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML='■';b.title=t('pause')}return}
+    return;
+  }
   if(!vRec)return;
   const b=document.getElementById('recPauseBtn');
-  if(vRec.paused){try{vRec.mr.resume()}catch(e){}vRec.paused=false;vRec.startTs=Date.now();if(b)b.innerHTML='⏸ '+t('pause')}
-  else{try{vRec.mr.pause()}catch(e){}vRec.accMs+=Date.now()-vRec.startTs;vRec.paused=true;if(b)b.innerHTML='▶ '+t('resume')}
+  if(vRec.paused){try{vRec.mr.resume()}catch(e){}vRec.paused=false;vRec.startTs=Date.now();if(b){b.innerHTML='■';b.title=t('pause')}}
+  else{try{vRec.mr.pause()}catch(e){}vRec.accMs+=Date.now()-vRec.startTs;vRec.paused=true;if(b){b.innerHTML='▶';b.title=t('resume')}}
 }
 function cancelVoiceRec(){
+  sendTypingState('idle');
   vLocked=false;
   if(nativeRec){nativeCancel=true;nativeRec=false;if(window.AndroidVoice&&window.AndroidVoice.recordStop)window.AndroidVoice.recordStop();clearInterval(vRecTimer);hideRecBar();return}
   if(!vRec)return;
@@ -1720,18 +1965,19 @@ function cancelVoiceRec(){
   vPeaks=[];hideRecBar();
 }
 async function stopVoiceSend(){
+  sendTypingState('idle');
   vLocked=false;
   if(nativeRec){if(window.AndroidVoice&&window.AndroidVoice.recordStop)window.AndroidVoice.recordStop();return}
   if(!vRec)return;
   const secs=Math.round(vRecTotalMs()/1000);
   const peaks=downsamplePeaks(vPeaks,28);
   const rec=vRec;vRec=null;clearInterval(vRecTimer);
-  const blob=await new Promise(res=>{rec.mr.onstop=()=>res(new Blob(rec.chunks,{type:'audio/webm'}));try{rec.mr.stop()}catch(e){res(new Blob(rec.chunks,{type:'audio/webm'}))}});
+  const mt=(rec.mr&&rec.mr.mimeType)||'audio/webm';const blob=await new Promise(res=>{rec.mr.onstop=()=>res(new Blob(rec.chunks,{type:mt}));try{rec.mr.stop()}catch(e){res(new Blob(rec.chunks,{type:mt}))}});
   rec.stream.getTracks().forEach(x=>x.stop());
   if(vAudioCtx){try{vAudioCtx.close()}catch(e){}vAudioCtx=null;vAnalyser=null}
   hideRecBar();
   if(!blob||!blob.size)return;
-  const f=new File([blob],'voice.webm',{type:'audio/webm'});
+  const f=new File([blob],mt.indexOf('mp4')>=0?'voice.mp4':'voice.webm',{type:mt});
   const url=await uploadFile(f,'voice');if(!url)return;
   const r=await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:url,duration:secs,peaks:peaks});
   if(r.ok){lastChatSig='';refreshChatBox()}else alert(r.error||'');
@@ -1750,7 +1996,7 @@ async function openCamera(){
   try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing},audio:true})}
   catch(e){document.getElementById('chatFile').click();return}
   const ov=document.getElementById('camOverlay');if(!ov)return;
-  const v=document.getElementById('camVideo');v.srcObject=camStream;
+  const v=document.getElementById('camVideo');v.srcObject=camStream;updateTorchBtn();
   ov.style.display='flex';setCamMode(camMode);
 }
 function closeCamera(){
@@ -1767,8 +2013,10 @@ async function switchCamera(){
   if(!camStream)return;
   camFacing=camFacing==='environment'?'user':'environment';
   camStream.getTracks().forEach(x=>x.stop());
-  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing},audio:true});const v=document.getElementById('camVideo');if(v)v.srcObject=camStream;camTorch=false}catch(e){closeCamera()}
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing},audio:true});const v=document.getElementById('camVideo');if(v)v.srcObject=camStream;camTorch=false;updateTorchBtn()}catch(e){closeCamera()}
 }
+
+function updateTorchBtn(){const b=document.getElementById('flashBtn');if(!b)return;let ok=false;try{const tr=camStream&&camStream.getVideoTracks()[0];const caps=tr&&tr.getCapabilities?tr.getCapabilities():null;ok=!!(caps&&caps.torch)}catch(e){ok=false}b.style.display=ok?'':'none';if(!ok)camTorch=false}
 async function toggleFlash(){
   if(!camStream)return;
   const tr=camStream.getVideoTracks()[0];if(!tr)return;
@@ -1796,7 +2044,6 @@ async function shutterPress(){
     const sh=document.getElementById('shutterBtn');if(sh)sh.classList.remove('rec');
     closeCamera();
     if(!blob||!blob.size)return;
-    if(blob.size>20*1024*1024){alert(t('videoLimit'));return}
     const f=new File([blob],'camera.webm',{type:'video/webm'});
     const url=await uploadFile(f,'video');if(!url)return;
     const r=await api('/api/sendinboxmessage',{toId:peer,kind:'video',text:'Video: camera.webm',media:url,size:f.size,duration:secs});
@@ -1861,9 +2108,10 @@ async function checkUnread(){
 /* ================= worker profile + reviews ================= */
 async function renderWorker(app){
   const r=await api('/api/getprofile?id='+peer);const w=r.profile||{fullName:''};
+  if(w&&w.id)tradeSeedById[w.id]=w;
   const rev=await api('/api/listreviews?workerId='+peer);
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div>⭐ '+(rev.avg||'—')+' ('+(rev.reviews||[]).length+' '+t('reviews')+')</div></div>'
-  +((me&&me.role==='worker')?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\')">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true)">📞 '+t('call')+'</button></div>')
+  +((me&&me.role==='worker')?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button></div>')
   +'<div class="divider"></div><h3>'+t('myWorkPosts')+'</h3><div id="workerPosts"><p class="small">...</p></div>'
   +'<div class="divider"></div><h3>'+t('reviews')+'</h3>'
   +((rev.reviews||[]).map(x=>'<div class="listitem">⭐ '+x.stars+' — '+esc(x.text||'')+'</div>').join('')||'<p class="small">—</p>')
@@ -1964,14 +2212,13 @@ function micSVG(){return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="
 function micOffSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="currentColor" stroke="none"/><path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z" fill="currentColor" stroke="none"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'}
 function addPersonSVG(){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M19 8v6M16 11h6"/></svg>'}
 function fmtCallTime(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function updateCallTimerUI(){const s=fmtCallTime(callSecs);const pill=document.getElementById('callTimerPill');if(pill)pill.textContent=s;const mt=document.getElementById('callMinTime');if(mt)mt.textContent=s}
+function updateCallTimerUI(){const s=fmtCallTime(callSecs);const el=document.getElementById('callStatus');if(el&&callTimerRunning){el.textContent=s;el.classList.add('calltimer')}const mt=document.getElementById('callMinTime');if(mt)mt.textContent=s}
 function callOverlayHtml(p,statusText,mode){
   const sub=mode==='incoming'?t('incomingCall'):(callShowE2E?t('e2e'):callStatusTxt||statusText);
   let h='<div class="calloverlay">'
   +'<div class="calltop"><button class="icbtn" onclick="minimiseCall()" aria-label="Minimise">↙</button><button class="icbtn" onclick="showToast(t(\'groupCallNo\'))" aria-label="Add person">'+addPersonSVG()+'</button></div>'
   +'<div class="wa-callname">'+esc(p.fullName||'')+'</div>'
   +'<div class="wa-callsub" id="callStatus">'+sub+'</div>'
-  +(mode==='incoming'?'':'<div><span class="wa-calltimerpill" id="callTimerPill">'+fmtCallTime(callSecs)+'</span></div>')
   +'<div class="wa-callavatar">'+personSVG()+'</div>';
   if(mode==='incoming'){
     h+='<div class="wa-callans"><button class="ans red" onclick="answerCall(false)" aria-label="'+t('decline')+'">✕</button><button class="ans green" onclick="answerCall(true)" aria-label="'+t('answer')+'">📞</button></div><div class="small" style="color:#aebac1">'+t('answer')+' / '+t('decline')+'</div>';
@@ -2001,9 +2248,10 @@ function headerCallBtn(e){if(e&&e.stopPropagation)e.stopPropagation();if(callSta
 function callMenuVoice(){const m=document.getElementById('callMenu');if(m)m.style.display='none';startCall()}
 let toastTimer=null;
 function showToast(msg){const el=document.getElementById('miniToast');if(!el){alert(msg);return}el.textContent=msg;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.display='none'},2500)}
-function startCallTimer(){callSecs=0;clearInterval(callTimer);updateCallTimerUI();callTimer=setInterval(()=>{callSecs++;updateCallTimerUI()},1000)}
+function startCallTimer(){callSecs=0;callTimerRunning=true;clearInterval(callTimer);updateCallTimerUI();callTimer=setInterval(()=>{callSecs++;updateCallTimerUI()},1000)}
 async function startCall(){
   if(!peer||callState)return;
+  if(isOffline){showToast('Internet nahi hai — call nahi ho sakti • No internet — cannot call');return}
   const pres=await api('/api/getpresence?ids='+peer).catch(()=>({presence:[]}));
   const online=!!(pres.presence&&pres.presence[0]&&pres.presence[0].online);
   const r=await api('/api/startcall',{toId:peer});
@@ -2016,11 +2264,10 @@ async function startCall(){
   spkOnBeforeCall=spkOn;spkOn=false;
   renderCallOverlay();
   ringStart(online?'normal':'offline');
-  startCallTimer();
   setTimeout(()=>{if(callState&&callModeCur==='caller'&&callStatusTxt!==t('connected')){callShowE2E=false;const el=document.getElementById('callStatus');if(el)el.textContent=callStatusTxt}},900);
   clearInterval(callPollIv);callPollIv=setInterval(async()=>{
     const st=await api('/api/pollcall?callId='+r.call.id);
-    if(st.state==='accepted'){ringStop();callShowE2E=false;callStatusTxt=t('connected');renderCallOverlay();clearInterval(callPollIv)}
+    if(st.state==='accepted'){ringStop();callShowE2E=false;callStatusTxt=t('connected');renderCallOverlay();startCallTimer();clearInterval(callPollIv)}
     else if(st.state==='declined'||st.state==='noanswer'||st.state==='ended'||st.state==='missed'){ringStop();clearInterval(callPollIv);endCallUI();if(view==='chat')render()}
   },2000);
 }
@@ -2036,7 +2283,7 @@ async function answerCall(accept){
   }else{endCallUI();if(view==='chat')render()}
 }
 async function endCall(){if(!callState)return;ringStop();await api('/api/endcallsignal',{callId:callState.id});endCallUI();if(view==='chat')render()}
-function endCallUI(){if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
+function endCallUI(){if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callTimerRunning=false;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
 function startIncomingPoll(){clearInterval(incomingPoll);incomingPoll=setInterval(async()=>{if(!callState)return clearInterval(incomingPoll);const st=await api('/api/pollcall?callId='+callState.id).catch(()=>null);if(!st)return;if(st.state==='ended'||st.state==='missed'||st.state==='noanswer'||st.state==='none'){clearInterval(incomingPoll);endCallUI();if(view==='chat')render()}},2000)}
 function toggleMute(){micOn=!micOn;const b=document.getElementById('muteBtn');if(b){b.classList.toggle('muted',!micOn);const c=b.querySelector('.c');if(c)c.innerHTML=micOn?micSVG():micOffSVG()}if(micStream)micStream.getAudioTracks().forEach(x=>x.enabled=micOn)}
 function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b){b.classList.toggle('on',spkOn)}if(voiceAudio){try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{voiceAudio.volume=spkOn?1:0.6}catch(e){}}applyRingSink()}
@@ -2096,7 +2343,7 @@ function startLoops(){
   clearInterval(presenceTimer);clearInterval(incomingTimer);clearInterval(unreadTimer);
   askGps();
   setupPush();
-  presenceTimer=setInterval(()=>api('/api/touchpresence',{}),15000);api('/api/touchpresence',{});
+  presenceTimer=setInterval(()=>{if(!isOffline)api('/api/touchpresence',{}).catch(()=>{})},15000);if(!isOffline)api('/api/touchpresence',{}).catch(()=>{});
   unreadTimer=setInterval(checkUnread,5000);checkUnread();
   incomingTimer=setInterval(async()=>{
     if(!me||callState)return;
@@ -2112,6 +2359,14 @@ function showUpdBar(v){updVer=v;var b=document.getElementById('updBar');if(!b)re
 function hideUpdBar(){var b=document.getElementById('updBar');if(b)b.style.display='none'}
 function doAppUpdate(){try{localStorage.setItem('rp_appver',updVer)}catch(e){}location.href=location.origin+location.pathname+'?upd='+encodeURIComponent(updVer)}
 async function checkUpdate(){try{const r=await fetch('/api/version',{cache:'no-store'});const d=await r.json();if(!d||!d.v)return;const cur=String(d.v);let old='';try{old=localStorage.getItem('rp_appver')||''}catch(e){}if(!old){try{localStorage.setItem('rp_appver',cur)}catch(e){}return}if(old!==cur)showUpdBar(cur)}catch(e){}}
+/* Pull-to-refresh: sirf CURRENT page ko usi jagah refresh karein — reload nahi,
+   koi aur page/chat nahi khulta. Home->Home, Inbox->Inbox, chat->usi chat, Profile->Profile. */
+function refreshCurrentView(){
+  if(!me){render();return}
+  if(view==='inbox'){inboxCache='';render();return}
+  if(view==='chat'){refreshChatBox();return}
+  render();
+}
 /* Pull to refresh — Facebook/TikTok style: screen ko neeche khainchein, app refresh ho jayega */
 let ptrStartY=0,ptrPull=0,ptrActive=false,ptrReady=false;
 function ptrEl(){return document.getElementById('ptr')}
@@ -2120,14 +2375,89 @@ function ptrReset(){const e=ptrEl();if(!e)return;e.classList.remove('on','loadin
 function ptrBlocked(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))return true;const m=document.getElementById('modal');if(m&&m.innerHTML.trim())return true;const c=document.getElementById('callui');if(c&&c.innerHTML.trim())return true;return false}
 document.addEventListener('touchstart',e=>{if(e.touches.length!==1||ptrBlocked())return;if(e.target&&e.target.closest&&e.target.closest('#chatBox'))return;if((window.scrollY||document.documentElement.scrollTop||0)>0)return;ptrStartY=e.touches[0].clientY;ptrActive=true},{passive:true});
 document.addEventListener('touchmove',e=>{if(!ptrActive)return;const dy=e.touches[0].clientY-ptrStartY;if(dy<=0){ptrReset();return}const el=ptrEl();if(!el)return;e.preventDefault();ptrPull=Math.min(dy,120);el.style.transform='translateY('+(-105+ptrPull/120*105)+'%)';el.classList.add('on');ptrReady=ptrPull>=80;const tx=ptrTxtEl();if(tx)tx.textContent=t(ptrReady?'ptrRelease':'ptrPull')},{passive:false});
-document.addEventListener('touchend',()=>{if(!ptrActive)return;ptrActive=false;if(ptrReady){const el=ptrEl();if(el){el.classList.add('loading');const tx=ptrTxtEl();if(tx)tx.textContent=t('ptrLoading')}setTimeout(()=>location.reload(),250)}else ptrReset()});
+document.addEventListener('touchend',()=>{if(!ptrActive)return;ptrActive=false;if(ptrReady){const el=ptrEl();if(el){el.classList.add('loading');const tx=ptrTxtEl();if(tx)tx.textContent=t('ptrLoading')}setTimeout(()=>{ptrReset();refreshCurrentView()},250)}else ptrReset()});
+/* ================= offline mode — app khulta hai baghair internet ke, message queue hota hai ================= */
+let isOffline=!navigator.onLine;
+function registerOfflineSW(){try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}}catch(e){}}
+function updateOffBar(){var b=document.getElementById('offBar');if(!b)return;b.style.display=isOffline?'block':'none'}
+function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({id:me.id,fullName:me.fullName,role:me.role,photo:me.facePhoto||'',verified:me.verified||0,trade:me.trade||'',email:me.email||'',mobile:me.mobile||'',otpVerified:!!me.otpVerified,savedAt:Date.now()}))}catch(e){}}
+function loadCachedMe(){try{var s=localStorage.getItem('rp_me');if(!s)return null;var d=JSON.parse(s);return d&&d.id?d:null}catch(e){return null}}
+function saveInboxSnap(){try{if(me)localStorage.setItem('rp_inbox_'+me.id,JSON.stringify({chats:inboxChats,html:inboxCache,savedAt:Date.now()}))}catch(e){}}
+function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_'+me.id);if(!s)return;var d=JSON.parse(s);if(d&&d.chats){inboxChats=d.chats;if(d.html)inboxCache=d.html}}catch(e){}}
+function saveChatSnap(pid){try{var c=chatCache[pid];if(!c||!me)return;localStorage.setItem('rp_chat_'+me.id+'_'+pid,JSON.stringify({profile:c.profile,msgs:(c.msgs||[]).slice(-50),online:!!c.online,savedAt:Date.now()}))}catch(e){}}
+function loadChatSnap(pid){try{if(!me)return null;var s=localStorage.getItem('rp_chat_'+me.id+'_'+pid);if(!s)return null;var d=JSON.parse(s);return d&&d.msgs?d:null}catch(e){return null}}
+function saveHomeSnap(){try{localStorage.setItem('rp_home',JSON.stringify({users:homeStatsCache.users||0,workers:homeStatsCache.workers||0,savedAt:Date.now()}))}catch(e){}}
+function loadHomeSnap(){try{var s=localStorage.getItem('rp_home');if(!s)return;var d=JSON.parse(s);if(d)homeStatsCache={users:d.users||0,workers:d.workers||0}}catch(e){}}
+function outboxKey(){return me?('rp_outbox_'+me.id):'rp_outbox'}
+function loadOutbox(){try{var a=JSON.parse(localStorage.getItem(outboxKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function saveOutbox(q){try{localStorage.setItem(outboxKey(),JSON.stringify(q))}catch(e){}}
+function queuedForPeer(pid){if(!me)return[];return loadOutbox().filter(function(x){return x.peerId===pid})}
+function chatMsgsWithQueued(serverMsgs){if(!me)return serverMsgs||[];var q=queuedForPeer(peer);if(!q.length)return serverMsgs||[];var all=(serverMsgs||[]).slice();q.forEach(function(x){all.push({id:x.qid,fromId:me.id,toId:x.peerId,kind:x.kind||'text',text:x.text,createdAt:x.createdAt,status:'queued'})});all.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});return all}
+function noteQueuedInInbox(item){try{var c=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===item.peerId});if(c){c.last={kind:'text',text:item.text,createdAt:item.createdAt}}else{var p=(peerProfile&&peerProfile.id===item.peerId)?peerProfile:{id:item.peerId,fullName:''};inboxChats.unshift({peer:p,last:{kind:'text',text:item.text,createdAt:item.createdAt}})}inboxCache=inboxHtml();saveInboxSnap()}catch(e){}}
+function queueOfflineMsg(txt){
+  var qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  var item={qid:qid,peerId:peer,kind:'text',text:txt,createdAt:Date.now()};
+  var q=loadOutbox();
+  if(q.length>=50){showToast('Offline queue full — pehle internet aane dein • Queue is full');return}
+  q.push(item);saveOutbox(q);
+  noteQueuedInInbox(item);
+  var box=document.getElementById('chatBox');
+  if(box){var cur=chatCache[peer];var msgs=cur?cur.msgs:[];var all=chatMsgsWithQueued(msgs);box.innerHTML=chatHtml(all);box.scrollTop=box.scrollHeight;lastChatSig=chatSig(all);alignVoicePills()}
+}
+let flushing=false;
+async function flushOutbox(){
+  if(flushing||isOffline||!me)return;flushing=true;
+  try{
+    var q=loadOutbox();
+    while(q.length){
+      var item=q[0],r=null;
+      try{r=await withTimeout(api('/api/sendinboxmessage',{toId:item.peerId,kind:'text',text:item.text,clientMsgId:item.qid}),15000)}catch(e){r=null}
+      q=loadOutbox();
+      if(r&&r.ok){q=q.filter(function(x){return x.qid!==item.qid});saveOutbox(q)}
+      else if(r&&!r.ok){showToast(r.error||'Message nahi bheja ja saka');break}
+      else{isOffline=true;updateOffBar();break}
+    }
+  }finally{flushing=false}
+  if(view==='chat')refreshChatBox();else if(view==='inbox')renderInbox(document.getElementById('app'));
+}
+let probing=false;
+async function probeNet(){
+  if(probing)return;probing=true;
+  try{await withTimeout(fetch('/api/version',{cache:'no-store'}).then(function(r){return r.json()}),5000);if(isOffline){isOffline=false;updateOffBar();flushOutbox()}}
+  catch(e){if(!isOffline){isOffline=true;updateOffBar()}}
+  finally{probing=false}
+}
+window.addEventListener('online',function(){probeNet()});
+window.addEventListener('offline',function(){isOffline=true;updateOffBar()});
+setInterval(probeNet,10000);
+/* 1x pill ko .tm time+ticks block ke BILKUL upar centre karein: pill ka centre
+   .tm text ke centre ke barabar ho (user: picture wala "thoda sa idhar" nahi,
+   code se exact centre — marginRight measure karke lagta hai, pixel offset copy nahi). */
+function alignVoicePills(){
+  try{
+    document.querySelectorAll('.bubble.voicebubble').forEach(function(b){
+      var pill=b.querySelector('.vspeed'), tm=b.querySelector('.tm');
+      if(!pill||!tm)return;
+      var tw=tm.getBoundingClientRect().width, pw=pill.getBoundingClientRect().width;
+      if(tw>0&&pw>0){pill.style.marginRight=Math.max(0,(tw-pw)/2)+'px'}
+    });
+  }catch(e){}
+  try{bindMsgReactions()}catch(e){}
+}
+window.addEventListener('resize',function(){alignVoicePills()});
 (async()=>{
   applyTheme();
+  registerOfflineSW();
+  loadHomeSnap();
   token=loadToken();
   if(token){
-    const who=await fetch('/api/whoami',{headers:{'x-token':token}}).then(r=>r.json()).catch(()=>({ok:false}));
-    if(who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;startLoops();restoreView()}else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token')}
+    let who=null,whoErr=null;
+    try{who=await withTimeout(fetch('/api/whoami',{headers:{'x-token':token}}).then(function(r){return r.json()}),8000)}catch(e){whoErr=e}
+    if(who&&who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;syncFcmToken();saveCachedMe();startLoops();restoreView()}
+    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;restoreView();loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online}}}}
+    else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');try{localStorage.removeItem('rp_me')}catch(e){}}
   }
+  updateOffBar();
   render();
   const _pt=ptrTxtEl();if(_pt)_pt.textContent=t('ptrPull');
   checkUpdate();

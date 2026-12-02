@@ -174,6 +174,8 @@ body.inboxlocked .inboxcard{height:calc(100dvh - var(--topbars,0px));min-height:
 body.inboxlocked .inboxcard .inboxlist{padding-bottom:96px}
 /* GREEN-GAP FIX (Verification tab, 2 Dec 2026): main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so at max scroll a ~40px strip of the dark-green body background showed below the short verified card. 70px lands the card flush with the nav. Scoped to verify/verifyedit only — Home/Inbox/Profile/login untouched. */
 body.verifytab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+/* PROFILE BOTTOM SPACING (2 Dec 2026): same green-gap math as Verification — main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so a ~40px strip of dark-green body showed below the counters line. 70px lands the counters flush with the nav. Scoped to profile only — Home/Inbox/Verification untouched. Counters keep a 28px gap ABOVE them (margin in renderProfile) so they don't look stuck to the Help Centre card. */
+body.profiletab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .wa-chatcard .wa-head{flex:none;position:relative;top:auto}
 .wa-chatcard .wa-chatbox{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .wa-chatcard .wa-composer{flex:none}
@@ -599,6 +601,7 @@ async function render(){
   document.documentElement.style.overflow=view==='chat'?'hidden':'';
   document.body.classList.toggle('inboxlocked',view==='inbox');
   document.body.classList.toggle('verifytab',view==='verify'||view==='verifyedit');
+  document.body.classList.toggle('profiletab',view==='profile');
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='trade'&&b.dataset.v==='home')||(view==='verifyedit'&&b.dataset.v==='verify')));
   document.getElementById('bottomnav').style.display=(me&&view!=='chat')?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=me?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   const app=document.getElementById('app');
@@ -1181,7 +1184,7 @@ async function renderProfile(app){
   +'<input type="file" id="fProfPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
   /* Work posts — Facebook-style: small Post box on the profile opens the composer (photo + optional text) */
   +(me.role==='worker'?'<div class="postrow" onclick="openPostComposer()">'+photoHtml(me,'postav')+'<span class="postph">'+t('postMind')+'</span><span style="font-size:18px;line-height:1">📷</span></div>':'')
-  +'<div class="card"><h3 style="margin-top:0">'+t('myWorkPosts')+'</h3><div id="myPosts"><p class="small">...</p></div></div>'
+  +(me.role==='customer'?'':'<div class="card"><h3 style="margin-top:0">'+t('myWorkPosts')+'</h3><div id="myPosts"><p class="small">...</p></div></div>')
   /* Help Centre card */
   +'<div class="card"><h3 style="margin-top:0">🆘 '+t('helpCentre')+'</h3>'
   +'<label>Send Email</label><input value="rozgerpakistan@gmail.com" disabled>'
@@ -1190,7 +1193,7 @@ async function renderProfile(app){
   +'<div class="err" id="eHelp"></div>'
   +'<button class="btn orange" onclick="sendHelpRequest()">Send Help Request</button></div>'
   +(IS_APK?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
-  +'<p class="small" style="text-align:center;margin-top:12px">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
+  +'<p class="small" style="text-align:center;margin:28px 0 0">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
   loadMyPosts();updateNotifLine();}catch(e){ app.innerHTML='<div class="card"><h3>Profile error</h3><p class="small">'+esc(String(e&&e.message||e))+'</p><p class="small">Home par wapas ja kar dobara Profile dabayein.</p></div>'; }
 }
 function pProvChange(){refreshCity('pProv','pCity')}
@@ -1961,7 +1964,7 @@ const WA_TICK2='<svg class="wa-tick" viewBox="0 0 18 11" width="17" height="12" 
 const CLOCK_SVG='<svg class="tick-clock" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7V12h3.5"/></svg>';
 function senderAvatar(m){const mine=m.fromId===me.id;const p=mine?me:peerProfile;const src=p&&p.facePhoto?p.facePhoto:'';const read=m.status==='read'||!!m.read;const av=src?'<img class="vavatar" src="'+esc(src)+'">':'<div class="vavatar" style="display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#54656F" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></div>';return '<span class="vavwrap">'+av+(mine?'<span class="vmic'+(read?' on':'')+'">'+micSVG()+'</span>':'')+'</span>'}
 /* ---- message reactions: long-press popup, 5 emojis in the user's exact voice order ---- */
-const REACT_EMOJIS=['👍','❤️','😮','🥲','😡'];
+const REACT_EMOJIS=['👍🏻','❤️','😂','😮','🥲','😡'];
 let reactPopMid=null, lpTimer=null, selMid=null;
 /* Delete-for-me (client-side only — server.js untouched, is liye doosre bande ki chat se delete nahi hota): chhupaye gaye message ids is device par save rehte hain. */
 function hiddenMsgIds(){try{return new Set(JSON.parse(localStorage.getItem('rp_hidden_'+(me&&me.id||''))||'[]'))}catch(e){return new Set()}}

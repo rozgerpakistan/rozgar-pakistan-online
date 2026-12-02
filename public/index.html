@@ -166,11 +166,11 @@ main.chatmain{padding:0}
 body.chatlocked,body.chatlocked html{overflow:hidden;height:100%}
 body.chatlocked main{padding:0}
 body.chatlocked #bottomnav{display:none!important}
-body.chatlocked .wa-chatcard{height:100vh;height:100dvh;margin:0;border-radius:0}
+body.chatlocked .wa-chatcard{height:calc(100vh - var(--topbars,0px));height:calc(100dvh - var(--topbars,0px));margin:0;border-radius:0}
 body.chatlocked .wa-chatcard .wa-head{position:relative;z-index:5}
 body.inboxlocked,body.inboxlocked html{overflow:hidden;height:100%}
 body.inboxlocked main{padding:0}
-body.inboxlocked .inboxcard{height:100dvh;min-height:0;margin:0;border-radius:0;box-shadow:none}
+body.inboxlocked .inboxcard{height:calc(100dvh - var(--topbars,0px));min-height:0;margin:0;border-radius:0;box-shadow:none}
 body.inboxlocked .inboxcard .inboxlist{padding-bottom:96px}
 /* GREEN-GAP FIX (Verification tab, 2 Dec 2026): main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so at max scroll a ~40px strip of the dark-green body background showed below the short verified card. 70px lands the card flush with the nav. Scoped to verify/verifyedit only — Home/Inbox/Profile/login untouched. */
 body.verifytab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -579,6 +579,8 @@ function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;va
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
 function setSignupRole(r){signupRole=r;render()}
 function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
+/* Verification form: server ke per-field errors ko usi field par dikhayein — CNIC dup -> CNIC field par 'Already Use', mobile dup -> mobile field par 'Already Account'. Returns true agar map ho gaya. */
+function verifyFieldErr(r){if(!r||r.ok)return false;if(r.field==='cnicNumber'){fieldErr('eVCnicNum',r.error||t('alreadyUse'));fieldErr('eVSubmit','');fieldErr('ePSave','');return true}if(r.field==='mobile'){fieldErr('eVMobile',r.error||'Already Account');fieldErr('eVSubmit','');fieldErr('ePSave','');return true}return false}
 
 /* ================= render ================= */
 async function render(){
@@ -1103,12 +1105,12 @@ async function submitVerify(){
   const trade=isW?document.getElementById('vTrade').value:'';
   const exp=isW?document.getElementById('vExp').value:'';
   const up=await api('/api/updateprofile',{fullName:name,mobile,email,province:prov,city,mohalla,address,mohallaStreet,trade,experience:exp,role:verifyRole,facePhoto:faceUrl||undefined,cnicFront:cnicFUrl||undefined,cnicBack:cnicBUrl||undefined,cnicNumber:cnicNum||undefined,cnicName:name});
-  if(!up.ok){fieldErr('eVSubmit',up.error||'');return}
+  if(!up.ok){if(!verifyFieldErr(up))fieldErr('eVSubmit',up.error||'');return}
   me=up.profile;
   if(!isW){alert(t('custVerified'));custEdit=false;view='verify';render();return}
   if(isW&&(!cnicFUrl&&!me.cnicFront||!cnicBUrl&&!me.cnicBack||!faceUrl&&!me.facePhoto)){fieldErr('eVSubmit',t('reqCnic'));return}
   const r=await api('/api/verifyprofile',{cnicFront:cnicFUrl||me.cnicFront||'',cnicBack:cnicBUrl||me.cnicBack||'',facePhoto:faceUrl||me.facePhoto||'',cnicNumber:cnicNum,cnicName:name});
-  if(!r.ok){fieldErr('eVSubmit',r.error||'');return}
+  if(!r.ok){if(!verifyFieldErr(r))fieldErr('eVSubmit',r.error||'');return}
   if(r.profile)me=r.profile;
   alert(t('verifySent'));view='verify';render();
 }
@@ -1157,7 +1159,7 @@ async function saveIdDetails(){
   const _cnNumEl=document.getElementById('vCnicNumber');const _cnNum=_cnNumEl?_cnNumEl.value.replace(/\D/g,''):'';
   if(verifyRole==='worker'&&_cnNum.length!==13){fieldErr('eVCnicNum',t('reqCnicNum'));return}
   const up=await api('/api/updateprofile',{fullName:name,mobile,trade,province:prov,city,mohalla,address,mohallaStreet,experience:exp,role:verifyRole,cnicNumber:_cnNum||undefined,cnicName:verifyRole==='worker'?name:undefined});
-  if(!up.ok){fieldErr('ePSave',up.error||'');return}
+  if(!up.ok){if(!verifyFieldErr(up))fieldErr('ePSave',up.error||'');return}
   me=up.profile;fieldErr('ePSave',t('sent'));render();
 }
 async function sendHelpRequest(){
@@ -1384,6 +1386,17 @@ function renderOwnerUser(app){
   if(isW&&u.trade)h+='<div style="margin-top:6px">'+tradeBadge(u)+'</div>';
   h+='<div class="small" style="margin-top:6px">'+esc([u.province,u.city,u.mohalla,u.mohallaStreet].filter(Boolean).join(' → '))+'</div><div class="small">'+esc(u.email||'')+' • '+esc(u.mobile||'')+'</div>'+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div></div>';
   if(isW){
+
+    /* CNIC (Owner detail) — verified worker ki CNIC Front/Back photos + number + details APPROVAL KE BAAD BHI dikhte hain; check page jaisa, tap-to-zoom (openPhotoViewer). Customer ki koi CNIC nahi hoti. */
+    h+='<h3 style=\"margin-top:18px\">🪪 CNIC</h3><div style=\"background:#f7f7f7;border-radius:10px;padding:10px 12px;margin-top:6px\">'
+      +'<div class=\"small\"><b>CNIC:</b> '+esc(u.cnicNumber||'—')+'</div>'
+      +(u.cnicName?'<div class=\"small\"><b>'+t('nameOnCnic')+':</b> '+esc(u.cnicName)+'</div>':'')
+      +(u.experience?'<div class=\"small\"><b>'+t('experience')+':</b> '+esc(u.experience)+'</div>':'')
+      +'</div>'
+  +'<div class="photolabel" style="margin-top:18px">'+t('cnicFront')+'</div>'
+  +(u.cnicFront?'<img class="cnicimg" src="'+esc(u.cnicFront)+'" onclick="openPhotoViewer(\''+esc(u.cnicFront)+'\',\''+t('cnicFront')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(u.cnicFront)+'\',\''+t('cnicFront')+'\')">'+t('verCheckZoomFront')+'</span></div>':'<p class="small">—</p>')
+  +'<div class="photolabel" style="margin-top:18px">'+t('cnicBack')+'</div>'
+  +(u.cnicBack?'<img class="cnicimg" src="'+esc(u.cnicBack)+'" onclick="openPhotoViewer(\''+esc(u.cnicBack)+'\',\''+t('cnicBack')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(u.cnicBack)+'\',\''+t('cnicBack')+'\')">'+t('verCheckZoomBack')+'</span></div>':'<p class="small">—</p>');
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn small" style="background:#f57c00" onclick="adminSuspend(\''+u.id+'\',24)">⏸ '+t('suspend24')+'</button><button class="btn small" style="background:#e65100" onclick="adminSuspend(\''+u.id+'\',168)">🕐 '+t('suspend7')+'</button>'+(susp?'<button class="btn small" onclick="adminSuspend(\''+u.id+'\',0)">'+t('unsuspend')+'</button>':'')+'<button class="btn small '+(u.blocked?'':'red')+'" onclick="adminBlock(\''+u.id+'\','+(u.blocked?0:1)+')">'+(u.blocked?t('unblock'):'⛔ '+t('blockPerm'))+'</button></div>';
     h+='<h3 style="margin-top:18px">📱 '+t('devDetails')+'</h3><div style="background:#f7f7f7;border-radius:10px;padding:10px 12px;margin-top:6px">'
       +'<div class="small"><b>'+t('devId')+':</b> '+esc(u.deviceId||'—')+'</div>'
@@ -1876,7 +1889,7 @@ function msgHtml(m){
   if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}
   return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+esc(m.text||'')+tm+rch+'</div>';
 }
-async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt})}catch(e){r=null}if(!r){isOffline=true;updateOffBar();queueOfflineMsg(txt);return}if(!r.ok)alert(r.error||'');else{lastChatSig='';refreshChatBox()}}
+async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{lastChatSig='';refreshChatBox()}}
 async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');
   // Limits (user-confirmed 2 Dec 2026): photo max 50 MB; video max 60 sec + max 80 MB. Size pehle check hoti hai (upload se pehle), phir video ki duration.
   if(!isVid&&f.size>50*1024*1024){alert(t('photoTooBig'));return}
@@ -2471,10 +2484,11 @@ window.addEventListener('beforeunload',()=>{if(me)api('/api/gooffline',{})});
    panel too; coming back re-renders, so an open panel shows the PIN screen again. */
 document.addEventListener('visibilitychange',()=>{if(document.hidden){lockOwner()}else if(isOwnerView(view)){render()}});
 let updVer='';
-function showUpdBar(v){updVer=v;var b=document.getElementById('updBar');if(!b)return;b.style.display='block';b.innerHTML='<div style="background:#1b7a43;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:999"><span>\u2b06\ufe0f '+t('updateAvail')+'</span><span><button onclick="doAppUpdate()" style="background:#fff;color:#1b7a43;border:0;border-radius:8px;padding:6px 12px;font-weight:700">'+t('updateNow')+'</button> <button onclick="hideUpdBar()" style="background:transparent;color:#fff;border:1px solid #fff;border-radius:8px;padding:6px 10px">'+t('updateLater')+'</button></span></div>'}
-function hideUpdBar(){var b=document.getElementById('updBar');if(b)b.style.display='none'}
+function showUpdBar(v){updVer=v;var b=document.getElementById('updBar');if(!b)return;b.style.display='block';syncTopBars();b.innerHTML='<div style="background:#1b7a43;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:999"><span>\u2b06\ufe0f '+t('updateAvail')+'</span><span><button onclick="doAppUpdate()" style="background:#fff;color:#1b7a43;border:0;border-radius:8px;padding:6px 12px;font-weight:700">'+t('updateNow')+'</button> <button onclick="hideUpdBar()" style="background:transparent;color:#fff;border:1px solid #fff;border-radius:8px;padding:6px 10px">'+t('updateLater')+'</button></span></div>'}
+function hideUpdBar(){var b=document.getElementById('updBar');if(b)b.style.display='none';syncTopBars()}
 function doAppUpdate(){try{localStorage.setItem('rp_appver',updVer)}catch(e){}location.href=location.origin+location.pathname+'?upd='+encodeURIComponent(updVer)}
-async function checkUpdate(){try{const r=await fetch('/api/version',{cache:'no-store'});const d=await r.json();if(!d||!d.v)return;const cur=String(d.v);let old='';try{old=localStorage.getItem('rp_appver')||''}catch(e){}if(!old){try{localStorage.setItem('rp_appver',cur)}catch(e){}return}if(old!==cur)showUpdBar(cur)}catch(e){}}
+async function checkUpdate(){try{const r=await fetch('/api/version?_='+Date.now(),{cache:'no-store'});const d=await r.json();if(!d||!d.v)return;const cur=String(d.v);let old='';try{old=localStorage.getItem('rp_appver')||''}catch(e){}if(!old){try{localStorage.setItem('rp_appver',cur)}catch(e){}return}if(old!==cur)showUpdBar(cur)}catch(e){}}
+setInterval(checkUpdate,60000);
 /* Pull-to-refresh: sirf CURRENT page ko usi jagah refresh karein — reload nahi,
    koi aur page/chat nahi khulta. Home->Home, Inbox->Inbox, chat->usi chat, Profile->Profile. */
 function refreshCurrentView(){
@@ -2495,7 +2509,8 @@ document.addEventListener('touchend',()=>{if(!ptrActive)return;ptrActive=false;i
 /* ================= offline mode — app khulta hai baghair internet ke, message queue hota hai ================= */
 let isOffline=!navigator.onLine;
 function registerOfflineSW(){try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}}catch(e){}}
-function updateOffBar(){var b=document.getElementById('offBar');if(!b)return;b.style.display=isOffline?'block':'none'}
+function syncTopBars(){try{var t=0;var o=document.getElementById('offBar');if(o&&o.style.display!=='none')t+=o.offsetHeight||0;var u=document.getElementById('updBar');if(u&&u.style.display!=='none')t+=u.offsetHeight||0;document.documentElement.style.setProperty('--topbars',t+'px')}catch(e){}}
+function updateOffBar(){var b=document.getElementById('offBar');if(!b)return;b.style.display=isOffline?'block':'none';syncTopBars()}
 function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({id:me.id,fullName:me.fullName,role:me.role,photo:me.facePhoto||'',verified:me.verified||0,trade:me.trade||'',email:me.email||'',mobile:me.mobile||'',otpVerified:!!me.otpVerified,savedAt:Date.now()}))}catch(e){}}
 function loadCachedMe(){try{var s=localStorage.getItem('rp_me');if(!s)return null;var d=JSON.parse(s);return d&&d.id?d:null}catch(e){return null}}
 function saveInboxSnap(){try{if(me)localStorage.setItem('rp_inbox_'+me.id,JSON.stringify({chats:inboxChats,html:inboxCache,savedAt:Date.now()}))}catch(e){}}
@@ -2531,21 +2546,22 @@ async function flushOutbox(){
       q=loadOutbox();
       if(r&&r.ok){q=q.filter(function(x){return x.qid!==item.qid});saveOutbox(q)}
       else if(r&&!r.ok){showToast(r.error||'Message nahi bheja ja saka');break}
-      else{isOffline=true;updateOffBar();break}
+      else{probeNet();break}
     }
   }finally{flushing=false}
   if(view==='chat')refreshChatBox();else if(view==='inbox')renderInbox(document.getElementById('app'));
 }
-let probing=false;
+let probing=false;let probeTimer=null;
+function scheduleProbe(){try{clearTimeout(probeTimer)}catch(e){}probeTimer=setTimeout(probeNet,isOffline?3000:15000)}
 async function probeNet(){
   if(probing)return;probing=true;
-  try{await withTimeout(fetch('/api/version',{cache:'no-store'}).then(function(r){return r.json()}),5000);if(isOffline){isOffline=false;updateOffBar();flushOutbox()}}
+  try{await withTimeout(fetch('/api/version?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}),5000);if(isOffline){isOffline=false;updateOffBar();flushOutbox();checkUpdate()}}
   catch(e){if(!isOffline){isOffline=true;updateOffBar()}}
-  finally{probing=false}
+  finally{probing=false;scheduleProbe()}
 }
 window.addEventListener('online',function(){probeNet()});
-window.addEventListener('offline',function(){isOffline=true;updateOffBar()});
-setInterval(probeNet,10000);
+window.addEventListener('offline',function(){probeNet()});
+scheduleProbe();probeNet();
 /* 1x pill ko .tm time+ticks block ke BILKUL upar centre karein: pill ka centre
    .tm text ke centre ke barabar ho (user: picture wala "thoda sa idhar" nahi,
    code se exact centre — marginRight measure karke lagta hai, pixel offset copy nahi). */
@@ -2560,7 +2576,7 @@ function alignVoicePills(){
   }catch(e){}
   try{bindMsgReactions()}catch(e){}
 }
-window.addEventListener('resize',function(){alignVoicePills()});
+window.addEventListener('resize',function(){alignVoicePills();syncTopBars()});
 (async()=>{
   applyTheme();
   registerOfflineSW();

@@ -458,6 +458,7 @@ let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=
 let signupRole='worker';
 let homeStatsCache={users:0,workers:0}; // Home counters: painted instantly from cache, patched in background
 let callState=null, callTimer=null, callSecs=0, callTimerRunning=false, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false;
+let rtcPc=null, rtcSigIv=null, rtcSeenIdx=-1, rtcPendingIce=[], rtcRole=null, callAudio=null; /* WebRTC real call voice: peer connection + signal poll + remote audio */
 let spkOnBeforeCall=null; /* caller earpiece rule: dial se pehle wali speaker setting, call khatam par wapas */
 let deviceId=localStorage.getItem('rp_device')||'';
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
@@ -2204,7 +2205,7 @@ function ringStart(kind){
 }catch(e){}}
 function ringStop(){try{if(window.AndroidVoice&&window.AndroidVoice.stopRingtone)window.AndroidVoice.stopRingtone()}catch(e){}if(ringAudio){clearInterval(ringAudio.iv);if(ringAudio.vib)clearInterval(ringAudio.vib);try{if(navigator.vibrate)navigator.vibrate(0)}catch(e){}if(ringAudio.el){try{ringAudio.el.pause()}catch(e){}try{ringAudio.el.srcObject=null}catch(e){}try{ringAudio.el.remove()}catch(e){}}if(ringAudio.loopEl){try{ringAudio.loopEl.pause()}catch(e){}try{ringAudio.loopEl.remove()}catch(e){}}try{ringAudio.ctx.close()}catch(e){}ringAudio=null}}
 /* Browsers block sound until the user taps once: if a ring is already playing, any tap resumes it. */
-document.addEventListener('pointerdown',()=>{if(ringAudio){if(ringAudio.ctx&&ringAudio.ctx.resume)ringAudio.ctx.resume();if(ringAudio.el&&!spkOn)ringAudio.el.play().catch(()=>{})}},{passive:true});
+document.addEventListener('pointerdown',()=>{if(ringAudio){if(ringAudio.ctx&&ringAudio.ctx.resume)ringAudio.ctx.resume();if(ringAudio.el&&!spkOn)ringAudio.el.play().catch(()=>{})}if(callAudio&&callAudio.paused){callAudio.play().catch(()=>{})}},{passive:true});
 document.addEventListener('click',e=>{const m=document.getElementById('callMenu');if(m&&m.style.display!=='none'&&!(e.target&&e.target.closest&&e.target.closest('.callmenuwrap')))m.style.display='none'});
 function personSVG(){return '<svg viewBox="0 0 24 24" fill="#6b5ce7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6z"/></svg>'}
 function spkSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>'}
@@ -2249,6 +2250,77 @@ function callMenuVoice(){const m=document.getElementById('callMenu');if(m)m.styl
 let toastTimer=null;
 function showToast(msg){const el=document.getElementById('miniToast');if(!el){alert(msg);return}el.textContent=msg;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.display='none'},2500)}
 function startCallTimer(){callSecs=0;callTimerRunning=true;clearInterval(callTimer);updateCallTimerUI();callTimer=setInterval(()=>{callSecs++;updateCallTimerUI()},1000)}
+/* ================= WebRTC REAL call voice (2 Dec 2026) =================
+   Dono taraf real two-way awaaz: RTCPeerConnection dono sides, mic dono sides.
+   Signalling /api/callsignal se (offer/answer/ICE) — server par pehle se maujood hai.
+   Google public STUN only (stun:stun.l.google.com:19302), NO TURN — kuch sakht
+   networks par call voice na chale to yehi limit hai, app ki ghalti nahi.
+   Mic: opus codec, 48kHz, echoCancellation + noiseSuppression + autoGainControl ON.
+   Remote awaaz: dedicated <audio id="callRemoteAudio"> — earpiece rule wahi:
+   dial par speaker OFF (earpiece), user Speaker dabaye to loudspeaker.
+   Timer / ringback / wording / status sab wahi — is block se kuch nahi badla. */
+const RTC_STUN={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+function ensureCallAudio(){if(callAudio)return callAudio;const a=document.createElement('audio');a.id='callRemoteAudio';a.autoplay=true;a.playsInline=true;a.style.display='none';document.body.appendChild(a);callAudio=a;return a}
+function applyCallAudioSink(){if(!callAudio)return;try{if(callAudio.setSinkId)callAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{callAudio.volume=1}catch(e){}}
+async function rtcSend(type,data){if(!callState)return;try{await api('/api/callsignal',{callId:callState.id,type:type,data:data})}catch(e){}}
+function rtcFlushIce(){if(!rtcPc||!rtcPc.remoteDescription||!rtcPendingIce.length)return;const q=rtcPendingIce.splice(0);q.forEach(c=>{try{rtcPc.addIceCandidate(new RTCIceCandidate(c)).catch(()=>{})}catch(e){}})}
+async function rtcApplySignal(s){
+  if(!rtcPc)return;
+  try{
+    if(s.type==='offer'&&rtcRole==='callee'){
+      await rtcPc.setRemoteDescription(new RTCSessionDescription(JSON.parse(s.data)));
+      const ans=await rtcPc.createAnswer();await rtcPc.setLocalDescription(ans);
+      rtcSend('answer',JSON.stringify(rtcPc.localDescription));rtcFlushIce();
+    }else if(s.type==='answer'&&rtcRole==='caller'){
+      await rtcPc.setRemoteDescription(new RTCSessionDescription(JSON.parse(s.data)));rtcFlushIce();
+    }else if(s.type==='ice'){
+      const cand=JSON.parse(s.data);
+      if(rtcPc.remoteDescription){try{await rtcPc.addIceCandidate(new RTCIceCandidate(cand))}catch(e){}}
+      else rtcPendingIce.push(cand);
+    }
+  }catch(e){}
+}
+function rtcPollSignals(){
+  clearInterval(rtcSigIv);
+  rtcSigIv=setInterval(async()=>{
+    if(!callState||!rtcPc){clearInterval(rtcSigIv);return}
+    const r=await api('/api/callsignal?callId='+callState.id).catch(()=>null);
+    if(!r||!r.ok||!Array.isArray(r.signals))return;
+    for(const s of r.signals){if(s.idx>rtcSeenIdx){rtcSeenIdx=s.idx;await rtcApplySignal(s)}}
+  },1000);
+}
+async function startRtc(role){
+  if(!callState||rtcPc)return;
+  rtcRole=role;rtcSeenIdx=-1;rtcPendingIce=[];
+  if(typeof RTCPeerConnection==='undefined'){showToast('Is browser mein call voice nahi chalti');return}
+  try{rtcPc=new RTCPeerConnection(RTC_STUN)}catch(e){rtcPc=null;return}
+  const audioEl=ensureCallAudio();
+  rtcPc.ontrack=(ev)=>{try{if(ev.streams&&ev.streams[0]){audioEl.srcObject=ev.streams[0];applyCallAudioSink();audioEl.play().catch(()=>{})}}catch(e){}};
+  rtcPc.onicecandidate=(ev)=>{if(ev.candidate)rtcSend('ice',JSON.stringify(ev.candidate))};
+  /* Audio m-line hamesha rahe — mic mile ya na mile, dusri taraf ki awaaz sunai de. */
+  try{rtcPc.addTransceiver('audio',{direction:'sendrecv'})}catch(e){}
+  /* Opus codec pehle (browser default bhi opus hai, ye sirf pakka karta hai). */
+  try{
+    const caps=(window.RTCRtpSender&&RTCRtpSender.getCapabilities)?RTCRtpSender.getCapabilities('audio'):null;
+    const opus=caps&&caps.codecs?caps.codecs.filter(c=>c.mimeType&&c.mimeType.toLowerCase()==='audio/opus'):[];
+    if(opus.length)rtcPc.getTransceivers().forEach(tr=>{try{if(tr.setCodecPreferences)tr.setCodecPreferences(opus)}catch(e){}});
+  }catch(e){}
+  rtcPollSignals();
+  if(role==='caller'){
+    try{const offer=await rtcPc.createOffer();await rtcPc.setLocalDescription(offer);rtcSend('offer',JSON.stringify(rtcPc.localDescription))}catch(e){}
+  }
+  /* CLEAR mic: wahi clarity settings jo voice message mein hain (48kHz + processing ON). */
+  let stream=null;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,sampleRate:48000}})}
+  catch(e0){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e1){stream=null}}
+  if(stream){micStream=stream;stream.getAudioTracks().forEach(tr=>{try{rtcPc.addTrack(tr,stream)}catch(e){}})}
+  else showToast('Mic nahi mila — awaaz nahi jayegi • Mic not found');
+}
+function stopRtc(){
+  clearInterval(rtcSigIv);rtcSigIv=null;rtcSeenIdx=-1;rtcPendingIce=[];rtcRole=null;
+  if(rtcPc){try{rtcPc.close()}catch(e){}rtcPc=null}
+  if(callAudio){try{callAudio.pause()}catch(e){}try{callAudio.srcObject=null}catch(e){}}
+}
 async function startCall(){
   if(!peer||callState)return;
   if(isOffline){showToast('Internet nahi hai — call nahi ho sakti • No internet — cannot call');return}
@@ -2267,7 +2339,7 @@ async function startCall(){
   setTimeout(()=>{if(callState&&callModeCur==='caller'&&callStatusTxt!==t('connected')){callShowE2E=false;const el=document.getElementById('callStatus');if(el)el.textContent=callStatusTxt}},900);
   clearInterval(callPollIv);callPollIv=setInterval(async()=>{
     const st=await api('/api/pollcall?callId='+r.call.id);
-    if(st.state==='accepted'){ringStop();callShowE2E=false;callStatusTxt=t('connected');renderCallOverlay();startCallTimer();clearInterval(callPollIv)}
+    if(st.state==='accepted'){if(!callTimerRunning){ringStop();callShowE2E=false;callStatusTxt=t('connected');renderCallOverlay();startCallTimer();startRtc('caller')}}
     else if(st.state==='declined'||st.state==='noanswer'||st.state==='ended'||st.state==='missed'){ringStop();clearInterval(callPollIv);endCallUI();if(view==='chat')render()}
   },2000);
 }
@@ -2279,14 +2351,14 @@ async function answerCall(accept){
     callModeCur='caller';callMinimised=false;callShowE2E=false;callStatusTxt=t('connected');
     renderCallOverlay();
     startCallTimer();
-    try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}
+    startRtc('callee');
   }else{endCallUI();if(view==='chat')render()}
 }
 async function endCall(){if(!callState)return;ringStop();await api('/api/endcallsignal',{callId:callState.id});endCallUI();if(view==='chat')render()}
-function endCallUI(){if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callTimerRunning=false;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
+function endCallUI(){stopRtc();if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callTimerRunning=false;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
 function startIncomingPoll(){clearInterval(incomingPoll);incomingPoll=setInterval(async()=>{if(!callState)return clearInterval(incomingPoll);const st=await api('/api/pollcall?callId='+callState.id).catch(()=>null);if(!st)return;if(st.state==='ended'||st.state==='missed'||st.state==='noanswer'||st.state==='none'){clearInterval(incomingPoll);endCallUI();if(view==='chat')render()}},2000)}
 function toggleMute(){micOn=!micOn;const b=document.getElementById('muteBtn');if(b){b.classList.toggle('muted',!micOn);const c=b.querySelector('.c');if(c)c.innerHTML=micOn?micSVG():micOffSVG()}if(micStream)micStream.getAudioTracks().forEach(x=>x.enabled=micOn)}
-function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b){b.classList.toggle('on',spkOn)}if(voiceAudio){try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{voiceAudio.volume=spkOn?1:0.6}catch(e){}}applyRingSink()}
+function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b){b.classList.toggle('on',spkOn)}if(voiceAudio){try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{voiceAudio.volume=spkOn?1:0.6}catch(e){}}if(callAudio){try{if(callAudio.setSinkId)callAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{callAudio.volume=1}catch(e){}}applyRingSink()}
 /* ================= web push notifications (app band hone par bhi) ================= */
 const VAPID_PUBLIC='BMz-T71CwyQ0OuhmVjMqMNaY_ber3dtpFYPYougFN6gZX4ud29HeCCgmHDfKJgNvsPZfrb_sKt7jMnouBCFIeZw';
 let pushSubscribed=false;

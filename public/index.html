@@ -32,12 +32,6 @@ body.dark .inbox-search{background:#1e3a2d}
 .inbox-chip.on{background:#d9f2e5;border-color:#bfe3cf;color:#0b3d2e}
 body.dark .inbox-chip{background:#1e3a2d;color:#eef6f1;border-color:#2c4a3a}
 body.dark .inbox-chip.on{background:#14532d;color:#fff;border-color:#14532d}
-.empty-wrap{text-align:center;padding:40px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px}
-.empty-icon{width:96px;height:96px;border-radius:50%;background:#e7f6ee;display:flex;align-items:center;justify-content:center;font-size:46px}
-.empty-title{font-size:21px;font-weight:800;color:#0b3d2e;margin:20px 0 4px}
-.empty-ur{font-size:17px;color:#0b3d2e;margin:0}
-body.dark .empty-title,body.dark .empty-ur{color:#eef6f1}
-body.dark .empty-icon{background:#1e3a2d}
 .favstar{background:transparent;border:0;font-size:20px;cursor:pointer;padding:2px 4px;line-height:1;color:#999;flex:none}
 .favstar.on{color:#f5b301}
 body.dark .card{background:#122b21;color:#eef6f1}
@@ -154,6 +148,8 @@ body.inboxlocked,body.inboxlocked html{overflow:hidden;height:100%}
 body.inboxlocked main{padding:0}
 body.inboxlocked .inboxcard{height:100dvh;min-height:0;margin:0;border-radius:0;box-shadow:none}
 body.inboxlocked .inboxcard .inboxlist{padding-bottom:96px}
+/* GREEN-GAP FIX (Verification tab, 2 Dec 2026): main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so at max scroll a ~40px strip of the dark-green body background showed below the short verified card. 70px lands the card flush with the nav. Scoped to verify/verifyedit only — Home/Inbox/Profile/login untouched. */
+body.verifytab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .wa-chatcard .wa-head{flex:none;position:relative;top:auto}
 .wa-chatcard .wa-chatbox{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .wa-chatcard .wa-composer{flex:none}
@@ -294,26 +290,6 @@ body.dark .emojipop{background:#1d4a34}
 body.dark .subbox{background:#24382d}
 body.dark .subbox .subt{color:#eef6f1}
 body.dark .subbox .subs{color:#a9c4b2}
-/* --- Verification Pending card (Option 2, user pick 2 Dec 2026): green header + 3 steps --- */
-.pendbadge{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:#fef3c7;color:#92400e;border:1px solid #fbbf24;vertical-align:middle;white-space:nowrap}
-.pend2head{background:linear-gradient(135deg,#0b7a3e,#128a4c);color:#fff;padding:18px 16px 14px;text-align:center}
-.pend2clock{font-size:38px;line-height:1}
-.pend2head h2{font-size:20px;margin:4px 0 0;color:#fff}
-.pend2urdu{font-size:14px;opacity:.92;margin-top:2px}
-.pend2steps{margin-top:16px}
-.pend2step{display:flex;gap:10px;padding:9px 2px;align-items:flex-start}
-.pend2dot{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;background:#0b7a3e}
-.pend2dot.now{background:#f59e0b}
-.pend2dot.todo{background:#d0d5dd;color:#667085}
-.pend2step b{font-size:14.5px;display:block;color:#111}
-.pend2step span{font-size:12.5px;color:#667085}
-.pend2bar{height:8px;background:#e4e7ec;border-radius:10px;overflow:hidden;margin:12px 2px 4px}
-.pend2bar i{display:block;height:100%;width:66%;background:linear-gradient(90deg,#0b7a3e,#f59e0b);border-radius:10px}
-.pend2barlbl{font-size:12px;color:#667085;text-align:center}
-body.dark .pend2step b{color:#eef6f1}
-body.dark .pend2step span,body.dark .pend2barlbl{color:#a9c4b4}
-body.dark .pend2dot.todo{background:#2c4a3a;color:#a9c4b4}
-body.dark .pend2bar{background:#24382d}
 body.dark .vowner{color:#57d977}
 body.dark .vlock{background:#1e3a2d;color:#eef6f1;border-color:#2c4a3a}
 .cp-lock{width:76px;height:76px;border-radius:50%;background:#0b9e4b;color:#fff;font-size:36px;display:flex;align-items:center;justify-content:center;margin:-54px auto 4px;box-shadow:0 2px 12px rgba(0,0,0,.3)}
@@ -368,9 +344,8 @@ body.dark .notifbar{background:#122b21;color:#eef6f1;border-color:#2c4a3a}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
 .overlay .box{background:#fff;color:#111;border-radius:16px;padding:16px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
 body.dark .overlay .box{background:#122b21;color:#eef6f1}
-.cropwrap{width:100%;aspect-ratio:1/1;overflow:hidden;position:relative;background:#222;border-radius:12px;touch-action:none}
-.cropguide{position:absolute;inset:8px;border:2px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none;z-index:2}
-.cropwrap img{position:absolute;max-width:none;cursor:grab;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.cropwrap{width:100%;height:280px;overflow:hidden;position:relative;background:#222;border-radius:12px;touch-action:none}
+.cropwrap img{position:absolute;max-width:none;cursor:grab}
 .center{text-align:center}
 .link{color:#0b7a3e;font-weight:700;cursor:pointer;text-decoration:underline}
 body.dark .link{color:#7ddba4}
@@ -382,47 +357,6 @@ body.dark .divider{border-color:#2c4a3a}
 .listitem{padding:10px 2px;border-bottom:1px solid #e5e5e5;cursor:pointer}
 body.dark .listitem{border-color:#2c4a3a}
 .badge{background:var(--red);color:#fff;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700}
-
-/* Owner verification check (Option 1, 2 Dec 2026): big face, full CNIC, tap-to-zoom viewer. */
-.bigface{width:132px;height:132px;border-radius:50%;object-fit:cover;border:4px solid #0b7a3e;display:block;margin:6px auto 0;cursor:zoom-in}
-.cnicimg{width:100%;border-radius:10px;border:1px solid #ddd;display:block;cursor:zoom-in}
-.zoomchip{display:inline-block;background:#e8f5ee;color:#0b7a3e;border:1px solid #bfe3cd;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;margin-top:6px;cursor:zoom-in}
-.photolabel{font-size:13px;font-weight:700;color:#0b3d2e;margin:14px 0 6px}
-.detailrow{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
-.detailrow b{min-width:118px;color:#555;font-weight:600}
-.detailrow span{color:#111;overflow-wrap:anywhere;min-width:0;word-break:break-word}
-.matchok{color:#0b7a3e;font-weight:700}
-.reportbox{background:#fdeceb;border:1px solid #f5c6c0;border-radius:10px;padding:10px 12px;margin-top:8px}
-body.dark .zoomchip{background:#1d4a34;color:#7ddba4;border-color:#2c4a3a}
-body.dark .photolabel{color:#cfe8d8}
-body.dark .detailrow{border-bottom-color:#2c4a3a}
-body.dark .detailrow b{color:#a9c4b4}
-body.dark .detailrow span{color:#eef6f1}
-body.dark .reportbox{background:#3a1d1a;border-color:#6b2d28}
-/* Photo viewer: full-screen, drag to pan, pinch / +/- to zoom. */
-.pvwrap{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:120;display:flex;flex-direction:column;color:#fff}
-.pvtop{display:flex;align-items:center;gap:10px;padding:12px 14px;flex:none}
-.pvtop b{flex:1;font-size:16px;text-align:center}
-.pvclose{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;flex:none}
-.pvstage{flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none}
-.pvstage img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform-origin:center;user-select:none;-webkit-user-drag:none;touch-action:none;cursor:grab}
-.pvbar{flex:none;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
-.pvbar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:48px;height:48px;font-size:24px;font-weight:700;cursor:pointer}
-.pvbar .pvzoom{font-size:15px;font-weight:700;min-width:52px;text-align:center}
-.pvbar .pvreset{background:none;border:1px solid rgba(255,255,255,.4);border-radius:20px;width:auto;height:auto;padding:8px 14px;font-size:14px}
-/* Reject reason popup: same centred Option A popup as Change Password, red icon. */
-.cp-lock.red{background:#d92d20}
-/* Rejected verification card (worker side): reason INSTEAD of the Pending card. */
-.rejcard{background:#fdeceb;border:1px solid #f5c6c0;border-radius:12px;padding:14px;margin-bottom:12px}
-body.dark .rejcard{background:#3a1d1a;border-color:#6b2d28}
-.rejcard .rejtitle{color:#d92d20;font-weight:800;font-size:18px}
-.rejcard .rejreason{margin-top:8px;font-size:16px;font-weight:700;word-break:break-word}
-/* Pending row (Option 2, 2 Dec 2026): small round face with green ring + name + Worker/trade + amber Pending pill. */
-.avatar.ring{border:2px solid #0b7a3e}
-.pendpill{background:#fff3cd;color:#7a5b00;border-radius:12px;padding:3px 8px;font-size:11px;font-weight:700;white-space:nowrap}
-.pendcount{background:#fff3cd;color:#7a5b00;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700}
-body.dark .pendpill{background:#5a4310;color:#ffe08a}
-body.dark .pendcount{background:#5a4310;color:#ffe08a}
 </style></head>
 <body>
 <div id="ptr"><span class="ptrspin">↻</span><span id="ptrTxt"></span></div>
@@ -455,7 +389,6 @@ let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=
 let signupRole='worker';
 let homeStatsCache={users:0,workers:0}; // Home counters: painted instantly from cache, patched in background
 let callState=null, callTimer=null, callSecs=0, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false;
-let rtcPc=null, rtcLocal=null, rtcRemoteAudio=null, rtcSignalIv=null, rtcAppliedIdx=-1, rtcIceFailed=false, rtcPendingIce=[];
 let spkOnBeforeCall=null; /* caller earpiece rule: dial se pehle wali speaker setting, call khatam par wapas */
 let deviceId=localStorage.getItem('rp_device')||'';
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rp_device',deviceId);}
@@ -498,13 +431,12 @@ try{localStorage.removeItem('rp_theme')}catch(e){}
 if(window.matchMedia){var _sysMq=matchMedia('(prefers-color-scheme: dark)');var _sysMqH=function(e){theme=e.matches?'dark':'light';applyTheme()};if(_sysMq.addEventListener)_sysMq.addEventListener('change',_sysMqH);else if(_sysMq.addListener)_sysMq.addListener(_sysMqH)}
 const PRIVACY=typeof PRIVACY_URL!=='undefined'?PRIVACY_URL:'';
 const T={
-ur:{navHome:'ہوم',navFriends:'دوست',navInbox:'ان باکس',navProfile:'پروفائل',navVerification:'تصدیق',chooseRole:'آپ کون ہیں؟',postYourWork:'اپنا کام پوسٹ کریں',postWorkCaption:'اپنے کام کے بارے میں لکھیں...',postWork:'پوسٹ کریں',postDelete:'حذف کریں',postDeleteConfirm:'Ye post delete karein?',postMakePrivate:'🔒 پرائیویٹ کریں',postMakePublic:'🌍 پبلک کریں',postPrivateOnly:'🔒 پرائیویٹ — صرف آپ دیکھ سکتے ہیں',postEditTitle:'پوسٹ میں ترمیم کریں',postRowHint:'اپنے کام کی تصویر یا اپڈیٹ شیئر کریں...',postMind:"What's on your mind?",like:'Like',comments:'تبصرے',writeComment:'تبصرہ لکھیں...',noPosts:'ابھی کوئی پوسٹ نہیں ہے۔',noComments:'ابھی کوئی تبصرہ نہیں ہے۔',photoFirst:'پہلے کام کی تصویر چنیں۔',myWorkPosts:'میرے کام کی پوسٹس',workerVerifyFirst:'پہلے اپنی ID verification مکمل کریں — CNIC اور face photo — پھر میسج کر سکیں گے۔',welcomeBack:'خوش آمدید',signInCont:'جاری رکھنے کے لیے سائن ان کریں',createAcc:'نیا اکاؤنٹ بنائیں',signUpCont:'اپنا اکاؤنٹ بنائیں',emailMob:'ای میل (یوزر نیم) یا موبائل نمبر',password:'پاس ورڈ',fullName:'پورا نام (جیسا CNIC پر ہے)',confirmPass:'پاس ورڈ دوبارہ لکھیں',remember:'Remember me — keep me logged in',rememberExp:'اس پر ٹک کریں اور صحیح ای میل اور پاس ورڈ سے ایپ آپ کو لاگ ان رکھے گی — بار بار لاگ ان کرنے کی ضرورت نہیں۔',login:'لاگ ان',signup:'سائن اپ',noAcc:"اکاؤنٹ نہیں ہے؟",haveAcc:'پہلے سے اکاؤنٹ ہے؟',atLeast:'کم از کم 6 حروف',emailPh:'name@example.com یا 03XX-XXXXXXX',homeSub:'گھر بیٹھے روزگار ڈھونڈیں، باہر جانے کی ضرورت نہیں',needWork:'مجھے کام کروانا ہے',allWork:'تمام کام',listen:'سنیں',stopListening:'سننا بند کریں',voicePlaying:'آواز چل رہی ہے...',province:'صوبہ',city:'شہر / ضلع',pickProvCity:'پہلے اپنا صوبہ چنیں، پھر اپنا شہر چنیں، پھر اپنے شہر کا محلہ/علاقہ چنیں',workersHere:'اس جگہ کے ورکر',noWorkers:'اس شہر میں کوئی تصدیق شدہ ورکر نہیں۔',message:'میسج',call:'کال',verified:'تصدیق شدہ',notVerified:'تصدیق نہیں ہوئی',verifyAcc:'اپنا اکاؤنٹ تصدیق کریں',worker:'ورکر',workersList:'ورکرز',customer:'کسٹمر',customersList:'کسٹمرز',mobile:'موبائل نمبر',skill:'آپ کا کام / مہارت',experience:'تجربہ',address:'محلہ + گلی + مکان نمبر',mainAddress:'مین ایڈریس',mainAddressPh:'اپنا مکمل گھر کا پتہ لکھیں — علاقہ، گلی، مکان نمبر، شہر',emailAddr:'ای میل ایڈریس',otpCode:'6 ہندسوں کا OTP کوڈ',sendOtp:'ای میل سے OTP بھیجیں',sendOtpShort:'OTP بھیجیں',resendOtp:'OTP دوبارہ بھیجیں',cnicFront:'CNIC سامنے والی طرف',cnicBack:'CNIC پچھلی طرف',facePhoto:'آپ کے چہرے کی تصویر',withoutMask:'بغیر ماسک کے',verifyNow:'تصدیق کریں ✅',cnicNote:'یہ تصاویر صرف مالک کو دکھائی جاتی ہیں — کوئی اور صارف نہیں دیکھ سکتا۔',otpNote:'OTP: پہلے ای میل OTP بھیجیں، کوڈ 20 منٹ تک درست ہے۔ کوڈ ان باکس میں آتا ہے، نہ ملے تو اسپام چیک کریں۔',alreadyUse:'Already Use',verifySent:'تصدیق مالک کو بھیج دی گئی — وہ 24 گھنٹے میں منظور یا مسترد کرے گا۔',needVerifyMsg:'پہلے اپنا اکاؤنٹ تصدیق کریں — پورا نام، موبائل، مکمل پتہ اور ای میل OTP — تب ہی میسج کر سکیں گے۔',verifySentence:'جب تک آپ کا اکاؤنٹ تصدیق نہیں ہے، تب تک آپ کے ساتھ کوئی کسٹمر رابطہ نہیں کر سکے گا۔',totalUsers:'کل صارفین',totalWorkers:'کل ورکر',edit:'ترمیم',logout:'لاگ آؤٹ',monthlySub:'ماہانہ سبسکرپشن',ownerAdmin:'مالک / ایڈمن 👑',helpCentre:'مدد مرکز — Rozgar Pakistan',privacy:'پرائیویسی پالیسی',dark:'ڈارک',light:'لائٹ',friends:'دوست',friendReq:'دوست کی درخواستیں',addPeople:'لوگ شامل کریں',noReqs:'ابھی کوئی نئی friend request نہیں ہے۔',noMorePeople:'ابھی add کرنے کے لیے اور کوئی نہیں ہے۔',seeAll:'سب دیکھیں',accept:'قبول کریں',reject:'مسترد کریں',inbox:'ان باکس',inboxSearch:'تلاش کریں',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'ابھی کوئی چیٹ نہیں۔',typeMsg:'میسج',voiceMsg:'آواز والا میسج',missedCall:'مسڈ وائس کال',tapCallBack:'واپس کال کرنے کے لیے دبائیں',voiceCall:'وائس کال',noAnswer:'جواب نہیں ملا',online:'آن لائن',offline:'آف لائن',calling:'Calling',ringing:'Ringing',connected:'کال جڑ گئی — بات کریں۔',endCall:'کال ختم کریں',answer:'اٹھائیں',decline:'مسترد کریں',mute:'خاموش',speaker:'اسپیکر',spkOnTxt:'🔊 Speaker ON — loudspeaker (تیز آواز)',spkOffTxt:'🔇 Speaker OFF — earpiece (کان والا اسپیکر)',mic:'مائیک',incomingCall:'آنے والی کال',reviews:'جائزے',writeReview:'جائزہ لکھیں',yourReview:'اپنا جائزہ لکھیں...',submit:'جمع کرائیں',badReviews:'خراب جائزے',pendingVerify:'زیر التواء تصدیق',approve:'منظور کریں',block:'بلاک کریں',blockPerm:'ہمیشہ کے لیے بلاک کریں',unblock:'ان بلاک کریں',deleteUser:'اکاؤنٹ حذف کریں',confirmDeleteUser:'Ye account delete ho jayega — 30 din ke andar restore ho sakta hai.',userDeleted:'Account delete kar diya gaya.',deletedAccounts:'حذف شدہ اکاؤنٹس',deletedOn:'حذف ہوا',daysLeft:'دن باقی',restore:'بحال کریں',restored:'Account wapis aa gaya.',restoreExpired:'30 din guzar gaye — account hamesha ke liye delete ho gaya.',deleteMyAccount:'اپنا اکاؤنٹ حذف کریں',confirmDeleteMyAccount:'Apna account delete karna hai? 30 din ke andar dobara login karke khud wapis aa sakte hain — ya Owner restore kar sakta hai.',myAccountDeleted:'Apka account delete ho gaya — 30 din ke andar dobara login karke wapis aa sakte hain, ya Owner restore kar sakta hai.',allUsers:'تمام صارفین',reports:'رپورٹس',reportProb:'مسئلہ / فراڈ کی اطلاع دیں',send:'بھیجیں',sent:'بھیج دیا گیا۔',back:'واپس',save:'محفوظ کریں',changePhoto:'تصویر تبدیل کریں',username:'یوزر نیم',currentPass:'موجودہ پاس ورڈ',changePass:'پاس ورڈ تبدیل کریں',editSecurity:'Security Edit',nameLocked:'CNIC wala naam — ye change nahi ho sakta.',newPass:'نیا پاس ورڈ',confirmNewPass:'نیا پاس ورڈ دوبارہ لکھیں',passChanged:'Password badal gaya.',passMismatch:'Dono naye password ek jaise nahi.',passShort:'Naya password kam az kam 6 harf ka ho.',nameApproval:'نام کی تبدیلی مالک کی منظوری کے بعد لگے گی۔',photoTooBig:'تصویر 5 MB سے زیادہ نہیں۔',videoLimit:'ویڈیو 1 منٹ / 20 MB سے زیادہ نہیں۔',locSent:'لوکیشن بھیج دی گئی۔',sending:'بھیج رہے ہیں...',enterCodeFirst:'پہلے ای میل لکھ کر OTP بھیجیں۔',wrongCode:'غلط کوڈ — دوبارہ لکھیں۔',codeExpired:'کوڈ ختم ہو گیا — دوبارہ بھیجیں۔',otpOk:'OTP تصدیق ہو گیا۔',custVerified:'Email OTP se verify ho gaya — customer ko approval ya blue tick nahi milta.',photoMust:'Profile Picture Must — apni asli face photo lagayein, baghair mask ke. Mask wali photo acceptable nahi hai.',facePhotoShort:'Apni real face photo lagayein — baghair mask ke.',reqPhotoWorker:'Worker ke liye apni real face photo lagana zaruri hai — baghair mask ke. Pehle photo lagayein, phir Save karein.',photo:'تصویر',video:'ویڈیو',location:'لوکیشن',chooseFile:'فائل چنیں',noFile:'کوئی فائل نہیں چنی گئی',years:'سال',choose:'چنیں',typeOwn:'اپنا ایریا خود لکھیں',streetHouse:'محلہ، گلی، مکان نمبر لکھیں',area:'ایریا',mohallaStreet:'محلہ / گلی',mohallaStreetPh:'جیسے قائم آباد، گلی نمبر 3، مکان نمبر 12',areaPh:'اپنا ایریا لکھیں',reqName:'نام',reqMobile:'موبائل نمبر',reqSkill:'مہارت',reqCity:'شہر',reqStreet:'محلہ / گلی',reqEmail:'ای میل',reqCnic:'CNIC سامنے + پچھلی طرف اور تصویر لازمی ہے۔',reqCnicNum:'Apna 13 hindson wala CNIC number likhein.',reqOtp:'پہلے ای میل OTP تصدیق کریں۔',sentOtp:'کوڈ بھیج دیا گیا۔',noProvider:'ای میل بھیجنے والا ابھی سیٹ نہیں — مالک سے کہیں کہ OTP والا سسٹم لگائیں۔',ownerPin:'مالک کا PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Owner PIN بنائیں',confirmPin:'PIN دوبارہ لکھیں (Confirm PIN)',pinSetOk:'PIN لگ گیا — اب اسی PIN سے Owner Panel کھلے گا۔',pinMismatch:'دونوں PIN ایک جیسے نہیں — دوبارہ لکھیں۔',pinShort:'PIN کم از کم 4 ہندسے کا ہو۔',noPinSet:'Owner PIN ابھی سیٹ نہیں — نیچے اپنا پسندیدہ PIN بنائیں۔',changePin:'PIN تبدیل کریں',oldPin:'پرانا PIN',newPin:'نیا PIN',confirmNewPin:'نیا PIN دوبارہ لکھیں',pinChanged:'PIN تبدیل ہو گیا۔',deviceGps:'ڈیوائس / لوکیشن',customerNoTick:'کسٹمر — ای میل OTP سے تصدیق شدہ، کوئی ٹک نہیں۔',onlyVerified:'صرف تصدیق شدہ ورکر دکھائے جاتے ہیں۔',custOnlyWorkers:'کسٹمر صرف ورکر سے رابطہ کر سکتا ہے۔',recording:'ریکارڈ ہو رہا ہے... دبانے پر رکے گا',slideLock:'↑ اوپر کریں — لاک کریں',voiceLocked:'🔒 لاک ہو گیا — بھیجنے کے لیے Send دبائیں',tapToPlay:'سننے کے لیے دبائیں',gallery:'گیلری',camera:'کیمرہ',attach:'منسلک کریں',pause:'وقفہ',resume:'جاری رکھیں',today:'آج',yesterday:'کل',callHistoryNote:'کال کی تفصیل صرف اسی چیٹ میں دکھتی ہے۔',homeAddNumber:'موبائل نمبر شامل کریں',suspend:'Suspend karein',suspend24:'24 ghante suspend',suspend7:'7 din suspend',unsuspend:'Suspend khatam karein',suspended:'Suspend hai',suspendedUntil:'Suspend hai — kab tak',cnicName:'CNIC par likha naam',nameOnCnic:'CNIC wala naam',accountName:'Account ka naam',nameMatch:'✅ Naam same hai',nameMismatch:'❌ Naam same NAHI hai — check karein',checkPhoto:'Profile photo aur CNIC photo milayein — kya dono mein wohi banda hai?',reportedBy:'Kis ne report kiya',reportedPerson:'Kis ke khilaf report',chatWith:'Us se chat karein',tapToOpen:'Detail dekhne ke liye dabayein',viewMap:'Map par dekhein',reviewBy:'Review kis ne kiya',reviewAgainst:'Review kis ke khilaf',suspendDone:'Suspend kar diya gaya.',suspendLifted:'Suspend khatam kar diya gaya.',confirmSuspend:'Suspend karein?',lastLogin:'Aakhri login',devDetails:'ڈیوائس کی تفصیل',devId:'ڈیوائس ID',phoneModel:'فون کا ماڈل',curLoc:'موجودہ لوکیشن',ipAddr:'IP ایڈریس',locPerm:'لوکیشن کی اجازت',locOn:'ON — لوکیشن دی گئی ہے',locOff:'OFF — لوکیشن نہیں دی گئی',noActionCust:'کسٹمر — کسٹمر کے لیے کوئی کارروائی نہیں۔',backUsers:'← تمام صارفین',userProfile:'صارف کی پروفائل',blockedTxt:'بلاک ہے',updateAvail:'Naya update aa gaya hai',updateNow:'Update karein',updateLater:'Baad mein',ptrPull:'Neeche khainchein — refresh karein',ptrRelease:'Chhor dein — refresh ho jayega',ptrLoading:'Refresh ho raha hai...',groupCallNo:'Group call abhi nahi hai.',e2e:'🔒 End-to-end encrypted',reopenCall:'Call wapas kholein',notifPrompt:'Notifications ON karein taaki message, voice, photo/video aur call ki khabar app band hone par bhi mile — Allow dabayein',notifAllow:'Allow',notifLater:'Baad mein',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Notifications ON karein',notifDenied:'Notifications band hain — phone ki Settings se Allow karein.',recVoiceBar:'Record voice message',accVerified:'اکاؤنٹ تصدیق شدہ',verifiedByOwner:'Rozgar Pakistan کے مالک سے تصدیق شدہ',editDetails:'اپنی تفصیل بدلیں',saveChanges:'تبدیلیاں محفوظ کریں',cnicLocked:'CNIC نمبر تبدیل نہیں ہو سکتا۔',newEmailOtp:'نئے ای میل پر OTP بھیجیں اور کوڈ لکھیں۔',emailOtpReq:'پہلے نئے ای میل کا OTP تصدیق کریں۔',detailsSaved:'تفصیل محفوظ ہو گئی۔',lblName:'پورا نام',lblWork:'کام',lblEmail:'ای میل',yourDetails:'آپ کی تفصیل',emailVerified:'ای میل تصدیق شدہ',custEmailOnlyNote:'صرف آپ کا ای میل تصدیق شدہ ہے۔ آپ کا نام اور پتہ جیسا آپ نے لکھا ہے ویسا ہی ہے — Rozgar Pakistan نے اس کی جانچ نہیں کی۔',forgotPass:'Password bhool gaye?',fpTitle:'Password Reset karein',fpEmailHint:'Apna email likhein — code sirf verified account par bheja jata hai.',fpSendCode:'Code bhejein',fpCode:'Reset Code',fpEnterCode:'Pehle 6 harf ka code likhein.',fpResetBtn:'Password Reset karein',fpCodeSent:'Code bhej diya gaya — apna email inbox dekhein (Spam bhi check karein).',fpDone:'Password badal gaya — ab naye password se login karein.',verPendTitle:'Verification Pending',verPendUrdu:'تصدیق زیر التواء ہے — 24 گھنٹے میں فیصلہ ہوگا',verPendStep1:'Documents received',verPendStep2:'Owner review — in progress',verPendStep2Sub:'Malik aapki verification check kar raha hai',verPendStep3:'Approved — Blue Tick',verPendStep3Sub:'Approve hote hi aapke naam ke saath blue tick aa jayega',verPendBar:'Step 2 of 3 — Owner ke paas hai',verPendBadge:'Pending',verPendWait:'Approval ka intezar karein — form dobara nahi bhara ja sakta.',verCheck:'Verification Check',verCheckFaceQ:'Face Photo — check karein, kya yehi banda hai?',verCheckZoom:'🔍 Tap to zoom',verCheckZoomFront:'🔍 Tap to zoom — CNIC Front',verCheckZoomBack:'🔍 Tap to zoom — CNIC Back',verCheckDetails:'Details — CNIC se milayein',verCheckNewName:'New name',verCheckReadReport:'⚠️ Approve karne se pehle report zaroor parhein',verCheckRejectNote:'Reject par reason likhna hoga',rejectReasonTitle:'Reject karein — wajah likhein',rejectReasonHint:'Worker ko ye wajah dikhegi — saaf likhein taaki woh theek karke dobara submit kar sake.',rejectReasonLbl:'Reject karne ki wajah',rejectReasonPh:'Jaise: Aapka NIC clear nahi tha',confirmReject:'Reject karein',reasonRequired:'Pehle wajah likhein.',verRejectedTitle:'Verification reject ho gayi',verRejectedReason:'Wajah',verRejectedFix:'Upar likhi wajah theek karein, phir neeche se dobara submit karein.',pvZoomReset:'Reset'},
-en:{navHome:'Home',navFriends:'Friends',navInbox:'Inbox',navProfile:'Profile',navVerification:'Verification',chooseRole:'Who are you?',postYourWork:'Post your work',postWorkCaption:'Write about your work...',postWork:'Post',postDelete:'Delete',postDeleteConfirm:'Delete this post?',postMakePrivate:'🔒 Make Private',postMakePublic:'🌍 Make Public',postPrivateOnly:'🔒 Private — only you can see it',postEditTitle:'Edit Post',postRowHint:'Share an update or work photo...',postMind:"What's on your mind?",like:'Like',comments:'Comments',writeComment:'Write a comment...',noPosts:'No posts yet.',noComments:'No comments yet.',photoFirst:'Choose a work photo first.',myWorkPosts:'My Work Posts',workerVerifyFirst:'Complete your ID verification first — CNIC and face photo — then you can message.',welcomeBack:'Welcome Back',signInCont:'Sign in to continue',createAcc:'Create Account',signUpCont:'Create your account',emailMob:'Email (Username) or Mobile Number',password:'Password',fullName:'Full Name (as on CNIC)',confirmPass:'Confirm Password',remember:'Remember me — keep me logged in',rememberExp:'Tick this and, with the correct email and password, the app keeps you logged in — no need to log in again and again.',login:'Login',signup:'Sign Up',noAcc:"Don't have an account?",haveAcc:'Already have an account?',atLeast:'At least 6 characters',emailPh:'name@example.com or 03XX-XXXXXXX',homeSub:'Find work from home, no need to go out',needWork:'I need work done',allWork:'All Work',listen:'Listen',stopListening:'Stop Listening',voicePlaying:'Voice playing...',province:'Province',city:'City / District',pickProvCity:'First choose your province, then your city, then your city mohalla/area',workersHere:'Workers in this place',noWorkers:'No verified worker in this city.',message:'Message',call:'Call',verified:'Verified',notVerified:'Not Verified',verifyAcc:'Verify your account',worker:'Worker',workersList:'Workers',customer:'Customer',customersList:'Customers',mobile:'Mobile Number',skill:'Your Work / Skill',experience:'Experience',address:'Mohalla + Street + House No.',mainAddress:'Main Address',mainAddressPh:'Write your full home address — area, street, house no., city',emailAddr:'Email Address',otpCode:'6-Digit OTP Code',sendOtp:'Send OTP by Email',sendOtpShort:'Send OTP',resendOtp:'Resend OTP',cnicFront:'CNIC Front Side',cnicBack:'CNIC Back Side',facePhoto:'Your Face Photo',withoutMask:'without mask',verifyNow:'Verify Now ✅',cnicNote:'These photos are shown ONLY to the Owner — no other user can see them.',otpNote:'OTP: first send Email OTP, code is valid for 20 minutes. Code arrives in Inbox, if not found check Spam.',alreadyUse:'Already Use',verifySent:'Verification sent to the Owner — he will approve or reject within 24 hours.',needVerifyMsg:'First complete your verification — full name, mobile, full address and Email OTP — only then can you message.',verifySentence:'Jab tak aapka account verify nahi hai, tab tak aapke saath koi customer rabta nahi kar sakega.',totalUsers:'Total Users',totalWorkers:'Total Workers',edit:'Edit',logout:'Log Out',monthlySub:'Monthly Subscription',ownerAdmin:'Owner / Admin 👑',helpCentre:'Help Centre — Rozgar Pakistan',privacy:'Privacy Policy',dark:'Dark',light:'Light',friends:'Friends',friendReq:'Friend Requests',addPeople:'Add People',noReqs:'No new friend requests yet.',noMorePeople:'No more people to add right now.',seeAll:'See All',accept:'Accept',reject:'Reject',inbox:'Inbox',inboxSearch:'Search',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'No chats yet.',typeMsg:'Message',voiceMsg:'Voice message',missedCall:'Missed voice call',tapCallBack:'Tap to call back',voiceCall:'Voice call',noAnswer:'No answer',online:'Online',offline:'Offline',calling:'Calling',ringing:'Ringing',connected:'Call connected — talk now.',endCall:'End Call',answer:'Answer',decline:'Decline',mute:'Mute',speaker:'Speaker',spkOnTxt:'🔊 Speaker ON — loudspeaker',spkOffTxt:'🔇 Speaker OFF — earpiece',mic:'Mic',incomingCall:'Incoming call',reviews:'Reviews',writeReview:'Write a review',yourReview:'Write your review...',submit:'Submit',badReviews:'Bad reviews',pendingVerify:'Pending verifications',approve:'Approve',block:'Block',blockPerm:'Block Permanently',unblock:'Unblock',deleteUser:'Delete',confirmDeleteUser:'This account will be deleted — it can be restored within 30 days.',userDeleted:'Account deleted.',deletedAccounts:'Deleted Accounts',deletedOn:'Deleted on',daysLeft:'days left',restore:'Restore',restored:'Account restored.',restoreExpired:'30 days have passed — the account is permanently deleted.',deleteMyAccount:'Delete my account',confirmDeleteMyAccount:'Delete your account? You can log in again within 30 days to restore it yourself — or the Owner can restore it.',myAccountDeleted:'Your account is deleted — log in again within 30 days to restore it, or ask the Owner.',allUsers:'All Users',reports:'Reports',reportProb:'Report a problem / scam',send:'Send',sent:'Sent.',back:'Back',save:'Save',changePhoto:'Change photo',username:'Username',currentPass:'Current password',changePass:'Change Password',editSecurity:'Security Edit',nameLocked:'Name as on CNIC — this cannot be changed.',newPass:'New Password',confirmNewPass:'Confirm New Password',passChanged:'Password changed.',passMismatch:'The two new passwords do not match.',passShort:'New password must be at least 6 characters.',nameApproval:'Name change will apply after Owner approval.',photoTooBig:'Photo must not be more than 5 MB.',videoLimit:'Video must not be more than 1 minute / 20 MB.',locSent:'Location sent.',sending:'Sending...',enterCodeFirst:'First enter email and send OTP.',wrongCode:'Wrong code — try again.',codeExpired:'Code expired — send again.',otpOk:'OTP verified.',custVerified:'Verified by Email OTP — a customer needs no approval and never gets a blue tick.',photoMust:'Profile Picture Must — upload your real face photo, without a mask. A photo with a mask is not acceptable.',facePhotoShort:'Upload your real face photo — without a mask.',reqPhotoWorker:'A worker must upload their real face photo — without a mask. Add your photo first, then Save.',photo:'Photo',video:'Video',location:'Location',chooseFile:'Choose File',noFile:'No file chosen',years:'years',choose:'Choose',typeOwn:'Type your own area',streetHouse:'Write mohalla, street, house number',area:'Area',mohallaStreet:'Mohalla / Street',mohallaStreetPh:'e.g. Qaimabad, Gali No. 3, House No. 12',areaPh:'Type your area name',reqName:'Name',reqMobile:'Mobile number',reqSkill:'Skill',reqCity:'City',reqStreet:'Mohalla / street',reqEmail:'Email',reqCnic:'CNIC front + back and photo are required.',reqCnicNum:'Enter your 13-digit CNIC number.',reqOtp:'First verify Email OTP.',sentOtp:'Code sent.',noProvider:'Email sender is not set up yet — ask the Owner to set up the OTP system.',ownerPin:'Owner PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Create Owner PIN',confirmPin:'Confirm PIN',pinSetOk:'PIN saved — the panel will now open with this PIN.',pinMismatch:'The two PINs do not match — type them again.',pinShort:'PIN must be at least 4 digits.',noPinSet:'No Owner PIN is set yet — create your favourite PIN below.',changePin:'Change PIN',oldPin:'Old PIN',newPin:'New PIN',confirmNewPin:'Confirm new PIN',pinChanged:'PIN changed.',deviceGps:'Device / Location',customerNoTick:'Customer — verified by Email OTP, no tick.',onlyVerified:'Only verified workers are shown.',custOnlyWorkers:'A customer can only contact a worker.',recording:'Recording... tap to stop',slideLock:'↑ Slide up to lock',voiceLocked:'🔒 Locked — tap Send to send',tapToPlay:'Tap to play',gallery:'Gallery',camera:'Camera',attach:'Attach',pause:'Pause',resume:'Resume',today:'Today',yesterday:'Yesterday',callHistoryNote:'Call history shows only inside this chat.',homeAddNumber:'Add mobile number',suspend:'Suspend',suspend24:'Suspend 24 hours',suspend7:'Suspend 7 days',unsuspend:'Lift suspension',suspended:'Suspended',suspendedUntil:'Suspended until',cnicName:'Name as on CNIC',nameOnCnic:'Name on CNIC',accountName:'Account name',nameMatch:'✅ Names match',nameMismatch:'❌ Names do NOT match — check',checkPhoto:'Compare profile photo and CNIC photo — is it the same person?',reportedBy:'Reported by',reportedPerson:'Reported against',chatWith:'Chat with them',tapToOpen:'Tap to see details',viewMap:'View on map',reviewBy:'Reviewed by',reviewAgainst:'Reviewed against',suspendDone:'Suspended.',suspendLifted:'Suspension lifted.',confirmSuspend:'Suspend this account?',lastLogin:'Last login',devDetails:'Device Details',devId:'Device ID',phoneModel:'Phone Model',curLoc:'Current Location',ipAddr:'IP Address',locPerm:'Location Permission',locOn:'ON — location given',locOff:'OFF — location not given',noActionCust:'Customer — no action needed for customers.',backUsers:'← All Users',userProfile:'User Profile',blockedTxt:'Blocked',updateAvail:'A new update is available',updateNow:'Update now',updateLater:'Later',ptrPull:'Pull down to refresh',ptrRelease:'Release to refresh',ptrLoading:'Refreshing...',groupCallNo:'Group calls are not available yet.',e2e:'🔒 End-to-end encrypted',reopenCall:'Reopen call',notifPrompt:'Turn notifications ON so you get message, voice, photo/video and call alerts even when the app is closed — tap Allow',notifAllow:'Allow',notifLater:'Later',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Turn notifications ON',notifDenied:'Notifications are off — allow them in your phone Settings.',recVoiceBar:'Record voice message',accVerified:'Account Verified',verifiedByOwner:'Verified by Rozgar Pakistan Owner',editDetails:'Edit Your Details',saveChanges:'Save Changes',cnicLocked:'CNIC number cannot be changed.',newEmailOtp:'Send OTP to the new email and enter the code.',emailOtpReq:'First verify OTP for the new email.',detailsSaved:'Details saved.',lblName:'Full Name',lblWork:'Work',lblEmail:'Email',yourDetails:'Your Details',emailVerified:'Email Verified',custEmailOnlyNote:'Only your email is verified. Your name and address are as you entered them — not checked by Rozgar Pakistan.',forgotPass:'Forgot Password?',fpTitle:'Reset Password',fpEmailHint:'Enter your email — the code is sent only to a verified account.',fpSendCode:'Send Code',fpCode:'Reset Code',fpEnterCode:'Enter the 6-digit code first.',fpResetBtn:'Reset Password',fpCodeSent:'Code sent — check your email inbox (and Spam).',fpDone:'Password changed — now log in with your new password.',verPendTitle:'Verification Pending',verPendUrdu:'تصدیق زیر التواء ہے — 24 گھنٹے میں فیصلہ ہوگا',verPendStep1:'Documents received',verPendStep2:'Owner review — in progress',verPendStep2Sub:'The Owner is checking your verification',verPendStep3:'Approved — Blue Tick',verPendStep3Sub:'As soon as it is approved, a blue tick will appear next to your name',verPendBar:'Step 2 of 3 — With the Owner',verPendBadge:'Pending',verPendWait:'Please wait for approval — the form cannot be filled again.',verCheck:'Verification Check',verCheckFaceQ:'Face Photo — check, is this the same person?',verCheckZoom:'🔍 Tap to zoom',verCheckZoomFront:'🔍 Tap to zoom — CNIC Front',verCheckZoomBack:'🔍 Tap to zoom — CNIC Back',verCheckDetails:'Details — match with CNIC',verCheckNewName:'New name',verCheckReadReport:'⚠️ Please read the report before approving',verCheckRejectNote:'You must write a reason to reject',rejectReasonTitle:'Reject — write the reason',rejectReasonHint:'The worker will see this reason — write it clearly so he can fix it and submit again.',rejectReasonLbl:'Reason for rejection',rejectReasonPh:'E.g. Your CNIC was not clear',confirmReject:'Confirm Reject',reasonRequired:'Please write the reason first.',verRejectedTitle:'Verification rejected',verRejectedReason:'Reason',verRejectedFix:'Fix the reason above, then submit again from below.',pvZoomReset:'Reset'}};
+ur:{navHome:'ہوم',navFriends:'دوست',navInbox:'ان باکس',navProfile:'پروفائل',navVerification:'تصدیق',chooseRole:'آپ کون ہیں؟',postYourWork:'اپنا کام پوسٹ کریں',postWorkCaption:'اپنے کام کے بارے میں لکھیں...',postWork:'پوسٹ کریں',postDelete:'حذف کریں',postDeleteConfirm:'Ye post delete karein?',postMakePrivate:'🔒 پرائیویٹ کریں',postMakePublic:'🌍 پبلک کریں',postPrivateOnly:'🔒 پرائیویٹ — صرف آپ دیکھ سکتے ہیں',postEditTitle:'پوسٹ میں ترمیم کریں',postRowHint:'اپنے کام کی تصویر یا اپڈیٹ شیئر کریں...',postMind:"What's on your mind?",like:'Like',comments:'تبصرے',writeComment:'تبصرہ لکھیں...',noPosts:'ابھی کوئی پوسٹ نہیں ہے۔',noComments:'ابھی کوئی تبصرہ نہیں ہے۔',photoFirst:'پہلے کام کی تصویر چنیں۔',myWorkPosts:'میرے کام کی پوسٹس',workerVerifyFirst:'پہلے اپنی ID verification مکمل کریں — CNIC اور face photo — پھر میسج کر سکیں گے۔',welcomeBack:'خوش آمدید',signInCont:'جاری رکھنے کے لیے سائن ان کریں',createAcc:'نیا اکاؤنٹ بنائیں',signUpCont:'اپنا اکاؤنٹ بنائیں',emailMob:'ای میل (یوزر نیم) یا موبائل نمبر',password:'پاس ورڈ',fullName:'پورا نام (جیسا CNIC پر ہے)',confirmPass:'پاس ورڈ دوبارہ لکھیں',remember:'Remember me — keep me logged in',rememberExp:'اس پر ٹک کریں اور صحیح ای میل اور پاس ورڈ سے ایپ آپ کو لاگ ان رکھے گی — بار بار لاگ ان کرنے کی ضرورت نہیں۔',login:'لاگ ان',signup:'سائن اپ',noAcc:"اکاؤنٹ نہیں ہے؟",haveAcc:'پہلے سے اکاؤنٹ ہے؟',atLeast:'کم از کم 6 حروف',emailPh:'name@example.com یا 03XX-XXXXXXX',homeSub:'گھر بیٹھے روزگار ڈھونڈیں، باہر جانے کی ضرورت نہیں',needWork:'مجھے کام کروانا ہے',allWork:'تمام کام',listen:'سنیں',stopListening:'سننا بند کریں',voicePlaying:'آواز چل رہی ہے...',province:'صوبہ',city:'شہر / ضلع',pickProvCity:'پہلے اپنا صوبہ چنیں، پھر اپنا شہر چنیں، پھر اپنے شہر کا محلہ/علاقہ چنیں',workersHere:'اس جگہ کے ورکر',noWorkers:'اس شہر میں کوئی تصدیق شدہ ورکر نہیں۔',message:'میسج',call:'کال',verified:'تصدیق شدہ',notVerified:'تصدیق نہیں ہوئی',verifyAcc:'اپنا اکاؤنٹ تصدیق کریں',worker:'ورکر',workersList:'ورکرز',customer:'کسٹمر',customersList:'کسٹمرز',mobile:'موبائل نمبر',skill:'آپ کا کام / مہارت',experience:'تجربہ',address:'محلہ + گلی + مکان نمبر',mainAddress:'مین ایڈریس',mainAddressPh:'اپنا مکمل گھر کا پتہ لکھیں — علاقہ، گلی، مکان نمبر، شہر',emailAddr:'ای میل ایڈریس',otpCode:'6 ہندسوں کا OTP کوڈ',sendOtp:'ای میل سے OTP بھیجیں',sendOtpShort:'OTP بھیجیں',resendOtp:'OTP دوبارہ بھیجیں',cnicFront:'CNIC سامنے والی طرف',cnicBack:'CNIC پچھلی طرف',facePhoto:'آپ کے چہرے کی تصویر',withoutMask:'بغیر ماسک کے',verifyNow:'تصدیق کریں ✅',cnicNote:'یہ تصاویر صرف مالک کو دکھائی جاتی ہیں — کوئی اور صارف نہیں دیکھ سکتا۔',otpNote:'OTP: پہلے ای میل OTP بھیجیں، کوڈ 20 منٹ تک درست ہے۔ کوڈ ان باکس میں آتا ہے، نہ ملے تو اسپام چیک کریں۔',alreadyUse:'Already Use',verifySent:'تصدیق مالک کو بھیج دی گئی — وہ 24 گھنٹے میں منظور یا مسترد کرے گا۔',needVerifyMsg:'پہلے اپنا اکاؤنٹ تصدیق کریں — پورا نام، موبائل، مکمل پتہ اور ای میل OTP — تب ہی میسج کر سکیں گے۔',verifySentence:'جب تک آپ کا اکاؤنٹ تصدیق نہیں ہے، تب تک آپ کے ساتھ کوئی کسٹمر رابطہ نہیں کر سکے گا۔',totalUsers:'کل صارفین',totalWorkers:'کل ورکر',edit:'ترمیم',logout:'لاگ آؤٹ',monthlySub:'ماہانہ سبسکرپشن',ownerAdmin:'مالک / ایڈمن 👑',helpCentre:'مدد مرکز — Rozgar Pakistan',privacy:'پرائیویسی پالیسی',dark:'ڈارک',light:'لائٹ',friends:'دوست',friendReq:'دوست کی درخواستیں',addPeople:'لوگ شامل کریں',noReqs:'ابھی کوئی نئی friend request نہیں ہے۔',noMorePeople:'ابھی add کرنے کے لیے اور کوئی نہیں ہے۔',seeAll:'سب دیکھیں',accept:'قبول کریں',reject:'مسترد کریں',inbox:'ان باکس',inboxSearch:'تلاش کریں',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'ابھی کوئی چیٹ نہیں۔',typeMsg:'میسج',voiceMsg:'آواز والا میسج',missedCall:'مسڈ وائس کال',tapCallBack:'واپس کال کرنے کے لیے دبائیں',voiceCall:'وائس کال',noAnswer:'جواب نہیں ملا',online:'آن لائن',offline:'آف لائن',calling:'Calling',ringing:'Ringing',connected:'کال جڑ گئی — بات کریں۔',endCall:'کال ختم کریں',answer:'اٹھائیں',decline:'مسترد کریں',mute:'خاموش',speaker:'اسپیکر',spkOnTxt:'🔊 Speaker ON — loudspeaker (تیز آواز)',spkOffTxt:'🔇 Speaker OFF — earpiece (کان والا اسپیکر)',mic:'مائیک',incomingCall:'آنے والی کال',reviews:'جائزے',writeReview:'جائزہ لکھیں',yourReview:'اپنا جائزہ لکھیں...',submit:'جمع کرائیں',badReviews:'خراب جائزے',pendingVerify:'زیر التواء تصدیق',approve:'منظور کریں',block:'بلاک کریں',blockPerm:'ہمیشہ کے لیے بلاک کریں',unblock:'ان بلاک کریں',deleteUser:'اکاؤنٹ حذف کریں',confirmDeleteUser:'Ye account delete ho jayega — 30 din ke andar restore ho sakta hai.',userDeleted:'Account delete kar diya gaya.',deletedAccounts:'حذف شدہ اکاؤنٹس',deletedOn:'حذف ہوا',daysLeft:'دن باقی',restore:'بحال کریں',restored:'Account wapis aa gaya.',restoreExpired:'30 din guzar gaye — account hamesha ke liye delete ho gaya.',deleteMyAccount:'اپنا اکاؤنٹ حذف کریں',confirmDeleteMyAccount:'Apna account delete karna hai? 30 din ke andar dobara login karke khud wapis aa sakte hain — ya Owner restore kar sakta hai.',myAccountDeleted:'Apka account delete ho gaya — 30 din ke andar dobara login karke wapis aa sakte hain, ya Owner restore kar sakta hai.',allUsers:'تمام صارفین',reports:'رپورٹس',reportProb:'مسئلہ / فراڈ کی اطلاع دیں',send:'بھیجیں',sent:'بھیج دیا گیا۔',back:'واپس',save:'محفوظ کریں',changePhoto:'تصویر تبدیل کریں',username:'یوزر نیم',currentPass:'موجودہ پاس ورڈ',changePass:'پاس ورڈ تبدیل کریں',editSecurity:'Security Edit',nameLocked:'CNIC wala naam — ye change nahi ho sakta.',newPass:'نیا پاس ورڈ',confirmNewPass:'نیا پاس ورڈ دوبارہ لکھیں',passChanged:'Password badal gaya.',passMismatch:'Dono naye password ek jaise nahi.',passShort:'Naya password kam az kam 6 harf ka ho.',nameApproval:'نام کی تبدیلی مالک کی منظوری کے بعد لگے گی۔',photoTooBig:'تصویر 5 MB سے زیادہ نہیں۔',videoLimit:'ویڈیو 1 منٹ / 20 MB سے زیادہ نہیں۔',locSent:'لوکیشن بھیج دی گئی۔',sending:'بھیج رہے ہیں...',enterCodeFirst:'پہلے ای میل لکھ کر OTP بھیجیں۔',wrongCode:'غلط کوڈ — دوبارہ لکھیں۔',codeExpired:'کوڈ ختم ہو گیا — دوبارہ بھیجیں۔',otpOk:'OTP تصدیق ہو گیا۔',custVerified:'Email OTP se verify ho gaya — customer ko approval ya blue tick nahi milta.',photoMust:'Profile Picture Must — apni asli face photo lagayein, baghair mask ke. Mask wali photo acceptable nahi hai.',facePhotoShort:'Apni real face photo lagayein — baghair mask ke.',reqPhotoWorker:'Worker ke liye apni real face photo lagana zaruri hai — baghair mask ke. Pehle photo lagayein, phir Save karein.',photo:'تصویر',video:'ویڈیو',location:'لوکیشن',chooseFile:'فائل چنیں',noFile:'کوئی فائل نہیں چنی گئی',years:'سال',choose:'چنیں',typeOwn:'اپنا ایریا خود لکھیں',streetHouse:'محلہ، گلی، مکان نمبر لکھیں',area:'ایریا',mohallaStreet:'محلہ / گلی',mohallaStreetPh:'جیسے قائم آباد، گلی نمبر 3، مکان نمبر 12',areaPh:'اپنا ایریا لکھیں',reqName:'نام',reqMobile:'موبائل نمبر',reqSkill:'مہارت',reqCity:'شہر',reqStreet:'محلہ / گلی',reqEmail:'ای میل',reqCnic:'CNIC سامنے + پچھلی طرف اور تصویر لازمی ہے۔',reqCnicNum:'Apna 13 hindson wala CNIC number likhein.',reqOtp:'پہلے ای میل OTP تصدیق کریں۔',sentOtp:'کوڈ بھیج دیا گیا۔',noProvider:'ای میل بھیجنے والا ابھی سیٹ نہیں — مالک سے کہیں کہ OTP والا سسٹم لگائیں۔',ownerPin:'مالک کا PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Owner PIN بنائیں',confirmPin:'PIN دوبارہ لکھیں (Confirm PIN)',pinSetOk:'PIN لگ گیا — اب اسی PIN سے Owner Panel کھلے گا۔',pinMismatch:'دونوں PIN ایک جیسے نہیں — دوبارہ لکھیں۔',pinShort:'PIN کم از کم 4 ہندسے کا ہو۔',noPinSet:'Owner PIN ابھی سیٹ نہیں — نیچے اپنا پسندیدہ PIN بنائیں۔',changePin:'PIN تبدیل کریں',oldPin:'پرانا PIN',newPin:'نیا PIN',confirmNewPin:'نیا PIN دوبارہ لکھیں',pinChanged:'PIN تبدیل ہو گیا۔',deviceGps:'ڈیوائس / لوکیشن',customerNoTick:'کسٹمر — ای میل OTP سے تصدیق شدہ، کوئی ٹک نہیں۔',onlyVerified:'صرف تصدیق شدہ ورکر دکھائے جاتے ہیں۔',custOnlyWorkers:'کسٹمر صرف ورکر سے رابطہ کر سکتا ہے۔',recording:'ریکارڈ ہو رہا ہے... دبانے پر رکے گا',slideLock:'↑ اوپر کریں — لاک کریں',voiceLocked:'🔒 لاک ہو گیا — بھیجنے کے لیے Send دبائیں',tapToPlay:'سننے کے لیے دبائیں',gallery:'گیلری',camera:'کیمرہ',attach:'منسلک کریں',pause:'وقفہ',resume:'جاری رکھیں',today:'آج',yesterday:'کل',callHistoryNote:'کال کی تفصیل صرف اسی چیٹ میں دکھتی ہے۔',homeAddNumber:'موبائل نمبر شامل کریں',suspend:'Suspend karein',suspend24:'24 ghante suspend',suspend7:'7 din suspend',unsuspend:'Suspend khatam karein',suspended:'Suspend hai',suspendedUntil:'Suspend hai — kab tak',cnicName:'CNIC par likha naam',nameOnCnic:'CNIC wala naam',accountName:'Account ka naam',nameMatch:'✅ Naam same hai',nameMismatch:'❌ Naam same NAHI hai — check karein',checkPhoto:'Profile photo aur CNIC photo milayein — kya dono mein wohi banda hai?',reportedBy:'Kis ne report kiya',reportedPerson:'Kis ke khilaf report',chatWith:'Us se chat karein',tapToOpen:'Detail dekhne ke liye dabayein',viewMap:'Map par dekhein',reviewBy:'Review kis ne kiya',reviewAgainst:'Review kis ke khilaf',suspendDone:'Suspend kar diya gaya.',suspendLifted:'Suspend khatam kar diya gaya.',confirmSuspend:'Suspend karein?',lastLogin:'Aakhri login',devDetails:'ڈیوائس کی تفصیل',devId:'ڈیوائس ID',phoneModel:'فون کا ماڈل',curLoc:'موجودہ لوکیشن',ipAddr:'IP ایڈریس',locPerm:'لوکیشن کی اجازت',locOn:'ON — لوکیشن دی گئی ہے',locOff:'OFF — لوکیشن نہیں دی گئی',noActionCust:'کسٹمر — کسٹمر کے لیے کوئی کارروائی نہیں۔',backUsers:'← تمام صارفین',userProfile:'صارف کی پروفائل',blockedTxt:'بلاک ہے',updateAvail:'Naya update aa gaya hai',updateNow:'Update karein',updateLater:'Baad mein',ptrPull:'Neeche khainchein — refresh karein',ptrRelease:'Chhor dein — refresh ho jayega',ptrLoading:'Refresh ho raha hai...',groupCallNo:'Group call abhi nahi hai.',e2e:'🔒 End-to-end encrypted',reopenCall:'Call wapas kholein',notifPrompt:'Notifications ON karein taaki message, voice, photo/video aur call ki khabar app band hone par bhi mile — Allow dabayein',notifAllow:'Allow',notifLater:'Baad mein',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Notifications ON karein',notifDenied:'Notifications band hain — phone ki Settings se Allow karein.',recVoiceBar:'Record voice message',accVerified:'اکاؤنٹ تصدیق شدہ',verifiedByOwner:'Rozgar Pakistan کے مالک سے تصدیق شدہ',editDetails:'اپنی تفصیل بدلیں',saveChanges:'تبدیلیاں محفوظ کریں',cnicLocked:'CNIC نمبر تبدیل نہیں ہو سکتا۔',newEmailOtp:'نئے ای میل پر OTP بھیجیں اور کوڈ لکھیں۔',emailOtpReq:'پہلے نئے ای میل کا OTP تصدیق کریں۔',detailsSaved:'تفصیل محفوظ ہو گئی۔',lblName:'پورا نام',lblWork:'کام',lblEmail:'ای میل',yourDetails:'آپ کی تفصیل',emailVerified:'ای میل تصدیق شدہ',custEmailOnlyNote:'صرف آپ کا ای میل تصدیق شدہ ہے۔ آپ کا نام اور پتہ جیسا آپ نے لکھا ہے ویسا ہی ہے — Rozgar Pakistan نے اس کی جانچ نہیں کی۔',forgotPass:'Password bhool gaye?',fpTitle:'Password Reset karein',fpEmailHint:'Apna email likhein — code sirf verified account par bheja jata hai.',fpSendCode:'Code bhejein',fpCode:'Reset Code',fpEnterCode:'Pehle 6 harf ka code likhein.',fpResetBtn:'Password Reset karein',fpCodeSent:'Code bhej diya gaya — apna email inbox dekhein (Spam bhi check karein).',fpDone:'Password badal gaya — ab naye password se login karein.'},
+en:{navHome:'Home',navFriends:'Friends',navInbox:'Inbox',navProfile:'Profile',navVerification:'Verification',chooseRole:'Who are you?',postYourWork:'Post your work',postWorkCaption:'Write about your work...',postWork:'Post',postDelete:'Delete',postDeleteConfirm:'Delete this post?',postMakePrivate:'🔒 Make Private',postMakePublic:'🌍 Make Public',postPrivateOnly:'🔒 Private — only you can see it',postEditTitle:'Edit Post',postRowHint:'Share an update or work photo...',postMind:"What's on your mind?",like:'Like',comments:'Comments',writeComment:'Write a comment...',noPosts:'No posts yet.',noComments:'No comments yet.',photoFirst:'Choose a work photo first.',myWorkPosts:'My Work Posts',workerVerifyFirst:'Complete your ID verification first — CNIC and face photo — then you can message.',welcomeBack:'Welcome Back',signInCont:'Sign in to continue',createAcc:'Create Account',signUpCont:'Create your account',emailMob:'Email (Username) or Mobile Number',password:'Password',fullName:'Full Name (as on CNIC)',confirmPass:'Confirm Password',remember:'Remember me — keep me logged in',rememberExp:'Tick this and, with the correct email and password, the app keeps you logged in — no need to log in again and again.',login:'Login',signup:'Sign Up',noAcc:"Don't have an account?",haveAcc:'Already have an account?',atLeast:'At least 6 characters',emailPh:'name@example.com or 03XX-XXXXXXX',homeSub:'Find work from home, no need to go out',needWork:'I need work done',allWork:'All Work',listen:'Listen',stopListening:'Stop Listening',voicePlaying:'Voice playing...',province:'Province',city:'City / District',pickProvCity:'First choose your province, then your city, then your city mohalla/area',workersHere:'Workers in this place',noWorkers:'No verified worker in this city.',message:'Message',call:'Call',verified:'Verified',notVerified:'Not Verified',verifyAcc:'Verify your account',worker:'Worker',workersList:'Workers',customer:'Customer',customersList:'Customers',mobile:'Mobile Number',skill:'Your Work / Skill',experience:'Experience',address:'Mohalla + Street + House No.',mainAddress:'Main Address',mainAddressPh:'Write your full home address — area, street, house no., city',emailAddr:'Email Address',otpCode:'6-Digit OTP Code',sendOtp:'Send OTP by Email',sendOtpShort:'Send OTP',resendOtp:'Resend OTP',cnicFront:'CNIC Front Side',cnicBack:'CNIC Back Side',facePhoto:'Your Face Photo',withoutMask:'without mask',verifyNow:'Verify Now ✅',cnicNote:'These photos are shown ONLY to the Owner — no other user can see them.',otpNote:'OTP: first send Email OTP, code is valid for 20 minutes. Code arrives in Inbox, if not found check Spam.',alreadyUse:'Already Use',verifySent:'Verification sent to the Owner — he will approve or reject within 24 hours.',needVerifyMsg:'First complete your verification — full name, mobile, full address and Email OTP — only then can you message.',verifySentence:'Jab tak aapka account verify nahi hai, tab tak aapke saath koi customer rabta nahi kar sakega.',totalUsers:'Total Users',totalWorkers:'Total Workers',edit:'Edit',logout:'Log Out',monthlySub:'Monthly Subscription',ownerAdmin:'Owner / Admin 👑',helpCentre:'Help Centre — Rozgar Pakistan',privacy:'Privacy Policy',dark:'Dark',light:'Light',friends:'Friends',friendReq:'Friend Requests',addPeople:'Add People',noReqs:'No new friend requests yet.',noMorePeople:'No more people to add right now.',seeAll:'See All',accept:'Accept',reject:'Reject',inbox:'Inbox',inboxSearch:'Search',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'No chats yet.',typeMsg:'Message',voiceMsg:'Voice message',missedCall:'Missed voice call',tapCallBack:'Tap to call back',voiceCall:'Voice call',noAnswer:'No answer',online:'Online',offline:'Offline',calling:'Calling',ringing:'Ringing',connected:'Call connected — talk now.',endCall:'End Call',answer:'Answer',decline:'Decline',mute:'Mute',speaker:'Speaker',spkOnTxt:'🔊 Speaker ON — loudspeaker',spkOffTxt:'🔇 Speaker OFF — earpiece',mic:'Mic',incomingCall:'Incoming call',reviews:'Reviews',writeReview:'Write a review',yourReview:'Write your review...',submit:'Submit',badReviews:'Bad reviews',pendingVerify:'Pending verifications',approve:'Approve',block:'Block',blockPerm:'Block Permanently',unblock:'Unblock',deleteUser:'Delete',confirmDeleteUser:'This account will be deleted — it can be restored within 30 days.',userDeleted:'Account deleted.',deletedAccounts:'Deleted Accounts',deletedOn:'Deleted on',daysLeft:'days left',restore:'Restore',restored:'Account restored.',restoreExpired:'30 days have passed — the account is permanently deleted.',deleteMyAccount:'Delete my account',confirmDeleteMyAccount:'Delete your account? You can log in again within 30 days to restore it yourself — or the Owner can restore it.',myAccountDeleted:'Your account is deleted — log in again within 30 days to restore it, or ask the Owner.',allUsers:'All Users',reports:'Reports',reportProb:'Report a problem / scam',send:'Send',sent:'Sent.',back:'Back',save:'Save',changePhoto:'Change photo',username:'Username',currentPass:'Current password',changePass:'Change Password',editSecurity:'Security Edit',nameLocked:'Name as on CNIC — this cannot be changed.',newPass:'New Password',confirmNewPass:'Confirm New Password',passChanged:'Password changed.',passMismatch:'The two new passwords do not match.',passShort:'New password must be at least 6 characters.',nameApproval:'Name change will apply after Owner approval.',photoTooBig:'Photo must not be more than 5 MB.',videoLimit:'Video must not be more than 1 minute / 20 MB.',locSent:'Location sent.',sending:'Sending...',enterCodeFirst:'First enter email and send OTP.',wrongCode:'Wrong code — try again.',codeExpired:'Code expired — send again.',otpOk:'OTP verified.',custVerified:'Verified by Email OTP — a customer needs no approval and never gets a blue tick.',photoMust:'Profile Picture Must — upload your real face photo, without a mask. A photo with a mask is not acceptable.',facePhotoShort:'Upload your real face photo — without a mask.',reqPhotoWorker:'A worker must upload their real face photo — without a mask. Add your photo first, then Save.',photo:'Photo',video:'Video',location:'Location',chooseFile:'Choose File',noFile:'No file chosen',years:'years',choose:'Choose',typeOwn:'Type your own area',streetHouse:'Write mohalla, street, house number',area:'Area',mohallaStreet:'Mohalla / Street',mohallaStreetPh:'e.g. Qaimabad, Gali No. 3, House No. 12',areaPh:'Type your area name',reqName:'Name',reqMobile:'Mobile number',reqSkill:'Skill',reqCity:'City',reqStreet:'Mohalla / street',reqEmail:'Email',reqCnic:'CNIC front + back and photo are required.',reqCnicNum:'Enter your 13-digit CNIC number.',reqOtp:'First verify Email OTP.',sentOtp:'Code sent.',noProvider:'Email sender is not set up yet — ask the Owner to set up the OTP system.',ownerPin:'Owner PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Create Owner PIN',confirmPin:'Confirm PIN',pinSetOk:'PIN saved — the panel will now open with this PIN.',pinMismatch:'The two PINs do not match — type them again.',pinShort:'PIN must be at least 4 digits.',noPinSet:'No Owner PIN is set yet — create your favourite PIN below.',changePin:'Change PIN',oldPin:'Old PIN',newPin:'New PIN',confirmNewPin:'Confirm new PIN',pinChanged:'PIN changed.',deviceGps:'Device / Location',customerNoTick:'Customer — verified by Email OTP, no tick.',onlyVerified:'Only verified workers are shown.',custOnlyWorkers:'A customer can only contact a worker.',recording:'Recording... tap to stop',slideLock:'↑ Slide up to lock',voiceLocked:'🔒 Locked — tap Send to send',tapToPlay:'Tap to play',gallery:'Gallery',camera:'Camera',attach:'Attach',pause:'Pause',resume:'Resume',today:'Today',yesterday:'Yesterday',callHistoryNote:'Call history shows only inside this chat.',homeAddNumber:'Add mobile number',suspend:'Suspend',suspend24:'Suspend 24 hours',suspend7:'Suspend 7 days',unsuspend:'Lift suspension',suspended:'Suspended',suspendedUntil:'Suspended until',cnicName:'Name as on CNIC',nameOnCnic:'Name on CNIC',accountName:'Account name',nameMatch:'✅ Names match',nameMismatch:'❌ Names do NOT match — check',checkPhoto:'Compare profile photo and CNIC photo — is it the same person?',reportedBy:'Reported by',reportedPerson:'Reported against',chatWith:'Chat with them',tapToOpen:'Tap to see details',viewMap:'View on map',reviewBy:'Reviewed by',reviewAgainst:'Reviewed against',suspendDone:'Suspended.',suspendLifted:'Suspension lifted.',confirmSuspend:'Suspend this account?',lastLogin:'Last login',devDetails:'Device Details',devId:'Device ID',phoneModel:'Phone Model',curLoc:'Current Location',ipAddr:'IP Address',locPerm:'Location Permission',locOn:'ON — location given',locOff:'OFF — location not given',noActionCust:'Customer — no action needed for customers.',backUsers:'← All Users',userProfile:'User Profile',blockedTxt:'Blocked',updateAvail:'A new update is available',updateNow:'Update now',updateLater:'Later',ptrPull:'Pull down to refresh',ptrRelease:'Release to refresh',ptrLoading:'Refreshing...',groupCallNo:'Group calls are not available yet.',e2e:'🔒 End-to-end encrypted',reopenCall:'Reopen call',notifPrompt:'Turn notifications ON so you get message, voice, photo/video and call alerts even when the app is closed — tap Allow',notifAllow:'Allow',notifLater:'Later',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Turn notifications ON',notifDenied:'Notifications are off — allow them in your phone Settings.',recVoiceBar:'Record voice message',accVerified:'Account Verified',verifiedByOwner:'Verified by Rozgar Pakistan Owner',editDetails:'Edit Your Details',saveChanges:'Save Changes',cnicLocked:'CNIC number cannot be changed.',newEmailOtp:'Send OTP to the new email and enter the code.',emailOtpReq:'First verify OTP for the new email.',detailsSaved:'Details saved.',lblName:'Full Name',lblWork:'Work',lblEmail:'Email',yourDetails:'Your Details',emailVerified:'Email Verified',custEmailOnlyNote:'Only your email is verified. Your name and address are as you entered them — not checked by Rozgar Pakistan.',forgotPass:'Forgot Password?',fpTitle:'Reset Password',fpEmailHint:'Enter your email — the code is sent only to a verified account.',fpSendCode:'Send Code',fpCode:'Reset Code',fpEnterCode:'Enter the 6-digit code first.',fpResetBtn:'Reset Password',fpCodeSent:'Code sent — check your email inbox (and Spam).',fpDone:'Password changed — now log in with your new password.'}};
 function t(k){return (T[lang]&&T[lang][k])||T.en[k]||k}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function tickImg(big){return '<img class="tick" src="blue-tick-v2.png" alt="✓">'}
-function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+(p.role==='worker'&&p.verified?' '+tickImg(true):(p.role==='worker'&&p.verifyPending?' <span class="pendbadge">⏳ '+t('verPendBadge')+'</span>':(p.role==='worker'?' <b style="color:#d92d20">'+t('notVerified')+'</b>':'')))}
-function fmtSubmitTime(ts){if(!ts)return'';const d=new Date(ts);const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()+', '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap}
+function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+(p.role==='worker'&&p.verified?' '+tickImg(true):(p.role==='worker'?' <b style="color:#d92d20">'+t('notVerified')+'</b>':''))}
 function timeAgo(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+(m===1?' minute ago':' minutes ago');const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d+(d===1?' day ago':' days ago')}
 function tradesList(){try{return (typeof TRADES!=='undefined'&&TRADES)?TRADES:[]}catch(e){return[]}}
 function tradeUrdu(name){const tr=tradesList().find(x=>x[0]===name);return tr?tr[1]:''}
@@ -549,9 +481,9 @@ function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
-function show(v){view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec()}render()}
-function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;localStorage.setItem('rp_view',JSON.stringify({v:view,peer:peer||null,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
-function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
+function show(v){view=v;if(v!=='owneruser')ownerPeer=null;if(view!=='chat'){peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec()}render()}
+function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','edit'];if(ok.indexOf(view)<0)return;localStorage.setItem('rp_view',JSON.stringify({v:view,peer:peer||null,ou:ownerPeer||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
+function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
 function setSignupRole(r){signupRole=r;render()}
 function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
@@ -561,6 +493,7 @@ async function render(){
   const _mn=document.querySelector('main');if(_mn)_mn.classList.remove('chatmain');
   document.body.classList.toggle('chatlocked',view==='chat');
   document.body.classList.toggle('inboxlocked',view==='inbox');
+  document.body.classList.toggle('verifytab',view==='verify'||view==='verifyedit');
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='trade'&&b.dataset.v==='home')||(view==='verifyedit'&&b.dataset.v==='verify')));
   document.getElementById('bottomnav').style.display=(me&&view!=='chat')?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=me?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   const app=document.getElementById('app');
@@ -576,7 +509,6 @@ async function render(){
   if(view==='worker')return renderWorker(app);
   if(view==='owner'){if(IS_APK){view='profile';return renderProfile(app)}return renderOwner(app)}
   if(view==='owneruser')return renderOwnerUser(app);
-  if(view==='ownercheck')return renderOwnerCheck(app);
   if(view==='edit')return renderEdit(app);
   renderHome(app);
 }
@@ -753,14 +685,8 @@ function renderVerify(app){
   verifyRole=me.role||verifyRole;
   const isW=verifyRole==='worker';
   if(isW&&me.verified)return renderVerifiedCard(app);
-  if(isW&&me.verifyPending)return renderPendingCard(app);
-  if(isW&&me.rejectReason)return renderRejectedCard(app);
   if(!isW&&!custEdit&&me.otpVerified&&me.fullName&&me.mobile&&me.mohalla)return renderCustomerCard(app);
-  app.innerHTML=verifyFormHTML();
-}
-function verifyFormHTML(){
-  const isW=verifyRole==='worker';
-  return '<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><h2>'+t('verifyAcc')+'</h2>'
+  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><h2>'+t('verifyAcc')+'</h2>'
   +'<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
   +'<input id="vName" value="'+esc(me.fullName)+'"><div class="err" id="eVName"></div>'
   +(isW?'<div class="fieldrow"><label>CNIC <span class="req">*</span></label>'+listenBtn('Apna CNIC number likhein, 13 hindse wala')+'</div><input id="vCnicNumber" value="'+esc(me.cnicNumber||(/^[0-9][0-9-]*$/.test(me.cnicName||'')?me.cnicName:''))+'" placeholder="16101-2345678-9" inputmode="numeric" maxlength="15"><div class="err" id="eVCnicNum"></div>':'')
@@ -792,13 +718,6 @@ function verifyFormHTML(){
   +'<p class="small" style="text-align:center;margin-top:10px"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p>'
   +'<button class="btn red" style="margin-top:14px" onclick="logout()">'+t('logout')+'</button></div>';
 }
-/* ================= rejected verification card (worker side): reason INSTEAD of the Pending card ================= */
-function renderRejectedCard(app){
-  app.innerHTML='<div class="card"><div class="rejcard"><div class="rejtitle">❌ '+t('verRejectedTitle')+'</div>'
-  +'<div class="rejreason">'+t('verRejectedReason')+': \u201c'+esc(me.rejectReason)+'\u201d</div>'
-  +'<p class="small" style="margin-top:8px">'+t('verRejectedFix')+'</p></div></div>'
-  +verifyFormHTML();
-}
 /* ================= verified worker card + edit (approved design #1) ================= */
 function maskCnic(n){n=String(n||'').replace(/\D/g,'');if(n.length!==13)return '—';return n.slice(0,5)+'-*******-'+n.slice(12)}
 function vrow(l,v){return '<div class="vrow"><span class="vck">✓</span><div><b>'+l+'</b><div class="vval">'+v+'</div></div></div>'}
@@ -829,23 +748,6 @@ function renderVerifiedCard(app){
   +'</div>'
   +subBoxHTML()
   +'<button class="btn red" style="margin-top:16px" onclick="logout()">'+t('logout')+'</button>'+selfDeleteLinkHTML()+'</div>';
-}
-/* ================= Verification Pending card (Option 2, user pick 2 Dec 2026: green header + 3 steps) ================= */
-function renderPendingCard(app){
-  const sub=me.verifySubmittedAt?fmtSubmitTime(me.verifySubmittedAt):'';
-  app.innerHTML='<div class="card" style="padding:0;overflow:hidden">'
-  +'<div class="pend2head"><div class="pend2clock">🕐</div><h2>'+t('verPendTitle')+'</h2><div class="pend2urdu">'+t('verPendUrdu')+'</div></div>'
-  +'<div style="padding:0 14px 16px">'
-  +'<div class="pend2steps">'
-  +'<div class="pend2step"><div class="pend2dot">✓</div><div><b>'+t('verPendStep1')+'</b><span>CNIC Front, CNIC Back, Face Photo'+(sub?' — '+sub:'')+'</span></div></div>'
-  +'<div class="pend2step"><div class="pend2dot now">2</div><div><b>'+t('verPendStep2')+'</b><span>'+t('verPendStep2Sub')+'</span></div></div>'
-  +'<div class="pend2step"><div class="pend2dot todo">3</div><div><b>'+t('verPendStep3')+'</b><span>'+t('verPendStep3Sub')+'</span></div></div>'
-  +'</div>'
-  +'<div class="pend2bar"><i></i></div><div class="pend2barlbl">'+t('verPendBar')+'</div>'
-  +'<p class="small" style="text-align:center;margin-top:12px">'+t('verPendWait')+'</p>'
-  +subBoxHTML()
-  +'<button class="btn red" style="margin-top:16px" onclick="logout()">'+t('logout')+'</button>'+selfDeleteLinkHTML()
-  +'</div></div>';
 }
 /* ================= customer saved-details card (approved design #1: email-only verified) ================= */
 function crow(l,v){return '<div class="vrow"><div><b>'+l+'</b><div class="vval">'+v+'</div></div></div>'}
@@ -1082,8 +984,7 @@ async function submitVerify(){
   if(isW&&(!cnicFUrl&&!me.cnicFront||!cnicBUrl&&!me.cnicBack||!faceUrl&&!me.facePhoto)){fieldErr('eVSubmit',t('reqCnic'));return}
   const r=await api('/api/verifyprofile',{cnicFront:cnicFUrl||me.cnicFront||'',cnicBack:cnicBUrl||me.cnicBack||'',facePhoto:faceUrl||me.facePhoto||'',cnicNumber:cnicNum,cnicName:name});
   if(!r.ok){fieldErr('eVSubmit',r.error||'');return}
-  if(r.profile)me=r.profile;
-  alert(t('verifySent'));view='verify';render();
+  alert(t('verifySent'));view='profile';render();
 }
 /* ================= profile ================= */
 async function renderProfile(app){
@@ -1143,18 +1044,18 @@ async function sendHelpRequest(){
 function pickProfilePhoto(){document.getElementById('fProfPic').click()}
 /* (Help Centre is now an inline card in the Profile view — see sendHelpRequest) */
 /* ---- photo adjust: drag + zoom, then Save ---- */
-let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null, cropTarget='', cropBaseW=0, cropBaseH=0;
+let cropImg=null, cropScale=1, cropX=0, cropY=0, cropFile=null, cropTarget='';
 function adjustPhoto(inp){const f=inp.files[0];if(!f)return;cropFile=f;cropTarget=inp.id;
-  const rd=new FileReader();rd.onload=()=>{document.getElementById('modal').innerHTML='<div class="overlay"><div class="box"><h3>'+t('changePhoto')+'</h3><div class="cropwrap" id="cropWrap"><img id="cropImg" src="'+rd.result+'" draggable="false"><div class="cropguide"></div></div><label>Zoom</label><input type="range" id="cropZoom" min="100" max="300" value="100" oninput="cropZoom(this.value)"><p class="small">Drag the photo to adjust, then Save. Square 4x4 crop — keep your face inside the circle.</p><button class="btn" onclick="saveCrop()">'+t('save')+'</button><button class="btn grey" onclick="document.getElementById(\'modal\').innerHTML=\'\'">'+t('back')+'</button></div></div>';
+  const rd=new FileReader();rd.onload=()=>{document.getElementById('modal').innerHTML='<div class="overlay"><div class="box"><h3>'+t('changePhoto')+'</h3><div class="cropwrap" id="cropWrap"><img id="cropImg" src="'+rd.result+'"></div><label>Zoom</label><input type="range" id="cropZoom" min="50" max="300" value="100" oninput="cropZoom(this.value)"><p class="small">Drag the photo to adjust, then Save.</p><button class="btn" onclick="saveCrop()">'+t('save')+'</button><button class="btn grey" onclick="document.getElementById(\'modal\').innerHTML=\'\'">'+t('back')+'</button></div></div>';
   const img=document.getElementById('cropImg');cropImg=img;cropScale=1;cropX=0;cropY=0;
-  img.onload=()=>{const w=document.getElementById('cropWrap');const sc=Math.max(w.clientWidth/img.naturalWidth,w.clientHeight/img.naturalHeight);cropBaseW=img.naturalWidth*sc;cropBaseH=img.naturalHeight*sc;cropX=(w.clientWidth-cropBaseW)/2;cropY=(w.clientHeight-cropBaseH)/2;applyCrop();};
+  img.onload=()=>{img.style.width='100%';img.style.left='0px';img.style.top='0px'};
   let drag=null;const wrap=document.getElementById('cropWrap');
-  wrap.addEventListener('pointerdown',e=>{e.preventDefault();drag={x:e.clientX-cropX,y:e.clientY-cropY};wrap.setPointerCapture(e.pointerId)});
+  wrap.addEventListener('pointerdown',e=>{drag={x:e.clientX-cropX,y:e.clientY-cropY};wrap.setPointerCapture(e.pointerId)});
   wrap.addEventListener('pointermove',e=>{if(!drag)return;cropX=e.clientX-drag.x;cropY=e.clientY-drag.y;applyCrop()});
   wrap.addEventListener('pointerup',()=>drag=null);
   };rd.readAsDataURL(f)}
 function cropZoom(v){cropScale=v/100;applyCrop()}
-function applyCrop(){if(!cropImg||!cropBaseW)return;const wrap=cropImg.parentElement;const w=cropBaseW*cropScale,h=cropBaseH*cropScale;cropX=Math.min(0,Math.max(wrap.clientWidth-w,cropX));cropY=Math.min(0,Math.max(wrap.clientHeight-h,cropY));cropImg.style.width=w+'px';cropImg.style.height=h+'px';cropImg.style.left=cropX+'px';cropImg.style.top=cropY+'px'}
+function applyCrop(){if(!cropImg)return;const w=cropImg.parentElement.clientWidth;cropImg.style.width=(w*cropScale)+'px';cropImg.style.left=cropX+'px';cropImg.style.top=cropY+'px'}
 async function saveCrop(){
   const img=document.getElementById('cropImg'),wrap=document.getElementById('cropWrap');
   const c=document.createElement('canvas');c.width=400;c.height=400;const ctx=c.getContext('2d');
@@ -1210,7 +1111,6 @@ async function saveEdit(){
 }
 /* ================= owner / admin: PIN first, no Listen button ================= */
 let ownerPin='', ownerData=null, ownerPinSetKnown=null, ownerPeer=null;
-let ownerCheckId=null;
 function ownerRoleBadge(u){if(!u)return'';if(u.role==='worker')return ' <span class="rolepill">👷 '+t('worker')+'</span>';return ' <span class="rolepill blue">🙋 '+t('customer')+'</span>'}
 function ownerUserRow(u){
   /* Approved list mockup, same-to-same: photo | name+badge, trade • mobile, email | Block/Suspend buttons (workers only, right side). Row tap opens the inside profile; buttons stopPropagation so they never open it. */
@@ -1232,11 +1132,6 @@ function ownerRowSuspend(id){
   m.innerHTML='<div class="sheetback" onclick="if(event.target===this)closePicker()"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+esc(t('suspend'))+'</b><button class="pillbtn" onclick="closePicker()">✕</button></div><button class="btn" style="background:#f57c00" onclick="closePicker();adminSuspend(\''+id+'\',24)">'+esc(t('suspend24'))+'</button><button class="btn" style="background:#e65100" onclick="closePicker();adminSuspend(\''+id+'\',168)">'+esc(t('suspend7'))+'</button></div></div>';
 }
 function ownerRowBlock(id){if(!confirm('Ye worker block karein?'))return;adminBlock(id,1)}
-/* Pending row (Option 2, user pick 2 Dec 2026): small round face + bold name + Worker/trade + amber Pending pill + chevron. NOTHING else — no CNIC, no address, no Approve/Reject. Tap opens the full Option 1 check page. */
-function ownerPendingRow(p){
-  const tr=tradesList().find(x=>x[0]===p.trade);
-  return '<div class="listitem" style="cursor:pointer" onclick="openOwnerCheck(\''+p.id+'\')"><div class="row">'+photoHtml(p,'ring')+'<div class="grow"><div style="font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(p.fullName)+'</div><div class="small" style="margin-top:2px">👷 '+t('worker')+(p.trade?' • '+(tr?tr[2]+' ':'')+tradeLabel(p.trade):'')+'</div><div style="margin-top:5px"><span class="pendpill">⏳ '+t('verPendBadge')+'</span></div></div><span style="color:#999;font-size:24px;font-weight:700">›</span></div></div>';
-}
 function renderOwner(app){
   /* APK mode: Owner never renders, even if view='owner' is forced — back to Profile. */
   if(IS_APK){view='profile';return renderProfile(app)}
@@ -1256,8 +1151,8 @@ function renderOwner(app){
   const d=ownerData||{pending:[],bad:[],reports:[],users:[]};
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>👑 '+t('ownerAdmin')+'</h2>'
   +'<details><summary class="small">'+t('changePin')+'</summary><label>'+t('oldPin')+'</label><input id="cOld" type="password" inputmode="numeric"><label>'+t('newPin')+'</label><input id="cNew" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmNewPin')+'</label><input id="cNew2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eCPin"></div><button class="btn small" id="cPinBtn" onclick="ownerChangePin()">'+t('changePin')+'</button></details>'
-  +'<h3>⏳ '+t('pendingVerify')+' <span class="pendcount">('+(d.pending||[]).length+')</span></h3>'
-  +((d.pending||[]).length?(d.pending||[]).map(ownerPendingRow).join(''):'<p class="small">—</p>')
+  +'<h3>'+t('pendingVerify')+' ('+(d.pending||[]).length+')</h3>'
+  +((d.pending||[]).length?(d.pending||[]).map(p=>'<div class="listitem"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+ownerRoleBadge(p)+'</div><div class="small">'+t('accountName')+': <b>'+esc(p.fullName)+'</b> • '+t('nameOnCnic')+': <b>'+esc(p.cnicName||'—')+'</b> '+(p.cnicName?(normName(p.fullName)===normName(p.cnicName)?'<b style="color:#0b7a3e">'+t('nameMatch')+'</b>':'<b style="color:#d92d20">'+t('nameMismatch')+'</b>'):'')+' • CNIC: <b>'+esc(p.cnicNumber||'—')+'</b></div><div class="small">'+esc([p.province,p.city,p.mohalla,p.mohallaStreet].filter(Boolean).join(' → '))+' • '+esc(p.trade||'')+' • '+esc(p.mobile||'')+' • '+esc(p.email||'')+'</div>'+(p.pendingName?'<div class="small">New name: <b>'+esc(p.pendingName)+'</b> • '+t('nameOnCnic')+': <b>'+esc(p.cnicName||'—')+'</b></div>':'')+'<div class="small">'+t('checkPhoto')+'</div><div style="display:flex;gap:8px;align-items:flex-start;margin-top:4px;flex-wrap:wrap"><div style="text-align:center"><div>'+photoHtml(p)+'</div><div class="small">'+t('facePhoto')+'</div></div>'+(p.cnicFront?'<div style="text-align:center"><img src="'+esc(p.cnicFront)+'" style="max-width:140px;border-radius:8px"><div class="small">'+t('cnicFront')+'</div></div>':'')+(p.cnicBack?'<div style="text-align:center"><img src="'+esc(p.cnicBack)+'" style="max-width:140px;border-radius:8px"><div class="small">'+t('cnicBack')+'</div></div>':'')+'</div>'+devHtml(p)+'</div></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" onclick="adminApprove(\''+p.id+'\',true,event)">'+t('approve')+'</button><button class="btn small red" onclick="adminApprove(\''+p.id+'\',false,event)">'+t('reject')+'</button></div></div>').join(''):'<p class="small">—</p>')
   +'<h3>'+t('badReviews')+' ('+(d.bad||[]).length+')</h3>'
   +((d.bad||[]).length?(d.bad||[]).map(r=>'<div class="listitem"><div>⭐ '+r.stars+' — '+esc(r.text||'')+'</div><div class="small">'+t('reviewBy')+': <b>'+esc(r.byName||ownerName(r.by)||'—')+'</b>'+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+t('reviewAgainst')+': <b>'+esc(r.workerName||ownerName(r.workerId)||'—')+'</b>'+(ownerUser(r.workerId)?ownerRoleBadge(ownerUser(r.workerId)):'')+' • '+timeStr(r.createdAt)+'</div>'+(ownerUser(r.workerId)?devHtml(ownerUser(r.workerId)):'')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="ownerChat(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button><button class="btn small red" onclick="adminBlock(\''+r.workerId+'\',1)">'+t('block')+'</button></div>'+suspBtns(r.workerId,!!(ownerUser(r.workerId)&&ownerUser(r.workerId).suspendedUntil>Date.now()))+'</div>').join(''):'<p class="small">—</p>')
   +'<h3>'+t('reports')+' ('+(d.reports||[]).length+')</h3>'
@@ -1356,49 +1251,19 @@ async function ownerChangePin(){
   finally{if(btn){btn.disabled=false;btn.textContent=t('changePin')}}
 }
 let adminBusy=false;
-let rejectTargetId=null;
 async function adminApprove(id,ok,ev){
-  /* Approve/Reject must click ONLY themselves: stop the tap from bubbling to any card/row handler, disable the button while it works, and keep the page scroll where it was after the refresh.
-     Reject no longer uses the browser prompt() — it opens the proper reason popup (Option A style, red). */
+  /* Approve/Reject must click ONLY themselves: stop the tap from bubbling to any card/page handler, disable the button while it works, and keep the page scroll where it was after the refresh. */
   if(ev&&ev.stopPropagation)ev.stopPropagation();
-  if(adminBusy)return;
-  if(!ok){openRejectReason(id);return}
-  const btn=(ev&&ev.target&&ev.target.closest)?ev.target.closest('button'):null;
-  await doAdminApprove(id,true,'',btn,t('approve'));
-}
-async function doAdminApprove(id,ok,reason,btn,btnLabel){
-  if(adminBusy)return false;adminBusy=true;
+  if(adminBusy)return;adminBusy=true;
+  var btn=(ev&&ev.target&&ev.target.closest)?ev.target.closest('button'):null;
   if(btn){btn.disabled=true;btn.textContent=t('sending')}
-  const r=await api('/api/adminreviewverification',{ownerPin,profileId:id,approve:ok,reason:reason||''});
+  let reason='';if(!ok)reason=prompt('Reason:')||'';
+  const r=await api('/api/adminreviewverification',{ownerPin,profileId:id,approve:ok,reason});
   adminBusy=false;
-  if(!r.ok){alert(r.error||'');if(btn){btn.disabled=false;btn.textContent=btnLabel||(ok?t('approve'):t('reject'))}return false}
+  if(!r.ok){alert(r.error||'');if(btn){btn.disabled=false;btn.textContent=ok?t('approve'):t('reject')}return}
   const sy=window.scrollY||document.documentElement.scrollTop||0;
   const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render();
   window.scrollTo(0,sy);
-  return true;
-}
-/* ================= Reject reason popup (Option A style, red) ================= */
-function openRejectReason(id){
-  /* SAME centred popup as Change Password (Option A): big icon on top, X + backdrop close, card blurred behind — but RED (reject) instead of the green lock. */
-  rejectTargetId=id;
-  const m=document.getElementById('modal');if(!m)return;
-  m.innerHTML='<div class="overlay" style="backdrop-filter:blur(4px)" onclick="if(event.target===this)closeRejectReason()"><div class="box" style="text-align:center;overflow:visible;position:relative">'
-  +'<button class="pillbtn" style="position:absolute;top:10px;right:10px" onclick="closeRejectReason()">\u2715</button>'
-  +'<div class="cp-lock red">\u2715</div>'
-  +'<h2 style="margin:8px 0 6px">'+t('rejectReasonTitle')+'</h2>'
-  +'<p class="small" style="text-align:center">'+t('rejectReasonHint')+'</p>'
-  +'<div style="text-align:left"><label>'+t('rejectReasonLbl')+' *</label><textarea id="rejReason" rows="3" placeholder="'+t('rejectReasonPh')+'"></textarea></div>'
-  +'<div class="err" id="eRejErr" style="margin-top:8px"></div>'
-  +'<button class="btn red" style="margin-top:6px" id="rejConfirmBtn" onclick="confirmRejectReason()">'+t('confirmReject')+'</button></div></div>';
-  setTimeout(()=>{const el=document.getElementById('rejReason');if(el)el.focus()},60);
-}
-function closeRejectReason(){var m=document.getElementById('modal');if(m)m.innerHTML='';rejectTargetId=null}
-async function confirmRejectReason(){
-  const reason=((document.getElementById('rejReason')||{}).value||'').trim();
-  if(!reason){fieldErr('eRejErr',t('reasonRequired'));return}
-  const btn=document.getElementById('rejConfirmBtn');
-  const ok=await doAdminApprove(rejectTargetId,false,reason,btn,t('confirmReject'));
-  if(ok)closeRejectReason();
 }
 async function adminBlock(id,blocked){const r=await api('/api/adminsetblocked',{ownerPin,profileId:id,blocked});if(r.ok){const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render()}else alert(r.error||'')}
 async function ownerDeleteUser(id){
@@ -1412,75 +1277,6 @@ async function ownerRestoreUser(id){
   if(r.ok){alert(t('restored'));const d=await api('/api/adminpanel?pin='+encodeURIComponent(ownerPin));if(d.ok)ownerData=d;render()}
   else alert(r.error||'');
 }
-
-/* ================= Owner verification check (Option 1, user pick 2 Dec 2026) ================= */
-function openOwnerCheck(id){ownerCheckId=id;view='ownercheck';render()}
-function renderOwnerCheck(app){
-  /* Full check page: big face on top (ONE face photo only), CNIC Front, CNIC Back, details,
-     Reports, Approve/Reject. Photos open the full-screen viewer with zoom.
-     NOT renderOwnerUser — that view shows no CNIC photos, no name-vs-CNIC comparison, no Approve/Reject. */
-  if(IS_APK){view='profile';return renderProfile(app)}
-  if(!ownerPin||!ownerData){view='owner';return renderOwner(app)}
-  const p=(ownerData.pending||[]).find(x=>x.id===ownerCheckId);
-  if(!p){view='owner';return renderOwner(app)}
-  const face=p.facePhoto||'';
-  const reps=(ownerData.reports||[]).filter(r=>r.targetId===p.id);
-  const badN=(ownerData.bad||[]).filter(r=>r.workerId===p.id).length;
-  const namesMatch=p.cnicName?(normName(p.fullName)===normName(p.cnicName)):null;
-  let h='<div class="card"><button class="btn small grey" onclick="show(\'owner\')">← '+t('backUsers')+'</button><h2>👑 '+t('verCheck')+'</h2>'
-  +'<div><span style="background:#fff3cd;color:#7a5b00;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:700">⏳ '+t('verPendBadge')+' — '+esc(p.fullName)+'</span></div>'
-  +(face?'<img class="bigface" src="'+esc(face)+'" onclick="openPhotoViewer(\''+esc(face)+'\',\''+t('facePhoto')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(face)+'\',\''+t('facePhoto')+'\')">'+t('verCheckZoom')+'</span></div>':'<p class="small">—</p>')
-  +'<div style="text-align:center;font-size:20px;font-weight:700;margin-top:8px">'+esc(p.fullName)+'</div>'
-  +'<div style="text-align:center" class="small">👷 '+t('worker')+(p.trade?' • '+tradeLabel(p.trade):'')+'</div>'
-  +'<div class="photolabel">'+t('verCheckFaceQ')+'</div>'
-  +'<div class="photolabel" style="margin-top:18px">'+t('cnicFront')+'</div>'
-  +(p.cnicFront?'<img class="cnicimg" src="'+esc(p.cnicFront)+'" onclick="openPhotoViewer(\''+esc(p.cnicFront)+'\',\''+t('cnicFront')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(p.cnicFront)+'\',\''+t('cnicFront')+'\')">'+t('verCheckZoomFront')+'</span></div>':'<p class="small">—</p>')
-  +'<div class="photolabel" style="margin-top:18px">'+t('cnicBack')+'</div>'
-  +(p.cnicBack?'<img class="cnicimg" src="'+esc(p.cnicBack)+'" onclick="openPhotoViewer(\''+esc(p.cnicBack)+'\',\''+t('cnicBack')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(p.cnicBack)+'\',\''+t('cnicBack')+'\')">'+t('verCheckZoomBack')+'</span></div>':'<p class="small">—</p>')
-  +'<h3 style="margin-top:20px">'+t('verCheckDetails')+'</h3>'
-  +'<div class="detailrow"><b>'+t('accountName')+'</b><span>'+esc(p.fullName)+'</span></div>'
-  +(p.pendingName?'<div class="detailrow"><b>'+t('verCheckNewName')+'</b><span>'+esc(p.pendingName)+'</span></div>':'')
-  +'<div class="detailrow"><b>'+t('nameOnCnic')+'</b><span>'+esc(p.cnicName||'—')+(namesMatch===true?' <span class="matchok">'+t('nameMatch')+'</span>':namesMatch===false?' <b style="color:#d92d20">'+t('nameMismatch')+'</b>':'')+'</span></div>'
-  +'<div class="detailrow"><b>CNIC</b><span>'+esc(p.cnicNumber||'—')+'</span></div>'
-  +'<div class="detailrow"><b>'+t('address')+'</b><span>'+esc([p.province,p.city,p.mohalla,p.mohallaStreet].filter(Boolean).join(' → ')||'—')+'</span></div>'
-  +'<div class="detailrow"><b>'+t('mobile')+'</b><span>'+esc(p.mobile||'—')+'</span></div>'
-  +'<div class="detailrow"><b>'+t('emailAddr')+'</b><span>'+esc(p.email||'—')+'</span></div>'
-  +'<div class="detailrow"><b>'+t('skill')+'</b><span>'+tradeLabel(p.trade)+'</span></div>'
-  +'<div class="detailrow"><b>'+t('experience')+'</b><span>'+(p.experience?p.experience+' '+t('years'):'—')+'</span></div>'
-  +'<div class="detailrow"><b>'+t('deviceGps')+'</b><span>'+esc(p.deviceName||'—')+' • '+esc(p.deviceId||'—')+(p.lastGps?'<br>'+gpsHtml(p.lastGps):'')+'</span></div>'
-  +'<h3 style="margin-top:20px">⚠️ '+t('reports')+' ('+reps.length+')</h3>'
-  +(reps.length?reps.map(r=>'<div class="reportbox" onclick="toggleCheckReport(\''+r.id+'\')" style="cursor:pointer"><div style="font-weight:700;font-size:15px">“'+esc(r.text||'')+'”</div><div class="small" style="color:#666;margin-top:4px">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="ckrep-'+r.id+'" style="display:none;margin-top:8px"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div><div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div></div><div style="color:#d92d20;font-weight:700;font-size:13px;margin-top:6px">'+t('verCheckReadReport')+'</div></div>').join(''):'<p class="small">—</p>')
-  +'<div class="small" style="margin-top:8px">'+t('badReviews')+' ('+badN+')</div>'
-  +'<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" style="background:#0b7a3e" onclick="adminApprove(\''+p.id+'\',true,event)">✅ '+t('approve')+'</button><button class="btn red" onclick="adminApprove(\''+p.id+'\',false,event)">❌ '+t('reject')+'</button></div>'
-  +'<div class="small" style="text-align:center;margin-top:8px">'+t('verCheckRejectNote')+'</div>'
-  +'</div>';
-  app.innerHTML=h;
-}
-function toggleCheckReport(id){const el=document.getElementById('ckrep-'+id);if(el)el.style.display=el.style.display==='none'?'block':'none'}
-/* ================= photo viewer: tap a photo -> full screen, drag to pan, pinch / +/- to zoom ================= */
-let pvScale=1,pvX=0,pvY=0,pvPtrs=new Map(),pvPinch=0;
-function openPhotoViewer(src,title){
-  pvScale=1;pvX=0;pvY=0;pvPtrs=new Map();pvPinch=0;
-  const m=document.getElementById('modal');if(!m)return;
-  m.innerHTML='<div class="pvwrap"><div class="pvtop"><button class="pvclose" onclick="closePhotoViewer()">✕</button><b>'+esc(title||'')+'</b><span style="width:40px"></span></div>'
-  +'<div class="pvstage" id="pvStage" onclick="if(event.target===this)closePhotoViewer()"><img id="pvImg" src="'+esc(src)+'" draggable="false"></div>'
-  +'<div class="pvbar"><button onclick="pvZoom(0.8)" aria-label="Zoom out">−</button><span class="pvzoom" id="pvZoomLbl">100%</span><button onclick="pvZoom(1.25)" aria-label="Zoom in">+</button><button class="pvreset" onclick="pvReset()">'+t('pvZoomReset')+'</button></div></div>';
-  const img=document.getElementById('pvImg');
-  img.addEventListener('pointerdown',pvDown);
-  img.addEventListener('pointermove',pvMove);
-  img.addEventListener('pointerup',pvUp);img.addEventListener('pointercancel',pvUp);
-  img.addEventListener('load',()=>{pvFit()});
-  if(img.complete&&img.naturalWidth)pvFit();
-  pvApply();
-}
-function pvFit(){const img=document.getElementById('pvImg');const st=document.getElementById('pvStage');if(!img||!st)return;const r=st.getBoundingClientRect();const iw=img.naturalWidth||r.width,ih=img.naturalHeight||r.height;const s=Math.min(r.width/iw,r.height/ih,1);img.style.width=(iw*s)+'px';img.style.height=(ih*s)+'px';pvScale=1;pvX=0;pvY=0;pvApply()}
-function pvApply(){const img=document.getElementById('pvImg');if(!img)return;img.style.transform='translate(calc(-50% + '+pvX+'px),calc(-50% + '+pvY+'px)) scale('+pvScale+')';const l=document.getElementById('pvZoomLbl');if(l)l.textContent=Math.round(pvScale*100)+'%'}
-function pvZoom(f){pvScale=Math.min(5,Math.max(1,pvScale*f));if(pvScale===1){pvX=0;pvY=0}pvApply()}
-function pvReset(){pvScale=1;pvX=0;pvY=0;pvApply()}
-function pvDown(e){e.preventDefault();const img=document.getElementById('pvImg');if(!img)return;try{img.setPointerCapture(e.pointerId)}catch(_){}pvPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pvPtrs.size===2){const a=[...pvPtrs.values()];pvPinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}}
-function pvMove(e){if(!pvPtrs.has(e.pointerId))return;const prev=pvPtrs.get(e.pointerId);pvPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pvPtrs.size===2){const a=[...pvPtrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pvPinch>0&&d>0){pvScale=Math.min(5,Math.max(1,pvScale*(d/pvPinch)))}pvPinch=d;if(pvScale===1){pvX=0;pvY=0}pvApply();return}pvX+=e.clientX-prev.x;pvY+=e.clientY-prev.y;pvApply()}
-function pvUp(e){pvPtrs.delete(e.pointerId);if(pvPtrs.size<2)pvPinch=0}
-function closePhotoViewer(){var m=document.getElementById('modal');if(m)m.innerHTML='';pvPtrs=new Map();pvPinch=0}
 
 /* ================= friends: people, not trades ================= */
 /* ================= work posts: Facebook-style — photo + optional text, Like + Comments only (NO Share) ================= */
@@ -1617,7 +1413,7 @@ function inboxRowHtml(c){
 }
 function inboxListHtml(){
   var list=inboxFiltered();
-  return list.length?list.map(inboxRowHtml).join(''):'<div class="empty-wrap"><div class="empty-icon">💬</div><div class="empty-title">No chats yet</div><div class="empty-ur">ابھی کوئی چیٹ نہیں ہے</div></div>';
+  return list.length?list.map(inboxRowHtml).join(''):'<p class="small">'+t('noChats')+'</p>';
 }
 function inboxUnreadChipLabel(){var n=inboxUnreadChatCount();return t('inboxUnread')+(n?' '+n:'')}
 function updateInboxList(){
@@ -2167,17 +1963,15 @@ function spkSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 function micSVG(){return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z"/></svg>'}
 function micOffSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="currentColor" stroke="none"/><path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z" fill="currentColor" stroke="none"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'}
 function addPersonSVG(){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M19 8v6M16 11h6"/></svg>'}
-function fmtCallTime(s){s=Math.max(0,Math.round(+s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0'):m+':'+String(ss).padStart(2,'0')}
-function updateCallTimerUI(){const s=fmtCallTime(callSecs);const st=document.getElementById('callStatus');if(st&&callStatusTxt===t('connected')&&callModeCur!=='incoming')st.textContent=s;const mt=document.getElementById('callMinTime');if(mt)mt.textContent=s}
+function fmtCallTime(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function updateCallTimerUI(){const s=fmtCallTime(callSecs);const pill=document.getElementById('callTimerPill');if(pill)pill.textContent=s;const mt=document.getElementById('callMinTime');if(mt)mt.textContent=s}
 function callOverlayHtml(p,statusText,mode){
-  const connected=callStatusTxt===t('connected');
   const sub=mode==='incoming'?t('incomingCall'):(callShowE2E?t('e2e'):callStatusTxt||statusText);
   let h='<div class="calloverlay">'
   +'<div class="calltop"><button class="icbtn" onclick="minimiseCall()" aria-label="Minimise">↙</button><button class="icbtn" onclick="showToast(t(\'groupCallNo\'))" aria-label="Add person">'+addPersonSVG()+'</button></div>'
   +'<div class="wa-callname">'+esc(p.fullName||'')+'</div>'
-  /* Timer: NO pill/box at all — jab call answer ho jaye to timer Calling/Ringing wali jagah par hi plain text mein dikhta hai (wahi .wa-callsub style), us se pehle sirf Calling/Ringing. */
-  +'<div class="wa-callsub" id="callStatus">'+(connected?fmtCallTime(callSecs):sub)+'</div>'
-  +(connected&&rtcIceFailed?'<div style="color:#ff8a80;font-size:13px;margin-top:4px">⚠ Awaz connect nahi ho rahi — network masla hai</div>':'')
+  +'<div class="wa-callsub" id="callStatus">'+sub+'</div>'
+  +(mode==='incoming'?'':'<div><span class="wa-calltimerpill" id="callTimerPill">'+fmtCallTime(callSecs)+'</span></div>')
   +'<div class="wa-callavatar">'+personSVG()+'</div>';
   if(mode==='incoming'){
     h+='<div class="wa-callans"><button class="ans red" onclick="answerCall(false)" aria-label="'+t('decline')+'">✕</button><button class="ans green" onclick="answerCall(true)" aria-label="'+t('answer')+'">📞</button></div><div class="small" style="color:#aebac1">'+t('answer')+' / '+t('decline')+'</div>';
@@ -2195,8 +1989,7 @@ function renderCallOverlay(){
   const p=callModeCur==='incoming'?(callState.caller||{fullName:''}):(peerProfile||{fullName:''});
   const ui=document.getElementById('callui');if(!ui)return;
   if(callMinimised){
-    const _conn=callStatusTxt===t('connected');
-    ui.innerHTML='<div class="callminbar" onclick="restoreCall()"><span>📞</span><span>'+esc(p.fullName||'')+' — '+esc(callStatusTxt||'')+(_conn?' · <span id="callMinTime">'+fmtCallTime(callSecs)+'</span>':'')+'</span><span style="margin-left:auto">↗ '+t('reopenCall')+'</span></div>';
+    ui.innerHTML='<div class="callminbar" onclick="restoreCall()"><span>📞</span><span>'+esc(p.fullName||'')+' — '+esc(callStatusTxt||'')+' · <span id="callMinTime">'+fmtCallTime(callSecs)+'</span></span><span style="margin-left:auto">↗ '+t('reopenCall')+'</span></div>';
   }else{
     ui.innerHTML=callOverlayHtml(p,callStatusTxt,callModeCur);
   }
@@ -2223,13 +2016,11 @@ async function startCall(){
   spkOnBeforeCall=spkOn;spkOn=false;
   renderCallOverlay();
   ringStart(online?'normal':'offline');
-  rtcStart(true); /* WebRTC voice: mic + offer dial karte hi — mic na mile to signalling phir bhi chalegi */
-  /* Timer dial par NAHI chalta — sirf answer ke baad 0 se shuru hota hai (neeche poll 'accepted' mein startCallTimer). */
-  callSecs=0;clearInterval(callTimer);
+  startCallTimer();
   setTimeout(()=>{if(callState&&callModeCur==='caller'&&callStatusTxt!==t('connected')){callShowE2E=false;const el=document.getElementById('callStatus');if(el)el.textContent=callStatusTxt}},900);
   clearInterval(callPollIv);callPollIv=setInterval(async()=>{
     const st=await api('/api/pollcall?callId='+r.call.id);
-    if(st.state==='accepted'){ringStop();callShowE2E=false;callStatusTxt=t('connected');renderCallOverlay();startCallTimer();clearInterval(callPollIv)}
+    if(st.state==='accepted'){ringStop();callShowE2E=false;callStatusTxt=t('connected');renderCallOverlay();clearInterval(callPollIv)}
     else if(st.state==='declined'||st.state==='noanswer'||st.state==='ended'||st.state==='missed'){ringStop();clearInterval(callPollIv);endCallUI();if(view==='chat')render()}
   },2000);
 }
@@ -2241,93 +2032,14 @@ async function answerCall(accept){
     callModeCur='caller';callMinimised=false;callShowE2E=false;callStatusTxt=t('connected');
     renderCallOverlay();
     startCallTimer();
-    await rtcStart(false); /* WebRTC voice: mic (echo control ON) + offer ka jawab */
+    try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}
   }else{endCallUI();if(view==='chat')render()}
 }
 async function endCall(){if(!callState)return;ringStop();await api('/api/endcallsignal',{callId:callState.id});endCallUI();if(view==='chat')render()}
-function endCallUI(){rtcCleanup();if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
+function endCallUI(){if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
 function startIncomingPoll(){clearInterval(incomingPoll);incomingPoll=setInterval(async()=>{if(!callState)return clearInterval(incomingPoll);const st=await api('/api/pollcall?callId='+callState.id).catch(()=>null);if(!st)return;if(st.state==='ended'||st.state==='missed'||st.state==='noanswer'||st.state==='none'){clearInterval(incomingPoll);endCallUI();if(view==='chat')render()}},2000)}
-/* ================= WebRTC real voice (online calls only, STUN-only, no TURN) =================
-   Peer-to-peer audio: caller offer -> callee answer, ICE candidates dono taraf.
-   STUN sirf public (stun.l.google.com:19302) — TURN nahi hai, is liye kuch sakht
-   networks (strict NAT/firewall) par call connect na ho to saaf message dikhega,
-   jhooti "connected" state nahi. Mic: echoCancellation + noiseSuppression ON
-   (voice messages se farq — wahan raw audio hota hai, call mein echo control zaroori hai). */
-function rtcApplySink(){if(rtcRemoteAudio&&rtcRemoteAudio.setSinkId){try{rtcRemoteAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}}}
-function rtcMakePc(){
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-  pc.onicecandidate=(e)=>{if(e.candidate&&callState){api('/api/callsignal',{callId:callState.id,type:'ice',data:JSON.stringify(e.candidate)}).catch(()=>{})}};
-  pc.ontrack=(e)=>{
-    try{
-      if(!rtcRemoteAudio){rtcRemoteAudio=document.createElement('audio');rtcRemoteAudio.id='rtcRemoteAudio';rtcRemoteAudio.autoplay=true;rtcRemoteAudio.playsInline=true;rtcRemoteAudio.style.display='none';document.body.appendChild(rtcRemoteAudio)}
-      rtcRemoteAudio.srcObject=e.streams[0]||new MediaStream([e.track]);
-      rtcApplySink();
-      const pr=rtcRemoteAudio.play();if(pr&&pr.catch)pr.catch(()=>{});
-    }catch(err){}
-  };
-  pc.oniceconnectionstatechange=()=>{
-    const st=pc.iceConnectionState;
-    if(st==='connected'||st==='completed'){if(rtcIceFailed){rtcIceFailed=false;renderCallOverlay()}}
-    else if(st==='failed'){if(!rtcIceFailed){rtcIceFailed=true;try{showToast('Awaz connect nahi ho rahi — network masla hai, dobara try karein')}catch(_){}renderCallOverlay()}}
-  };
-  return pc;
-}
-async function rtcSendSignal(type,data){if(!callState)return;try{await api('/api/callsignal',{callId:callState.id,type,data:typeof data==='string'?data:JSON.stringify(data)})}catch(e){}}
-async function rtcFlushIce(){if(!rtcPc||!rtcPc.remoteDescription||!rtcPendingIce.length)return;const list=rtcPendingIce;rtcPendingIce=[];for(const c of list){try{await rtcPc.addIceCandidate(new RTCIceCandidate(c))}catch(e){}}}
-async function rtcFetchSignals(){
-  if(!callState||!rtcPc)return;
-  let d=null;try{d=await api('/api/callsignal?callId='+callState.id)}catch(e){return}
-  if(!d||!d.ok||!Array.isArray(d.signals))return;
-  for(const s of d.signals){
-    if(s.idx<=rtcAppliedIdx)continue;
-    rtcAppliedIdx=s.idx;
-    try{
-      if(s.type==='answer'&&rtcPc.signalingState==='have-local-offer'){await rtcPc.setRemoteDescription(new RTCSessionDescription(JSON.parse(s.data)));await rtcFlushIce()}
-      else if(s.type==='ice'&&s.data){const cand=JSON.parse(s.data);if(rtcPc.remoteDescription){await rtcPc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{})}else{rtcPendingIce.push(cand)}}
-    }catch(e){}
-  }
-}
-function rtcPollStart(){rtcPollStop();rtcSignalIv=setInterval(()=>{rtcFetchSignals()},1000)}
-function rtcPollStop(){if(rtcSignalIv){clearInterval(rtcSignalIv);rtcSignalIv=null}}
-async function rtcStart(isCaller){
-  if(!window.RTCPeerConnection){try{showToast('Ye browser call voice support nahi karta')}catch(e){}return}
-  if(!callState)return;
-  try{
-    rtcLocal=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-    micStream=rtcLocal; /* toggleMute/endCallUI isi micStream ko use karte hain — mute ab mic track ko waqai band karta hai */
-  }catch(e){try{showToast('Mic nahi mila — awaz nahi jayegi, call phir bhi chalegi')}catch(_){}return}
-  try{
-    rtcPc=rtcMakePc();
-    rtcLocal.getTracks().forEach(tr=>rtcPc.addTrack(tr,rtcLocal));
-    rtcAppliedIdx=-1;rtcIceFailed=false;rtcPendingIce=[];
-    if(isCaller){
-      const off=await rtcPc.createOffer();await rtcPc.setLocalDescription(off);
-      await rtcSendSignal('offer',rtcPc.localDescription);
-      rtcPollStart();
-    }else{
-      /* Callee: caller ka offer aane ka intezar (wo dial karte hi bhej deta hai) */
-      let offer=null;
-      for(let i=0;i<15&&callState;i++){
-        try{const d=await api('/api/callsignal?callId='+callState.id);if(d&&d.ok&&Array.isArray(d.signals)){const o=d.signals.find(x=>x.type==='offer');if(o){offer=JSON.parse(o.data);rtcAppliedIdx=Math.max(rtcAppliedIdx,o.idx);break}}}catch(e){}
-        await new Promise(r=>setTimeout(r,1000));
-      }
-      if(!offer||!callState){return}
-      await rtcPc.setRemoteDescription(new RTCSessionDescription(offer));
-      await rtcFlushIce();
-      const ans=await rtcPc.createAnswer();await rtcPc.setLocalDescription(ans);
-      await rtcSendSignal('answer',rtcPc.localDescription);
-      rtcPollStart();
-    }
-  }catch(e){try{showToast('Call voice start nahi ho rahi')}catch(_){}}
-}
-function rtcCleanup(){
-  rtcPollStop();
-  if(rtcPc){try{rtcPc.close()}catch(e){}rtcPc=null}
-  if(rtcRemoteAudio){try{rtcRemoteAudio.pause()}catch(e){}try{rtcRemoteAudio.srcObject=null}catch(e){}try{rtcRemoteAudio.remove()}catch(e){}rtcRemoteAudio=null}
-  rtcLocal=null;rtcAppliedIdx=-1;rtcIceFailed=false;rtcPendingIce=[];
-}
 function toggleMute(){micOn=!micOn;const b=document.getElementById('muteBtn');if(b){b.classList.toggle('muted',!micOn);const c=b.querySelector('.c');if(c)c.innerHTML=micOn?micSVG():micOffSVG()}if(micStream)micStream.getAudioTracks().forEach(x=>x.enabled=micOn)}
-function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b){b.classList.toggle('on',spkOn)}if(voiceAudio){try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{voiceAudio.volume=spkOn?1:0.6}catch(e){}}applyRingSink();rtcApplySink()}
+function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b){b.classList.toggle('on',spkOn)}if(voiceAudio){try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{voiceAudio.volume=spkOn?1:0.6}catch(e){}}applyRingSink()}
 /* ================= web push notifications (app band hone par bhi) ================= */
 const VAPID_PUBLIC='BMz-T71CwyQ0OuhmVjMqMNaY_ber3dtpFYPYougFN6gZX4ud29HeCCgmHDfKJgNvsPZfrb_sKt7jMnouBCFIeZw';
 let pushSubscribed=false;

@@ -640,9 +640,9 @@ const routes = {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const m = db.messages.find(x => x.id === b.msgId); if (!m) return { ok: false, error: 'Message nahi mila.' };
     if (m.fromId !== me.id && m.toId !== me.id) return { ok: false, error: 'Aap is message par react nahi kar sakte.' };
-    // Sirf ye 5 emojis allowed hain, user ke final order mein: 👍 ❤️ 😮 🥲 😡
-    const REACT_OK = ['👍', '❤️', '😮', '🥲', '😡'];
-    if (b.emoji && !REACT_OK.includes(b.emoji)) return { ok: false, error: 'Sirf ye 5 reactions allowed hain.' };
+    // Sirf ye 6 emojis allowed hain, user ke final order mein: 👍🏻 ❤️ 😂 😮 🥲 😡
+    const REACT_OK = ['👍🏻', '❤️', '😂', '😮', '🥲', '😡'];
+    if (b.emoji && !REACT_OK.includes(b.emoji)) return { ok: false, error: 'Sirf ye 6 reactions allowed hain.' };
     if (!Array.isArray(m.reactions)) m.reactions = [];
     // Toggle: wohi emoji dobara = hat jata hai (client null bhejta hai ya wohi emoji — dono par remove).
     const _cur = m.reactions.find(r => r.userId === me.id);

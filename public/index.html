@@ -176,6 +176,10 @@ body.inboxlocked .inboxcard .inboxlist{padding-bottom:96px}
 body.verifytab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 /* PROFILE BOTTOM SPACING (2 Dec 2026): same green-gap math as Verification — main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so a ~40px strip of dark-green body showed below the counters line. 70px lands the counters flush with the nav. Scoped to profile only — Home/Inbox/Verification untouched. Counters keep a 28px gap ABOVE them (margin in renderProfile) so they don't look stuck to the Help Centre card. */
 body.profiletab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+/* HOME BOTTOM SPACING (2 Dec 2026): same green-gap math as Verification/Profile — main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so a ~60px strip of dark-green body showed below the "Total Users | Total Workers" counters line on Home (measured from the user's 2 Dec screenshot: counters end ~2216px, nav top ~2395px, ~179 device px ≈ 60 CSS px of blank). 70px + .statline margins centre the counters in a modest green band (see COUNTERS LINE note below). Scoped to home only — Inbox/Verification/Profile/trade untouched. */
+body.hometab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+/* COUNTERS LINE — WHITE + CENTRED (2 Dec 2026, user order ~17:02 PKT): the "Total Users | Total Workers" line must be WHITE and vertically CENTRED in the green footer band, SAME on Home and Profile. Old state: dim grey (.small #555) sitting ~7px above the nav on Profile ("bahut neeche kar diya"). Geometry (measured from his screenshots, DPR~3; nav total 83px incl. ~15px safe-area, nav content ~68px): card margin-bottom 10 + margin-top 16 = 26px above the line; margin-bottom 24 + main padding 70px - nav content ~68px = 26px visible below (safe-area env() cancels between padding and nav). CORRECTION 2 Dec ~17:09 PKT: first version used margin-bottom 18 (= 20px below vs 26px above, line sat 3px low — user said still low in the preview), so margin-bottom 18 -> 24 makes above == below == 26px exactly. So the line sits in the middle of a ~70px green band — no big blank, not hugging the nav. One shared class + one shared statsLine() helper; both pages use them identically. */
+.statline{text-align:center;color:#fff;font-size:13px;margin:16px 0 24px}
 .wa-chatcard .wa-head{flex:none;position:relative;top:auto}
 .wa-chatcard .wa-chatbox{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .wa-chatcard .wa-composer{flex:none}
@@ -602,6 +606,7 @@ async function render(){
   document.body.classList.toggle('inboxlocked',view==='inbox');
   document.body.classList.toggle('verifytab',view==='verify'||view==='verifyedit');
   document.body.classList.toggle('profiletab',view==='profile');
+  document.body.classList.toggle('hometab',view==='home');
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='trade'&&b.dataset.v==='home')||(view==='verifyedit'&&b.dataset.v==='verify')));
   document.getElementById('bottomnav').style.display=(me&&view!=='chat')?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=me?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   const app=document.getElementById('app');
@@ -718,6 +723,8 @@ async function doSelfDelete(){
 let lastGps=null;
 function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{lastGps={lat:p.coords.latitude,lng:p.coords.longitude};if(me)api('/api/updateprofile',{gps:lastGps}).catch(()=>{})},()=>{},{timeout:8000})}
 /* ================= home: design 16, deep green, profile top, 3-per-row ================= */
+/* Counters line text — ONE shared place so Home and Profile show it identically (same words, same '·' separators). */
+function statsLine(st){return t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)}
 function homeHtml(st){
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
   const rolePill=me.role==='worker'?(me.trade?tradeLabel(me.trade):t('worker')):t('customer');
@@ -725,7 +732,7 @@ function homeHtml(st){
   +'<h2 style="margin:14px 4px 6px">'+t('needWork')+'</h2>'
   +'<div class="card"><div class="grid">'+TRADES.map(tr=>'<div class="trade" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="ic">'+tr[2]+'</div><div class="nm">'+esc(tr[0])+'</div><div class="ur">'+esc(tr[1])+'</div></div>').join('')+'</div></div>'
   +(me.role==='worker'&&!me.verified?'<p style="text-align:center;padding:4px 10px">'+t('verifySentence')+'</p>':'')
-  +'<p class="small" id="homeStats" style="text-align:center;margin-top:16px">'+t('totalUsers')+': '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+': '+(st.workers||0)+'</p>';
+  +'<p class="statline" id="homeStats">'+statsLine(st)+'</p>';
 }
 async function renderHome(app){
   if(view!=='home')return;
@@ -734,7 +741,7 @@ async function renderHome(app){
     if(!st||view!=='home')return;
     homeStatsCache={users:st.users||0,workers:st.workers||0};saveHomeSnap();
     var el=document.getElementById('homeStats');
-    if(el)el.innerHTML=t('totalUsers')+': '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+': '+(st.workers||0);
+    if(el)el.innerHTML=statsLine(st);
   });
 }
 function openTrade(tr){tradeSel=tr;tradeProv='';tradeCity='';tradeMohalla='';view='trade';render()}
@@ -1193,7 +1200,7 @@ async function renderProfile(app){
   +'<div class="err" id="eHelp"></div>'
   +'<button class="btn orange" onclick="sendHelpRequest()">Send Help Request</button></div>'
   +(IS_APK?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
-  +'<p class="small" style="text-align:center;margin:28px 0 0">'+t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)+'</p>';
+  +'<p class="statline">'+statsLine(st)+'</p>';
   loadMyPosts();updateNotifLine();}catch(e){ app.innerHTML='<div class="card"><h3>Profile error</h3><p class="small">'+esc(String(e&&e.message||e))+'</p><p class="small">Home par wapas ja kar dobara Profile dabayein.</p></div>'; }
 }
 function pProvChange(){refreshCity('pProv','pCity')}

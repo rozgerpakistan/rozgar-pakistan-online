@@ -360,7 +360,7 @@ const routes = {
     if (!name || !contact || !b.password) return { ok: false, error: 'Name, email/mobile aur password zaroori hain.' };
     const isEmail = contact.includes('@');
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
-    if (dup) return { ok: false, error: 'Already Use', field: 'contact' };
+    if (dup) return { ok: false, error: isEmail ? 'Already Use' : 'Already Account', field: 'contact' };
     const salt = uid(); const id = uid();
     const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, lastIp: clientIp(req), pendingName: '' };
     db.profiles.push(p); saveDb();
@@ -472,7 +472,9 @@ const routes = {
       if ((b.fullName !== undefined && _norm(b.fullName) && _norm(b.fullName) !== _norm(me.fullName)) || (b.cnicName !== undefined && _norm(b.cnicName) && _norm(b.cnicName) !== _norm(me.cnicName)) || (b.cnicNumber !== undefined && _dig(b.cnicNumber) && _dig(b.cnicNumber) !== _dig(me.cnicNumber))) return { ok: false, error: 'Naam aur CNIC change nahi ho sakte — CNIC wala naam fixed hai.' };
     }
     if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); if (e && db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === e)) return { ok: false, error: 'Already Use' }; }
-    if (b.mobile !== undefined) { const m = normPhone(b.mobile); if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Use' }; }
+    if (b.mobile !== undefined) { const m = normPhone(b.mobile); if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Account', field: 'mobile' }; }
+    // ONE CNIC = ONE verification: kisi doosre account ka verified/pending CNIC dobara save nahi ho sakta (dashes hon ya na hon — digits compare hote hain). Apna CNIC dobara save karna allowed hai.
+    if (b.cnicNumber !== undefined) { const cn = String(b.cnicNumber || '').replace(/\D/g, ''); if (cn && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === cn && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Use', field: 'cnicNumber' }; }
     ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
   },
@@ -498,7 +500,7 @@ const routes = {
     }
     if (b.mobile !== undefined) {
       const m = normPhone(b.mobile);
-      if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Use' };
+      if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Account', field: 'mobile' };
       if (m) me.mobile = b.mobile;
     }
     ['province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade'].forEach(k => { if (b[k] !== undefined && String(b[k]).trim() !== '') me[k] = b[k]; });
@@ -521,6 +523,9 @@ const routes = {
     // Dobara submit nahi — jab tak pending hai, Owner ke approval ka intezar karein (Pending card dikhta hai).
     if (me.verifyPending === 1 && me.verified !== 1) return { ok: false, error: 'Verification pehle se pending hai — Owner ke approval ka intezar karein.' };
     if (!b.cnicFront && !me.cnicFront || !b.cnicBack && !me.cnicBack || !b.facePhoto && !me.facePhoto) return { ok: false, error: 'Worker ko CNIC front/back aur face photo dena lazmi hai.' };
+    // ONE CNIC = ONE blue tick: ye CNIC kisi doosre account par verified/pending hai to dobara verification nahi. Apna CNIC (reject ke baad dobara) allowed hai.
+    const _cnEff = String(b.cnicNumber || me.cnicNumber || '').replace(/\D/g, '');
+    if (_cnEff && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === _cnEff && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Use', field: 'cnicNumber' };
     me.verifyPending = 1; me.verifySubmittedAt = now(); me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; me.cnicName = b.cnicName || me.cnicName; saveDb();
     return { ok: true, profile: pubOwnProfile(me), note: 'Verification Owner ko bheji gayi — wo 24 ghante mein approve/reject karega.' };
   },
@@ -970,7 +975,9 @@ const server = http.createServer(async (req, res) => {
   let fp = path.join(PUBLIC_DIR, u.pathname === '/' ? 'index.html' : u.pathname);
   if (!fp.startsWith(PUBLIC_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) fp = path.join(PUBLIC_DIR, 'index.html');
   const ext = path.extname(fp);
-  res.writeHead(200, { 'Content-Type': ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'text/html; charset=utf-8' });
+  const headers = { 'Content-Type': ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'text/html; charset=utf-8' };
+  if (fp.endsWith('index.html')) headers['Cache-Control'] = 'no-cache';
+  res.writeHead(200, headers);
   fs.createReadStream(fp).pipe(res);
 });
 server.listen(PORT, () => console.log('Rozgar Pakistan online server on :' + PORT));

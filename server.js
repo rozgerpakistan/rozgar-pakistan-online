@@ -975,7 +975,11 @@ const server = http.createServer(async (req, res) => {
   let fp = path.join(PUBLIC_DIR, u.pathname === '/' ? 'index.html' : u.pathname);
   if (!fp.startsWith(PUBLIC_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) fp = path.join(PUBLIC_DIR, 'index.html');
   const ext = path.extname(fp);
-  const headers = { 'Content-Type': ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'text/html; charset=utf-8' };
+  // APK v11 / web-push: notification icon + badge (logo-icon.png, logo-badge.png)
+  // pehle text/html ke roop mein serve hote the — Chrome image decode nahi
+  // karta tha reliably. Ab image files ko sahi image/* type milta hai.
+  const mimeMap = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+  const headers = { 'Content-Type': mimeMap[ext] || 'text/html; charset=utf-8' };
   if (fp.endsWith('index.html')) headers['Cache-Control'] = 'no-cache';
   res.writeHead(200, headers);
   fs.createReadStream(fp).pipe(res);

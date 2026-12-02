@@ -352,6 +352,83 @@ function fcmBodyForMessage(me, m) {
   if (m.kind === 'location') return who + ': 📍 Location';
   return who + ': ' + String(m.text || '').slice(0, 100);
 }
+// ---------- Metered TURN (call relay) — GET /api/turnservers ----------
+// Suga Variables: METERED_TURN_APP (app name, e.g. rozgar-pakistan) aur
+// METERED_TURN_API_KEY (credential ki API key, ya username:password).
+// Key/credential ki VALUE kabhi log nahi hoti, kabhi repo mein nahi aati,
+// aur raw API key kabhi response mein wapas nahi bheji jati.
+// Order: (1) Metered REST API se iceServers, (2) static credential parse,
+// (3) Google STUN-only fallback — call pehle jaisi chalti rahe.
+// NOTE: iceServers array mein TURN username+credential hota hai — browser ko
+// TURN use karne ke liye yehi chahiye hota hai (Metered ki apni docs ke
+// mutabiq Get Credential API yehi array front-end ko deti hai). Account wali
+// secretKey yahan kabhi use/store/return nahi hoti.
+const TURN_STUN_ONLY = [{ urls: 'stun:stun.l.google.com:19302' }];
+const TURN_CACHE_MS = 12 * 60 * 60 * 1000;
+let turnCache = { at: 0, iceServers: null, source: '' };
+// Metered docs (metered.ca/docs/llms-turn-server.txt): free plan par
+// standard.relay.metered.ca; global.relay.metered.ca recommended endpoint hai.
+function turnStaticServers(u, p) {
+  const c = { username: u, credential: p };
+  return [
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    { urls: 'turn:standard.relay.metered.ca:80', ...c },
+    { urls: 'turn:standard.relay.metered.ca:80?transport=tcp', ...c },
+    { urls: 'turn:standard.relay.metered.ca:443', ...c },
+    { urls: 'turns:standard.relay.metered.ca:443?transport=tcp', ...c },
+    { urls: 'turn:global.relay.metered.ca:80', ...c },
+    { urls: 'turn:global.relay.metered.ca:80?transport=tcp', ...c },
+    { urls: 'turn:global.relay.metered.ca:443', ...c },
+    { urls: 'turns:global.relay.metered.ca:443?transport=tcp', ...c },
+    { urls: 'stun:stun.l.google.com:19302' },
+  ];
+}
+function turnCleanIceArray(arr) {
+  if (!Array.isArray(arr)) return null;
+  const out = [];
+  for (const x of arr) {
+    if (!x || typeof x !== 'object') continue;
+    const urls = x.urls;
+    if (typeof urls !== 'string' && !Array.isArray(urls)) continue;
+    if (typeof urls === 'string' && !/^(stun|turn|turns):/.test(urls)) continue;
+    const o = { urls };
+    if (x.username) o.username = String(x.username);
+    if (x.credential) o.credential = String(x.credential);
+    out.push(o);
+  }
+  return out.length ? out : null;
+}
+// METERED_TURN_API_KEY ko static credential samajh kar parse karein:
+// JSON {"username":"..","password":".."} / {"username":"..","credential":".."},
+// ya pasted ICE array, ya 'user:pass' / 'user|pass' / 'user pass'.
+function turnParseStatic(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (s[0] === '{' || s[0] === '[') {
+    try {
+      const o = JSON.parse(s);
+      if (Array.isArray(o)) return turnCleanIceArray(o);
+      const u = o.username || o.user || '';
+      const p = o.password || o.credential || o.cred || '';
+      if (u && p) return turnStaticServers(String(u), String(p));
+    } catch (e) { /* neeche separator try karein */ }
+  }
+  const m = s.match(/^([^:\s|]+)[:|\s]+(.+)$/);
+  if (m && m[1] && m[2]) return turnStaticServers(m[1].trim(), m[2].trim());
+  return null;
+}
+async function turnFetchRest(app, key) {
+  const url = 'https://' + encodeURIComponent(app) + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(key);
+  const ctl = new AbortController();
+  const to = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 8000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return turnCleanIceArray(d);
+  } catch (e) { return null; }
+  finally { clearTimeout(to); }
+}
 const routes = {
   // ---------- auth ----------
   'POST /api/signup': (b, q, req) => {
@@ -761,6 +838,22 @@ const routes = {
   'GET /api/listjobs': (b, q) => ({ ok: true, jobs: db.jobs.filter(j => !isDeletedId(j.by) && (!q.trade || j.trade === q.trade) && (!q.city || j.city === q.city)) }),
   'GET /api/gethomestats': () => { const live = db.profiles.filter(p => !p.deletedAt); return { ok: true, users: live.length, workers: live.filter(p => p.role === 'worker').length, openJobs: db.jobs.filter(j => j.status === 'open' && !isDeletedId(j.by)).length }; },
   'GET /api/version': () => { try { return { ok: true, v: String(fs.statSync(path.join(__dirname, 'public', 'index.html')).mtimeMs) }; } catch (e) { return { ok: true, v: '1' }; } },
+  // TURN iceServers: pehle Metered REST API, phir static credential, phir STUN-only.
+  // Source sirf 'rest' / 'static' / 'stun' batata hai — koi key/credential kabhi
+  // log ya response mein nahi aata (iceServers mein TURN username+credential
+  // browser ke liye zaroori hai — Metered ki docs ke mutabiq).
+  'GET /api/turnservers': async () => {
+    if (turnCache.iceServers && Date.now() - turnCache.at < TURN_CACHE_MS)
+      return { ok: true, iceServers: turnCache.iceServers, source: turnCache.source };
+    const app = String(process.env.METERED_TURN_APP || '').trim();
+    const key = String(process.env.METERED_TURN_API_KEY || '').trim();
+    let ice = null, source = 'stun';
+    if (app && key) { ice = await turnFetchRest(app, key); if (ice) source = 'rest'; }
+    if (!ice && key) { ice = turnParseStatic(key); if (ice) source = 'static'; }
+    if (!ice) { ice = TURN_STUN_ONLY; source = 'stun'; }
+    turnCache = { at: Date.now(), iceServers: ice, source };
+    return { ok: true, iceServers: ice, source };
+  },
   // ---------- media upload (photo / video / voice files land on the server) ----------
   'POST /api/uploadmedia': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };

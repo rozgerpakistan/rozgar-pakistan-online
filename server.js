@@ -32,7 +32,7 @@ function loadDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
   catch (e) {
     return { profiles: [], messages: [], calls: [], otps: [], resetOtps: [], friends: [],
-             reviews: [], jobs: [], reports: [], sessions: {}, pushSubs: [], fcmTokens: [], posts: [], settings: { appEmail: 'rozgerpakistan@gmail.com' } };
+             reviews: [], jobs: [], reports: [], sessions: {}, pushSubs: [], fcmTokens: [], typing: {}, posts: [], settings: { appEmail: 'rozgerpakistan@gmail.com' } };
   }
 }
 let db = loadDb();
@@ -98,7 +98,8 @@ purgeDeleted();
 // Client IP: Suga/proxy ke peeche x-forwarded-for mein asli IP hota hai, warna socket IP.
 function clientIp(req){const f=String((req&&req.headers&&req.headers['x-forwarded-for'])||'').split(',')[0].trim();if(f)return f;return (req&&req.socket&&req.socket.remoteAddress)||'';}
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
-function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 32 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
+function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 128 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
+// Body cap 128 MB: 80 MB video base64 mein ~112 MB banta hai + JSON overhead — 50 MB photo (~67 MB base64) aur 80 MB video dono ke liye zaroori hai. Is se chhota cap in limits ko tod deta.
 function auth(req, b) { const t = (b && b.token) || (req && req.headers && req.headers['x-token']); if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
 function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return rest; }
 function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cnicFront, cnicBack, ...rest } = p; return rest; } // apni profile: CNIC number sirf khud ko dikhta hai, kisi aur ko nahi
@@ -526,6 +527,7 @@ const routes = {
   // ---------- inbox / chat (shared server — dono taraf dikhta hai) ----------
   'POST /api/sendinboxmessage': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (b.toId === me.id) return { ok: false, error: 'Apne aap ko message nahi bhej sakte.' };
     const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
     const _s1 = blockSuspended(me); if (_s1) return { ok: false, error: _s1 };
     if (isSuspended(to)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
@@ -541,12 +543,49 @@ const routes = {
     // Worker tab tak message nahi kar sakta jab tak uski ID verification (Owner approval + blue tick) mukammal na ho.
     if (me.role === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
     if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
-    if (b.kind === 'photo' && (b.size || 0) > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
-    if (b.kind === 'video' && ((b.size || 0) > 20 * 1024 * 1024 || (b.duration || 0) > 60)) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
-    const m = { id: uid(), fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, status: 'sent', createdAt: now() };
+    if (b.kind === 'video' && (b.duration || 0) > 60) return { ok: false, error: 'Video 1 minute se zyada nahi.' };
+    if (b.kind === 'photo' && (b.size || 0) > 50 * 1024 * 1024) return { ok: false, error: 'Photo 50 MB se zyada nahi.' };
+    if (b.kind === 'video' && (b.size || 0) > 80 * 1024 * 1024) return { ok: false, error: 'Video 80 MB se zyada nahi.' };
+    // Offline queue dedupe: agar yehi clientMsgId pehle se bheja ja chuka hai to dobara save na karein (reconnect par duplicate na aaye).
+    if (b.clientMsgId) { const dup = db.messages.find(x => x.fromId === me.id && x.clientMsgId === b.clientMsgId); if (dup) return { ok: true, message: dup, dup: true }; }
+    const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, status: 'sent', createdAt: now() };
     db.messages.push(m); saveDb();
     sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).catch(() => {});
     return { ok: true, message: m };
+  },
+  /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
+  'POST /api/react': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const m = db.messages.find(x => x.id === b.msgId); if (!m) return { ok: false, error: 'Message nahi mila.' };
+    if (m.fromId !== me.id && m.toId !== me.id) return { ok: false, error: 'Aap is message par react nahi kar sakte.' };
+    // Sirf ye 5 emojis allowed hain, user ke final order mein: 👍 ❤️ 😮 🥲 😡
+    const REACT_OK = ['👍', '❤️', '😮', '🥲', '😡'];
+    if (b.emoji && !REACT_OK.includes(b.emoji)) return { ok: false, error: 'Sirf ye 5 reactions allowed hain.' };
+    if (!Array.isArray(m.reactions)) m.reactions = [];
+    // Toggle: wohi emoji dobara = hat jata hai (client null bhejta hai ya wohi emoji — dono par remove).
+    const _cur = m.reactions.find(r => r.userId === me.id);
+    m.reactions = m.reactions.filter(r => r.userId !== me.id);
+    if (b.emoji && (!_cur || _cur.emoji !== b.emoji)) m.reactions.push({ userId: me.id, emoji: String(b.emoji).slice(0, 4) });
+    saveDb();
+    return { ok: true, reactions: m.reactions };
+  },
+  /* Typing / recording indicator: per (fromId -> toId), 5 second expiry. In-memory; save nahi karte. */
+  'POST /api/typing': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
+    if (!db.typing) db.typing = {};
+    const key = me.id + '>' + to.id;
+    if (b.state === 'idle') delete db.typing[key];
+    else if (b.state === 'typing' || b.state === 'recording') db.typing[key] = { state: b.state, at: now() };
+    else return { ok: false, error: 'Ghalat state.' };
+    return { ok: true };
+  },
+  'GET /api/typing': (b, q) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (!db.typing) db.typing = {};
+    const e = db.typing[(q.peerId || '') + '>' + me.id];
+    if (!e || (now() - e.at) > 5000) return { ok: true, state: 'idle' };
+    return { ok: true, state: e.state };
   },
   'GET /api/listinbox': (b, q) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
@@ -567,9 +606,9 @@ const routes = {
   },
   'GET /api/inboxlist': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    const peers = {}; db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (other) peers[other] = m; });
+    const peers = {}; db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (other && other !== me.id) peers[other] = m; });
     // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye.
-    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (other && !peers[other]) peers[other] = { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt }; });
+    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (other && other !== me.id && !peers[other]) peers[other] = { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt }; });
     return { ok: true, chats: Object.entries(peers).map(([id, last]) => ({ peer: pubProfile(db.profiles.find(p => p.id === id)), last })) };
   },
   // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
@@ -726,8 +765,9 @@ const routes = {
     if (!m) return { ok: false, error: 'File data ghalat hai.' };
     const buf = Buffer.from(m[2], 'base64');
     const kind = b.kind || 'photo';
-    if (kind === 'photo' && buf.length > 5 * 1024 * 1024) return { ok: false, error: 'Photo 5 MB se zyada nahi.' };
-    if (kind === 'video' && buf.length > 20 * 1024 * 1024) return { ok: false, error: 'Video 1 minute / 20 MB se zyada nahi.' };
+    // Limits (user-confirmed 2 Dec 2026): photo max 50 MB, video max 80 MB + 1 minute duration (duration sendinboxmessage par check hoti hai). Voice par koi size limit nahi.
+    if (kind === 'photo' && buf.length > 50 * 1024 * 1024) return { ok: false, error: 'Photo 50 MB se zyada nahi.' };
+    if (kind === 'video' && buf.length > 80 * 1024 * 1024) return { ok: false, error: 'Video 80 MB se zyada nahi.' };
     const mime = (m[1].split(';')[0] || '');
     const ext = (mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
     const name = uid() + '.' + ext;

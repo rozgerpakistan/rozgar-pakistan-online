@@ -2035,7 +2035,7 @@ async function sendLocation(){
 /* NOTE: live CALL voice does not travel on this server (signalling only, no WebRTC).
    This section is voice MESSAGES only: recorded audio uploads and plays in chat. */
 const EMOJIS=['😀','😂','❤️','👍','🙏','😊','🎉','😢','😡','👏','🔥','💯','😍','🤔','👋','🙌','😴','🤝'];
-let vRec=null, vPeaks=[], vRecTimer=null, vAnalyser=null, vAudioCtx=null, nativeRec=false, nativeCancel=false, nativePaused=false, vPressTs=0, vSuppressClick=false, vLocked=false, vPressY=0, vPressX=0;
+let vRec=null, vPeaks=[], vRecTimer=null, vAnalyser=null, vAudioCtx=null, nativeRec=false, nativeCancel=false, nativePaused=false, vNativePausedAt=0, vPressTs=0, vSuppressClick=false, vLocked=false, vPressY=0, vPressX=0;
 /* Lock icon (video jaisa): khula lock (grey outline) = slide-up target; band lock (solid black) = locked. */
 const LOCK_OPEN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="#8696a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/></svg>';
 const LOCK_SOLID_SVG='<svg viewBox="0 0 24 24" fill="#111"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zM9 9V6a3 3 0 0 1 6 0v3H9z"/></svg>';
@@ -2049,7 +2049,7 @@ function closeChatAttach(){const s=document.getElementById('camAttachBack');if(s
 function openAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='flex'}
 function closeAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='none'}
 function showRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked');lk.title=t('slideLock')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const c=document.getElementById('composer');if(c)c.style.display='none';const r=document.getElementById('recBar');if(r)r.style.display='block';const p=document.getElementById('recPauseBtn');if(p){p.style.display='block';p.innerHTML=recPauseBtnHtml(false);p.title=t('pause')}}
-function hideRecBar(){vLocked=false;nativePaused=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const r=document.getElementById('recBar');if(r)r.style.display='none';const c=document.getElementById('composer');if(c)c.style.display='flex';composerInput()}
+function hideRecBar(){vLocked=false;nativePaused=false;vNativePausedAt=0;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const r=document.getElementById('recBar');if(r)r.style.display='none';const c=document.getElementById('composer');if(c)c.style.display='flex';composerInput()}
 function vRecTotalMs(){if(!vRec)return 0;return vRec.accMs+(vRec.paused?0:Date.now()-vRec.startTs)}
 function vRecTick(){const t=document.getElementById('recTime');if(t)t.textContent=fmtDur(vRecTotalMs()/1000);if(vAnalyser&&vRec&&!vRec.paused){const buf=new Uint8Array(vAnalyser.fftSize);vAnalyser.getByteTimeDomainData(buf);let pk=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128)/128;if(v>pk)pk=v}vPeaks.push(pk);if(vPeaks.length>300)vPeaks.shift();const w=document.getElementById('recWave');if(w)w.innerHTML=waveBars(vPeaks.slice(-32))}}
 function downsamplePeaks(arr,n){if(!arr.length)return[];const out=[];const step=arr.length/n;for(let i=0;i<n;i++){let mx=0;const a=Math.floor(i*step),b=Math.min(arr.length,Math.floor((i+1)*step));for(let j=a;j<b;j++)if(arr[j]>mx)mx=arr[j];out.push(Math.round(mx*100)/100)}return out}
@@ -2093,7 +2093,7 @@ async function startVoiceRec(){sendTypingState('recording');
   catch(err0){
     try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
     catch(err){
-    if(window.AndroidVoice&&window.AndroidVoice.recordStart){nativeRec=true;nativeCancel=false;vPeaks=[];showRecBar();vRecTimer=setInterval(()=>{const t=document.getElementById('recTime');if(t)t.textContent=fmtDur((Date.now()-vPressTs)/1000)},250);setTimeout(()=>{if(nativeRec)stopVoiceSend()},60000);window.AndroidVoice.recordStart();return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordStart){nativeRec=true;nativeCancel=false;vPeaks=[];showRecBar();vRecTimer=setInterval(()=>{if(nativePaused)return;const t=document.getElementById('recTime');if(t)t.textContent=fmtDur((Date.now()-vPressTs)/1000)},250);setTimeout(()=>{if(nativeRec)stopVoiceSend()},60000);window.AndroidVoice.recordStart();return}
     alert('Mic: '+err.message);return;
     }
   }
@@ -2115,8 +2115,11 @@ async function startVoiceRec(){sendTypingState('recording');
 function recPauseBtnHtml(paused){return paused?'<svg viewBox="0 0 24 24" fill="#111"><polygon points="7,4 20,12 7,20"/></svg><span>'+t('resume')+'</span>':WA_SVG.pauseBtn+'<span>'+t('pause')+'</span>'}
 function pauseVoiceRec(){
   if(nativeRec){
-    if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(true);b.title=t('resume')}return}
-    if(window.AndroidVoice&&window.AndroidVoice.recordResume&&nativePaused){try{window.AndroidVoice.recordResume()}catch(e){}nativePaused=false;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(false);b.title=t('pause')}return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;vNativePausedAt=Date.now();const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(true);b.title=t('resume')}return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordResume&&nativePaused){try{window.AndroidVoice.recordResume()}catch(e){}nativePaused=false;if(vNativePausedAt)vPressTs+=Date.now()-vNativePausedAt;vNativePausedAt=0;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(false);b.title=t('pause')}return}
+    /* Bridge mein pause nahi hai (purana APK): button Resume par nahi badalta,
+       aur user ko bataya jata hai ke naya APK chahiye — khamoshi se kuch nahi hota. */
+    alert('Pause is app version mein nahi hai — naya APK install karein (v12).');
     return;
   }
   if(!vRec)return;

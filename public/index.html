@@ -127,13 +127,27 @@ body.dark .rolepill.blue{background:#14324a;color:#bbdefb}
 .row{display:flex;gap:10px;align-items:center}
 .row .grow{flex:1;min-width:0}
 .pill{font-size:12px;font-weight:700}
-.bubble{display:block;position:relative;width:fit-content;max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;word-break:break-word;line-height:1.35;font-size:16px}
+.bubble{display:block;position:relative;width:fit-content;max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;word-break:break-word;line-height:1.35;font-size:16px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .bubble.hasreact{margin-bottom:14px}
+.bubble.sel{box-shadow:0 0 0 2px rgba(0,123,255,.55),0 1px 1.5px rgba(0,0,0,.14)}
 .react-chips{position:absolute;right:8px;bottom:-9px;background:#fff;border:1px solid #e3e3e3;border-radius:12px;padding:1px 7px;font-size:13px;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,.25);z-index:2;white-space:nowrap}
-.reactpop{position:fixed;z-index:9999;background:#fff;border-radius:24px;box-shadow:0 4px 18px rgba(0,0,0,.3);padding:6px 8px;display:flex;gap:2px}
-.reactpop button{background:none;border:0;font-size:26px;line-height:1;padding:4px 5px;cursor:pointer;border-radius:50%}
+.reactpop{position:fixed;z-index:9999;background:#fff;border-radius:24px;box-shadow:0 4px 18px rgba(0,0,0,.3);padding:6px 8px;display:flex;gap:2px;max-width:calc(100vw - 16px);box-sizing:border-box}
+.reactpop button{background:none;border:0;font-size:26px;line-height:1;padding:4px 5px;cursor:pointer;border-radius:50%;flex:none}
 .reactpop button:hover{background:#f0f2f5}
 .reactpopbg{position:fixed;inset:0;z-index:9998}
+/* Long-press selection bar (top of chat, near the call icon): Forward + Delete. */
+.wa-head .selbar{position:absolute;inset:0;background:#075E54;display:flex;align-items:center;gap:4px;padding:8px 10px;z-index:6}
+.wa-head .selbar .selx{background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:8px}
+.wa-head .selbar .selcount{color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+.wa-head .selbar .selfill{flex:1}
+.wa-head .selbar .selbtn{background:none;border:0;color:#fff;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:8px 6px;white-space:nowrap}
+.wa-head .selbar .selbtn svg{width:24px;height:24px;display:block}
+/* Forward picker sheet rows (same .sheet/.sheetback as the attach sheet). */
+.fwdhead{font-size:16px;font-weight:700;padding:6px 10px 10px;color:#111}
+.fwdlist{overflow-y:auto;min-height:0}
+.fwdrow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid #eee;padding:10px;font-size:16px;cursor:pointer;text-align:left;color:#111}
+.fwdrow .avatar{width:40px!important;height:40px!important;flex:none}
+.fwdnone{padding:18px 10px;text-align:center;color:#667781;font-size:15px}
 .typingtxt{color:#25d366;font-style:italic}
 .bubble.me{background:#dcf8c6;margin-left:auto;color:#111}
 .bubble.them{background:#fff;color:#111;margin-right:auto}
@@ -227,12 +241,11 @@ body.dark .datesep span{background:#1d4a34;color:#cfe8d8}
 .recbar .reclock svg{width:26px;height:26px;display:block}
 .recbar .reclock.locked{background:#fff;box-shadow:0 0 0 2px #111}
 .recbar .reccancel{text-align:center;color:#8696a0;font-size:13px;margin-top:6px}
-.recbar .recbottom{display:flex;align-items:center;gap:12px;margin-top:10px}
+.recbar .recbottom{display:flex;align-items:center;gap:12px;margin-top:12px}
 .recbar .rectrash{width:48px;height:48px;border-radius:50%;border:0;background:#fdeceb;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .rectrash svg{width:26px;height:26px;display:block}
-.recbar .recmid{display:flex;align-items:center;gap:12px;margin-top:12px}
-.recbar .recfill{flex:1}
-.recbar .recstop{width:56px;height:56px;border-radius:50%;border:0;background:#f0f2f5;color:#111;font-size:22px;font-weight:700;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+.recbar .recpause{flex:1;height:56px;border-radius:28px;border:0;background:#f0f2f5;color:#111;font-size:18px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0}
+.recbar .recpause svg{width:24px;height:24px;display:block;flex:none}
 .recbar .recsend{width:56px;height:56px;border-radius:50%;border:0;background:#111;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .recsend svg{width:26px;height:26px;display:block}
 body.dark .recbar{background:#1f2c34}
@@ -240,7 +253,8 @@ body.dark .recbar .rtime{color:#e9edef}
 body.dark .recbar .recwave i{background:#e9edef}
 body.dark .recbar .reclock{background:#2a3942}
 body.dark .recbar .reclock.locked{background:#2a3942;box-shadow:0 0 0 2px #e9edef}
-body.dark .recbar .recstop{background:#2a3942;color:#e9edef}
+body.dark .recbar .recpause{background:#2a3942;color:#e9edef}
+body.dark .recbar .recpause svg{fill:#e9edef}
 body.dark .recbar .recsend{background:#00a884}
 .vmsg{display:flex;align-items:center;gap:8px;min-width:180px}
 .bubble.voicebubble{display:flex;flex-wrap:wrap;align-items:center;max-width:92%;padding:10px 14px}
@@ -556,7 +570,7 @@ function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
-function show(v){view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec()}render()}
+function show(v){view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
 function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
 function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
@@ -1685,15 +1699,16 @@ let chatPeerOnline=false;
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function chatHeadHtml(p,online){
-  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="show(\'inbox\')">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div></div>';
+  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="show(\'inbox\')">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 function chatHtmlFull(p,msgs,online){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
   +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
   +'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>'
-  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recmid"><span class="recfill"></span><button class="recstop" id="recPauseBtn" title="'+t('pause')+'" onclick="pauseVoiceRec()">■</button><span class="recfill"></span><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button></div></div>'
+  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="'+t('pause')+'" onclick="pauseVoiceRec()">'+WA_SVG.pauseBtn+'<span>'+t('pause')+'</span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
   +'<div class="emojipop" id="emojiPop" style="display:none"></div>'
   +'<div class="sheetback" id="attachBack" style="display:none" onclick="if(event.target===this)closeAttach()"><div class="sheet"><button class="opt" onclick="closeAttach();document.getElementById(\'chatFile\').click()">'+WA_SVG.image+' '+t('gallery')+'</button><button class="opt" onclick="closeAttach();openCamera()">'+WA_SVG.camera+' '+t('camera')+'</button><button class="opt" onclick="closeAttach();sendLocation()">'+WA_SVG.pin+' '+t('location')+'</button></div></div>'
+  +'<div class="sheetback" id="fwdBack" style="display:none" onclick="if(event.target===this)closeFwdSheet()"><div class="sheet"><div class="fwdhead">Forward to…</div><div class="fwdlist" id="fwdList"></div></div></div>'
   +'<div class="camoverlay" id="camOverlay" style="display:none"><video id="camVideo" autoplay playsinline muted></video><div class="camtop"><button class="icbtn" onclick="closeCamera()">✕</button><span class="camrec" id="camRec" style="display:none">● <span id="camRecTime">0:00</span></span></div><div class="cambottom"><button class="icbtn" onclick="closeCamera();document.getElementById(\'chatFile\').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button><button class="icbtn" id="flashBtn" onclick="toggleFlash()"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></button><button class="shutter" id="shutterBtn" onclick="shutterPress()"></button><button class="icbtn" onclick="switchCamera()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button><div class="cammode"><button id="modePhoto" class="on" onclick="setCamMode(\'photo\')">'+t('photo')+'</button><button id="modeVideo" onclick="setCamMode(\'video\')">'+t('video')+'</button></div></div></div>'
   +'<input type="file" id="chatFile" accept="image/*,video/*" hidden onchange="sendMedia(this)">'
   +'<div id="callBox"></div></div>';
@@ -1737,7 +1752,7 @@ async function renderChat(app){
 function chatSig(msgs){return (msgs||[]).map(m=>m.id+':'+(m.createdAt||'')+':'+(m.status||'')+':'+((m.reactions||[]).map(r=>r.userId+'='+r.emoji).join(','))).join('|')}
 function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
-function chatHtml(msgs){let out='',last='';for(const m of msgs||[]){const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
+function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
 async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer)}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound()}
 function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -1808,13 +1823,24 @@ const CLOCK_SVG='<svg class="tick-clock" viewBox="0 0 24 24" width="15" height="
 function senderAvatar(m){const mine=m.fromId===me.id;const p=mine?me:peerProfile;const src=p&&p.facePhoto?p.facePhoto:'';const read=m.status==='read'||!!m.read;const av=src?'<img class="vavatar" src="'+esc(src)+'">':'<div class="vavatar" style="display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#54656F" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></div>';return '<span class="vavwrap">'+av+(mine?'<span class="vmic'+(read?' on':'')+'">'+micSVG()+'</span>':'')+'</span>'}
 /* ---- message reactions: long-press popup, 5 emojis in the user's exact voice order ---- */
 const REACT_EMOJIS=['👍','❤️','😮','🥲','😡'];
-let reactPopMid=null, lpTimer=null;
+let reactPopMid=null, lpTimer=null, selMid=null;
+/* Delete-for-me (client-side only — server.js untouched, is liye doosre bande ki chat se delete nahi hota): chhupaye gaye message ids is device par save rehte hain. */
+function hiddenMsgIds(){try{return new Set(JSON.parse(localStorage.getItem('rp_hidden_'+(me&&me.id||''))||'[]'))}catch(e){return new Set()}}
+function hideMessageLocal(mid){if(!me)return;const ids=hiddenMsgIds();ids.add(mid);try{localStorage.setItem('rp_hidden_'+me.id,JSON.stringify(Array.from(ids)))}catch(e){}}
 function myReaction(m){const rs=(m&&m.reactions)||[];const mine=rs.find(r=>r.userId===me.id);return mine?mine.emoji:null}
 function reactChipsHtml(m){const rs=(m.reactions||[]);if(!rs.length)return '';return '<span class="react-chips">'+rs.map(r=>esc(r.emoji)).join('')+'</span>'}
-function openReactPopup(mid,anchorEl){closeReactPopup();reactPopMid=mid;const bg=document.createElement('div');bg.className='reactpopbg';bg.id='reactPopBg';bg.onclick=closeReactPopup;document.body.appendChild(bg);const pop=document.createElement('div');pop.className='reactpop';pop.id='reactPop';pop.innerHTML=REACT_EMOJIS.map(e=>'<button type="button" onclick="reactToMessage(\''+mid+'\',\''+e+'\')">'+e+'</button>').join('');document.body.appendChild(pop);let left=8,top=8;const r=anchorEl?anchorEl.getBoundingClientRect():null;if(r){left=Math.max(8,Math.min(window.innerWidth-210,r.left));top=r.top-56;if(top<8)top=r.bottom+8}pop.style.left=left+'px';pop.style.top=top+'px'}
+function openReactPopup(mid,anchorEl){closeReactPopup();reactPopMid=mid;selMid=mid;const bg=document.createElement('div');bg.className='reactpopbg';bg.id='reactPopBg';bg.onclick=function(){closeReactPopup();clearSelection()};document.body.appendChild(bg);const pop=document.createElement('div');pop.className='reactpop';pop.id='reactPop';pop.innerHTML=REACT_EMOJIS.map(e=>'<button type="button" onclick="reactToMessage(\''+mid+'\',\''+e+'\')">'+e+'</button>').join('');document.body.appendChild(pop);const pw=pop.offsetWidth,ph=pop.offsetHeight;const head=document.querySelector('.wa-head');const headBottom=head?Math.ceil(head.getBoundingClientRect().bottom):64;let left=8,top=headBottom+8;const r=anchorEl?anchorEl.getBoundingClientRect():null;if(r){left=r.left+(r.width-pw)/2;left=Math.max(8,Math.min(window.innerWidth-pw-8,left));top=r.top-ph-8;if(top<headBottom+8)top=r.bottom+8;if(top+ph>window.innerHeight-8)top=Math.max(headBottom+8,window.innerHeight-ph-8)}else{left=Math.max(8,window.innerWidth-pw-8)}pop.style.left=left+'px';pop.style.top=top+'px';markSelBubble();updateSelBar()}
 function closeReactPopup(){const p=document.getElementById('reactPop');if(p)p.remove();const b=document.getElementById('reactPopBg');if(b)b.remove();reactPopMid=null}
-async function reactToMessage(mid,emoji){closeReactPopup();if(!peer||!mid)return;const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(x=>x.id===mid);if(!m)return;const cur=myReaction(m);const next=(cur===emoji)?null:emoji;const r=await api('/api/react',{msgId:mid,emoji:next}).catch(()=>null);if(r&&r.ok){m.reactions=r.reactions;lastChatSig='';refreshChatBox()}}
-function bindMsgReactions(){const box=document.getElementById('chatBox');if(!box)return;if(!box._reactScrollBound){box.addEventListener('scroll',closeReactPopup);box._reactScrollBound=true}box.querySelectorAll('.bubble[data-mid]').forEach(function(el){if(el._reactBound)return;el._reactBound=true;el.addEventListener('touchstart',function(){clearTimeout(lpTimer);lpTimer=setTimeout(function(){openReactPopup(el.getAttribute('data-mid'),el)},500)},{passive:true});el.addEventListener('touchend',function(){clearTimeout(lpTimer)});el.addEventListener('touchmove',function(){clearTimeout(lpTimer)});el.addEventListener('touchcancel',function(){clearTimeout(lpTimer)});el.addEventListener('contextmenu',function(e){e.preventDefault();openReactPopup(el.getAttribute('data-mid'),el)})})}
+function markSelBubble(){document.querySelectorAll('.bubble.sel').forEach(function(el){el.classList.remove('sel')});if(!selMid)return;const el=document.querySelector('.bubble[data-mid="'+selMid+'"]');if(el)el.classList.add('sel')}
+function updateSelBar(){const bar=document.getElementById('selBar');if(!bar)return;bar.style.display=selMid?'flex':'none'}
+function clearSelection(){selMid=null;closeReactPopup();document.querySelectorAll('.bubble.sel').forEach(function(el){el.classList.remove('sel')});updateSelBar()}
+async function reactToMessage(mid,emoji){closeReactPopup();clearSelection();if(!peer||!mid)return;const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(x=>x.id===mid);if(!m)return;const cur=myReaction(m);const next=(cur===emoji)?null:emoji;const r=await api('/api/react',{msgId:mid,emoji:next}).catch(()=>null);if(r&&r.ok){m.reactions=r.reactions;lastChatSig='';refreshChatBox()}}
+function bindMsgReactions(){const box=document.getElementById('chatBox');if(!box)return;if(!box._reactScrollBound){box.addEventListener('scroll',closeReactPopup);box._reactScrollBound=true;box.addEventListener('selectstart',function(e){e.preventDefault()})}box.querySelectorAll('.bubble[data-mid]').forEach(function(el){if(el._reactBound)return;el._reactBound=true;if(selMid&&el.getAttribute('data-mid')===selMid)el.classList.add('sel');el.addEventListener('touchstart',function(){clearTimeout(lpTimer);lpTimer=setTimeout(function(){openReactPopup(el.getAttribute('data-mid'),el)},500)},{passive:true});el.addEventListener('touchend',function(){clearTimeout(lpTimer)});el.addEventListener('touchmove',function(){clearTimeout(lpTimer)});el.addEventListener('touchcancel',function(){clearTimeout(lpTimer)});el.addEventListener('contextmenu',function(e){e.preventDefault();openReactPopup(el.getAttribute('data-mid'),el)})})}
+/* ---- forward / delete (top selection bar, long-press ke baad) ---- */
+function openFwdSheet(){if(!selMid)return;closeReactPopup();const list=document.getElementById('fwdList');if(!list)return;const peers=(inboxChats||[]).map(function(c){return c.peer}).filter(function(p){return p&&p.id&&p.id!==peer});list.innerHTML=peers.length?peers.map(function(p){return '<button class="fwdrow" onclick="forwardMessageTo(\''+p.id+'\')">'+photoHtml(p)+'<span>'+esc(p.fullName||'')+'</span></button>'}).join(''):'<div class="fwdnone">No chats yet</div>';const b=document.getElementById('fwdBack');if(b)b.style.display='flex'}
+function closeFwdSheet(){const b=document.getElementById('fwdBack');if(b)b.style.display='none'}
+async function forwardMessageTo(toId){const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(function(x){return x.id===selMid});closeFwdSheet();if(!m){clearSelection();return}clearSelection();let r=null;try{r=await api('/api/sendinboxmessage',{toId:toId,kind:m.kind,text:m.text||'',media:m.media||'',duration:m.duration||0,peaks:m.peaks||null,size:m.size||0})}catch(e){r=null}if(r&&r.ok)showToast('Forwarded');else alert((r&&r.error)||'Forward nahi ho saka.')}
+function deleteSelMessage(){if(!selMid)return;if(!confirm('Delete this message?'))return;hideMessageLocal(selMid);clearSelection();lastChatSig='';refreshChatBox()}
 /* ---- typing / recording indicator: header shows typing... / recording voice... ---- */
 let myTypingState='', myTypingSentAt=0;
 function sendTypingState(st){if(!peer||view!=='chat'||isOffline)return;const now=Date.now();if(st===myTypingState&&(st==='idle'||now-myTypingSentAt<4000))return;myTypingState=st;myTypingSentAt=now;api('/api/typing',{toId:peer,state:st}).catch(()=>{})}
@@ -1880,7 +1906,7 @@ function openChatAttach(){closeChatAttach();const bg=document.createElement('div
 function closeChatAttach(){const s=document.getElementById('camAttachBack');if(s)s.remove()}
 function openAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='flex'}
 function closeAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='none'}
-function showRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked');lk.title=t('slideLock')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const c=document.getElementById('composer');if(c)c.style.display='none';const r=document.getElementById('recBar');if(r)r.style.display='block';const p=document.getElementById('recPauseBtn');if(p){p.style.display='block';p.innerHTML='■';p.title=t('pause')}}
+function showRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked');lk.title=t('slideLock')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const c=document.getElementById('composer');if(c)c.style.display='none';const r=document.getElementById('recBar');if(r)r.style.display='block';const p=document.getElementById('recPauseBtn');if(p){p.style.display='block';p.innerHTML=recPauseBtnHtml(false);p.title=t('pause')}}
 function hideRecBar(){vLocked=false;nativePaused=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const r=document.getElementById('recBar');if(r)r.style.display='none';const c=document.getElementById('composer');if(c)c.style.display='flex';composerInput()}
 function vRecTotalMs(){if(!vRec)return 0;return vRec.accMs+(vRec.paused?0:Date.now()-vRec.startTs)}
 function vRecTick(){const t=document.getElementById('recTime');if(t)t.textContent=fmtDur(vRecTotalMs()/1000);if(vAnalyser&&vRec&&!vRec.paused){const buf=new Uint8Array(vAnalyser.fftSize);vAnalyser.getByteTimeDomainData(buf);let pk=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128)/128;if(v>pk)pk=v}vPeaks.push(pk);if(vPeaks.length>300)vPeaks.shift();const w=document.getElementById('recWave');if(w)w.innerHTML=waveBars(vPeaks.slice(-32))}}
@@ -1943,16 +1969,18 @@ async function startVoiceRec(){sendTypingState('recording');
   vRecTimer=setInterval(vRecTick,200);
   setTimeout(()=>{if(vRec)stopVoiceSend()},60000);
 }
+/* Recorder sheet Pause pill (WhatsApp jaisa): pause icon + 'Pause'; paused ho to play icon + 'Resume'. Sirf look badla, behaviour wahi. */
+function recPauseBtnHtml(paused){return paused?'<svg viewBox="0 0 24 24" fill="#111"><polygon points="7,4 20,12 7,20"/></svg><span>'+t('resume')+'</span>':WA_SVG.pauseBtn+'<span>'+t('pause')+'</span>'}
 function pauseVoiceRec(){
   if(nativeRec){
-    if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML='▶';b.title=t('resume')}return}
-    if(window.AndroidVoice&&window.AndroidVoice.recordResume&&nativePaused){try{window.AndroidVoice.recordResume()}catch(e){}nativePaused=false;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML='■';b.title=t('pause')}return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(true);b.title=t('resume')}return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordResume&&nativePaused){try{window.AndroidVoice.recordResume()}catch(e){}nativePaused=false;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(false);b.title=t('pause')}return}
     return;
   }
   if(!vRec)return;
   const b=document.getElementById('recPauseBtn');
-  if(vRec.paused){try{vRec.mr.resume()}catch(e){}vRec.paused=false;vRec.startTs=Date.now();if(b){b.innerHTML='■';b.title=t('pause')}}
-  else{try{vRec.mr.pause()}catch(e){}vRec.accMs+=Date.now()-vRec.startTs;vRec.paused=true;if(b){b.innerHTML='▶';b.title=t('resume')}}
+  if(vRec.paused){try{vRec.mr.resume()}catch(e){}vRec.paused=false;vRec.startTs=Date.now();if(b){b.innerHTML=recPauseBtnHtml(false);b.title=t('pause')}}
+  else{try{vRec.mr.pause()}catch(e){}vRec.accMs+=Date.now()-vRec.startTs;vRec.paused=true;if(b){b.innerHTML=recPauseBtnHtml(true);b.title=t('resume')}}
 }
 function cancelVoiceRec(){
   sendTypingState('idle');

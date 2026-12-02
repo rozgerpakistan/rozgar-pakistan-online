@@ -253,8 +253,10 @@ body.dark .datesep span{background:#1d4a34;color:#cfe8d8}
 .recbar .recbottom{display:flex;align-items:center;gap:10px;margin-top:12px}
 .recbar .rectrash{width:48px;height:48px;border-radius:50%;border:0;background:#fdeceb;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .rectrash svg{width:26px;height:26px;display:block}
-.recbar .recpause{flex:none;width:184px;height:39px;margin:0 auto;border-radius:20px;border:0;background:#f0f0f0;color:#111;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
-.recbar .recpause svg{width:17px;height:17px;display:block;flex:none}
+.recbar .recpause{flex:none;width:184px;height:39px;margin:0 auto;border-radius:20px;border:0;background:#f0f0f0;color:#111;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:0;text-align:center;padding:11px 0}
+.recbar .recpause .rp-in{display:inline-flex;align-items:center;line-height:1}
+.recbar .recpause .rp-in svg{width:17px;height:17px;flex:none;margin-right:4px;display:inline-block;vertical-align:middle}
+.recbar .recpause .rp-in span{flex:none;vertical-align:middle;line-height:1}
 .recbar .recsend{width:50px;height:50px;border-radius:50%;border:0;background:#111;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .recsend svg{width:26px;height:26px;display:block}
 body.dark .recbar{background:#1f2c34}
@@ -1857,7 +1859,7 @@ function chatHtmlFull(p,msgs,online){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
   +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
   +'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>'
-  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="Pause" onclick="pauseVoiceRec()">'+WA_SVG.pauseBtn+'<span>Pause</span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
+  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="Pause" onclick="pauseVoiceRec()"><span class="rp-in">'+WA_SVG.pauseBtn+'<span>Pause</span></span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
   +'<div class="emojipop" id="emojiPop" style="display:none"></div>'
   +'<div class="sheetback" id="attachBack" style="display:none" onclick="if(event.target===this)closeAttach()"><div class="sheet"><button class="opt" onclick="closeAttach();document.getElementById(\'chatFile\').click()">'+WA_SVG.image+' '+t('gallery')+'</button><button class="opt" onclick="closeAttach();openCamera()">'+WA_SVG.camera+' '+t('camera')+'</button><button class="opt" onclick="closeAttach();sendLocation()">'+WA_SVG.pin+' '+t('location')+'</button></div></div>'
   +'<div class="sheetback" id="fwdBack" style="display:none" onclick="if(event.target===this)closeFwdSheet()"><div class="sheet"><div class="fwdhead">Forward to…</div><div class="fwdlist" id="fwdList"></div></div></div>'
@@ -1901,7 +1903,7 @@ async function renderChat(app){
   const box=document.getElementById('chatBox');
   if(box){box.innerHTML=chatHtml(chatMsgsWithQueued(msgs));box.scrollTop=box.scrollHeight;alignVoicePills();}
 }
-function chatSig(msgs){return (msgs||[]).map(m=>m.id+':'+(m.createdAt||'')+':'+(m.status||'')+':'+((m.reactions||[]).map(r=>r.userId+'='+r.emoji).join(','))).join('|')}
+function chatSig(msgs){return (msgs||[]).map(m=>m.id+':'+(m.createdAt||'')+':'+(m.status||'')+':'+(m.listened?1:0)+':'+((m.reactions||[]).map(r=>r.userId+'='+r.emoji).join(','))).join('|')}
 function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
@@ -1995,8 +1997,18 @@ function playVoice(btn,url){
   const done=()=>{stopVoiceRaf();const b=liveVoiceBtn();resetVoiceUI(b);voiceAudio=null;voicePlayBtn=null;voiceMid=''};
   const donePlayed=()=>{
     stopVoiceRaf();
-    if(voiceMid)voicePlayed.add(voiceMid);
-    const b=liveVoiceBtn();if(b)applyPlayedUI(b);
+    const mid=voiceMid;
+    let heard=false,own=false;
+    if(mid&&typeof peer!=='undefined'&&peer&&typeof chatCache!=='undefined'){
+      const _mm=((chatCache[peer]&&chatCache[peer].msgs)||[]).find(x=>x.id===mid);
+      if(_mm){heard=true;own=!!(me&&_mm.fromId===me.id)}
+    }
+    const b=liveVoiceBtn();
+    if(mid&&heard&&!own){
+      voicePlayed.add(mid);
+      api('/api/voicelistened',{msgId:mid}).catch(()=>{});
+      if(b)applyPlayedUI(b);
+    }else if(b)resetVoiceUI(b);
     voiceAudio=null;voicePlayBtn=null;voiceMid='';
   };
   voiceAudio.onended=donePlayed;
@@ -2051,7 +2063,7 @@ function msgHtml(m){
     const label=missed?(WA_SVG.phoneSmall+' <span class="miss">'+t('missedCall')+'<br>'+t('tapCallBack')+'</span>'):(WA_SVG.phoneSmall+' '+t('voiceCall')+(m.duration?' / '+m.duration+' min':(m.state==='noanswer'||(mine&&m.state==='missed')?' / '+t('noAnswer'):'')));
     return '<div class="bubble call '+(mine?'me':'them')+'" '+(missed?'onclick="startCall()" style="cursor:pointer"':'')+'>'+label+'<div class="tm">'+timeStr(m.createdAt)+'</div></div>';
   }
-  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,32);const dur=m.duration?fmtDur(m.duration):'';const played=voicePlayed.has(m.id);return '<div class="bubble voicebubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><div class="vwave"><span class="vdot'+(played?' on':'')+'"'+(played?' style="left:calc(100% - 12px)"':'')+'></span>'+waveBars(peaks,played)+'</div><button class="vspeed" onclick="cycleVoiceSpeed(event)">1x</button></div><span class="vdur">'+dur+'</span></div></div><div class="tm">'+timeStr(m.createdAt)+(mine?' '+ticks:'')+rch+'</div></div>'}
+  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,32);const dur=m.duration?fmtDur(m.duration):'';const played=mine?!!m.listened:voicePlayed.has(m.id);return '<div class="bubble voicebubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><div class="vwave"><span class="vdot'+(played?' on':'')+'"'+(played?' style="left:calc(100% - 12px)"':'')+'></span>'+waveBars(peaks,played)+'</div><button class="vspeed" onclick="cycleVoiceSpeed(event)">1x</button></div><span class="vdur">'+dur+'</span></div></div><div class="tm">'+timeStr(m.createdAt)+(mine?' '+ticks:'')+rch+'</div></div>'}
   if(m.kind==='photo')return '<div class="bubble photobubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+(m.media?'<div class="photowrap"><img class="msgimg" src="'+esc(m.media)+'"><span class="phototime">'+timeStr(m.createdAt)+' '+ticks+'</span></div>':esc(m.text||''))+ (m.media?'':tm) + rch +'</div>';
   if(m.kind==='video')return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+(m.media?'<video class="msgvid" controls preload="none" src="'+esc(m.media)+'"></video>':esc(m.text||''))+tm+rch+'</div>';
   if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}
@@ -2164,7 +2176,7 @@ async function startVoiceRec(){sendTypingState('recording');
   setTimeout(()=>{if(vRec)stopVoiceSend()},60000);
 }
 /* Recorder sheet Pause pill (WhatsApp jaisa): pause icon + 'Pause'; paused ho to play icon + 'Resume'. Sirf look badla, behaviour wahi. */
-function recPauseBtnHtml(paused){return paused?'<svg viewBox="0 0 24 24" fill="#111"><polygon points="7,4 20,12 7,20"/></svg><span>Resume</span>':WA_SVG.pauseBtn+'<span>Pause</span>'}
+function recPauseBtnHtml(paused){return paused?'<span class="rp-in"><svg viewBox="0 0 24 24" fill="#111"><polygon points="7,4 20,12 7,20"/></svg><span>Resume</span></span>':'<span class="rp-in">'+WA_SVG.pauseBtn+'<span>Pause</span></span>'}
 function pauseVoiceRec(){
   if(nativeRec){
     if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;vNativePausedAt=Date.now();const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(true);b.title='Resume'}return}

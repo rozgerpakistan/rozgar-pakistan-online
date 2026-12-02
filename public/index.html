@@ -788,7 +788,23 @@ async function renderTradeList(){
   box.innerHTML='<h3>'+t('workersHere')+' — '+esc(tradeCity)+(tradeMohalla&&tradeMohalla!=='__other__'?' ('+esc(tradeMohalla)+')':'')+'</h3>'
   +(list.length?list.map(w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div></div></div><div style="display:flex;gap:8px;margin-top:8px">'+(me&&me.role==='worker'?'':'<button class="btn small" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn small dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button>')+'<button class="btn small grey" onclick="openWorker(\''+w.id+'\')">★</button></div></div>').join(''):'<p class="small">'+t('noWorkers')+'</p>');
 }
-function openWorker(id){peer=id;view='worker';render()}
+/* ---- worker profile: chat header mein naam par tap -> profile DIRECTLY (Option 1) ----
+   workerFrom yaad rakhta hai ke profile kahan se khula, taake Back wapas USI jagah le
+   jaye (chat -> usi chat mein, trade list -> trade list, warna Home). openWorker chat
+   ke poll bhi band karta hai (show() ki tarah) — warna poll chalte rehte. */
+let workerFrom='home', workerFromPeer=null;
+function openWorker(id){
+  workerFrom=(view==='chat')?'chat':(view==='trade'?'trade':'home');
+  workerFromPeer=(view==='chat')?peer:null;
+  clearInterval(pollTimer);pollTimer=null;clearInterval(typingPollIv);typingPollIv=null;
+  if(vRec||nativeRec)cancelVoiceRec();
+  peer=id;view='worker';render();
+}
+function workerBack(){
+  if(workerFrom==='chat'&&workerFromPeer){openChat(workerFromPeer,false,(peerProfile&&peerProfile.id===workerFromPeer)?peerProfile:(tradeSeedById[workerFromPeer]||null));return}
+  if(workerFrom==='trade'){show('trade');return}
+  show('home');
+}
 
 /* ================= verification ================= */
 function verifyFormHTML(){
@@ -1554,12 +1570,14 @@ async function createPost(){
   closePostComposer();postPhotoUrl='';loadMyPosts();
 }
 function loadMyPosts(){if(me)loadPostsInto('myPosts',me.id)}
-async function loadPostsInto(elId,userId){
+async function loadPostsInto(elId,userId,emptyTxt){
   const el=document.getElementById(elId);if(!el)return;
   const d=await api('/api/listposts?userId='+encodeURIComponent(userId)).catch(()=>({posts:[]}));
+  if(elId==='workerPosts'&&(view!=='worker'||peer!==userId))return;
+  const el2=document.getElementById(elId);if(!el2)return;
   const posts=d.posts||[];
   posts.forEach(function(p){postCache[p.id]=p});
-  el.innerHTML=posts.length?posts.map(postHtml).join(''):'<p class="small">'+t('noPosts')+'</p>';
+  el2.innerHTML=posts.length?posts.map(postHtml).join(''):'<p class="small">'+esc(emptyTxt||t('noPosts'))+'</p>';
 }
 function fmtN(n){n=n||0;return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'K':String(n)}
 const SVG_THUMB='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
@@ -1577,7 +1595,7 @@ function postHtml(p){
 async function toggleLike(postId){
   const r=await api('/api/likepost',{postId});
   if(!r.ok){alert(r.error||'');return}
-  if(view==='profile')loadMyPosts();else if(view==='worker')loadPostsInto('workerPosts',peer);
+  if(view==='profile')loadMyPosts();else if(view==='worker')loadPostsInto('workerPosts',peer,'Abhi tak koi kaam ki photo nahi hai');
 }
 async function toggleComments(postId){
   const box=document.getElementById('cmt-'+postId);if(!box)return;
@@ -1600,7 +1618,7 @@ async function sendComment(postId){
 /* ================= post menu: Edit / Privacy / Delete (own posts only) ================= */
 let postCache={};
 let editPhotoUrl='';
-function reloadPosts(){if(view==='profile')loadMyPosts();else if(view==='worker')loadPostsInto('workerPosts',peer)}
+function reloadPosts(){if(view==='profile')loadMyPosts();else if(view==='worker')loadPostsInto('workerPosts',peer,'Abhi tak koi kaam ki photo nahi hai')}
 function closeAllPostMenus(){document.querySelectorAll('.postmenu').forEach(function(m){m.style.display='none'})}
 function togglePostMenu(ev,postId){if(ev&&ev.stopPropagation)ev.stopPropagation();var m=document.getElementById('pm-'+postId);if(!m)return;var show=m.style.display==='none';closeAllPostMenus();m.style.display=show?'block':'none'}
 function openPostEditor(postId){
@@ -2171,17 +2189,51 @@ async function checkUnread(){
   }
 }
 /* ================= worker profile + reviews ================= */
-async function renderWorker(app){
-  const r=await api('/api/getprofile?id='+peer);const w=r.profile||{fullName:''};
-  if(w&&w.id)tradeSeedById[w.id]=w;
-  const rev=await api('/api/listreviews?workerId='+peer);
-  app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'home\')">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div>⭐ '+(rev.avg||'—')+' ('+(rev.reviews||[]).length+' '+t('reviews')+')</div></div>'
+/* Option 1 (picked) — wahi layout jo pehle tha: profile upar -> Message/Call ->
+   My Work Posts (Facebook card: title/caption UPAR, photo neeche, Like + Comments
+   neeche — postHtml ka asal layout) -> Reviews -> Write a review.
+   rev=null + loading=true = skeleton ('...'); rev=null + loading=false = '—'. */
+function workerHtml(w,rev,loading){
+  const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
+  const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem">⭐ '+x.stars+' — '+esc(x.text||'')+'</div>').join('')||'<p class="small">—</p>');
+  return '<div class="card"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div>'+starsLine+'</div></div>'
   +((me&&me.role==='worker')?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button></div>')
   +'<div class="divider"></div><h3>'+t('myWorkPosts')+'</h3><div id="workerPosts"><p class="small">...</p></div>'
   +'<div class="divider"></div><h3>'+t('reviews')+'</h3>'
-  +((rev.reviews||[]).map(x=>'<div class="listitem">⭐ '+x.stars+' — '+esc(x.text||'')+'</div>').join('')||'<p class="small">—</p>')
+  +revList
   +'<h3>'+t('writeReview')+'</h3><div class="stars" id="starRow">'+[1,2,3,4,5].map(n=>'<span class="off" data-n="'+n+'" onclick="pickStars('+n+')">★</span>').join('')+'</div><textarea id="revText" rows="2" placeholder="'+t('yourReview')+'"></textarea><button class="btn" onclick="submitReview()">'+t('submit')+'</button></div>';
-  loadPostsInto('workerPosts',peer);
+}
+async function renderWorker(app){
+  if(view!=='worker'||!peer)return;
+  const idAtStart=peer;
+  /* cached profile: chat ka peerProfile, trade list ka seed, ya inbox row — jo mile. */
+  let w=(peerProfile&&peerProfile.id===idAtStart)?peerProfile:(tradeSeedById[idAtStart]||null);
+  if(!w){const c=(inboxChats||[]).find(x=>x.peer&&x.peer.id===idAtStart);if(c&&c.peer)w=c.peer;}
+  const hasCache=!!w;
+  if(!w)w={fullName:'',id:idAtStart};
+  /* 1) INSTANT PAINT — koi await nahi: cached profile + skeleton foran dikhao. */
+  app.innerHTML=workerHtml(w,null,true);
+  loadPostsInto('workerPosts',idAtStart,'Abhi tak koi kaam ki photo nahi hai');
+  /* 2) BACKGROUND FETCH — profile + reviews parallel, ek doosre ka wait nahi. */
+  const _r=await Promise.all([
+    api('/api/getprofile?id='+idAtStart).catch(()=>null),
+    api('/api/listreviews?workerId='+idAtStart).catch(()=>null)
+  ]);
+  if(view!=='worker'||peer!==idAtStart)return;
+  const profOk=_r[0]&&_r[0].profile;
+  if(!profOk&&!hasCache){
+    /* 3) ERROR STATE — na cache, na net: saaf message + Retry button. */
+    app.innerHTML='<div class="card"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><p style="text-align:center;margin:18px 0">⚠️ Profile load nahi hua — internet check karein, phir dobara try karein.</p><button class="btn" onclick="render()">🔄 Dobara try karein</button></div>';
+    return;
+  }
+  if(profOk){w=_r[0].profile;if(w&&w.id)tradeSeedById[w.id]=w;peerProfile=w;}
+  /* review box mein likha text + chune hue stars repaint mein na khoyein. */
+  const _rt=document.getElementById('revText');const _rtxt=_rt?_rt.value:'';
+  const _on=[...document.querySelectorAll('#starRow span')].filter(s=>s.className==='on').length;
+  app.innerHTML=workerHtml(w,_r[1],false);
+  if(_rtxt){const _rt2=document.getElementById('revText');if(_rt2)_rt2.value=_rtxt;}
+  if(_on>0)pickStars(_on);
+  loadPostsInto('workerPosts',idAtStart,'Abhi tak koi kaam ki photo nahi hai');
 }
 let pickedStars=5;
 function pickStars(n){pickedStars=n;document.querySelectorAll('#starRow span').forEach(s=>{s.className=+s.dataset.n<=n?'on':'off'})}

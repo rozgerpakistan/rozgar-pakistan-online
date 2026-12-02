@@ -237,7 +237,7 @@ body.dark .datesep span{background:#1d4a34;color:#cfe8d8}
    safed sheet neeche se upar aati hai, chat upar dikhta rehta hai. Upar: timer (left),
    waveform (beech), lock icon (right). Neeche: laal trash (left), Pause pill (beech),
    BARA KAALA SEND button (right) — lock ho ya na ho, Send hamesha nazar aata hai. */
-.recbar{display:none;flex:none;background:#fff;border-radius:20px 20px 0 0;padding:14px 16px 12px;box-shadow:0 -2px 12px rgba(0,0,0,.18)}
+.recbar{display:none;flex:none;background:#fff;border-radius:20px 20px 0 0;padding:14px 12px 12px;box-shadow:0 -2px 12px rgba(0,0,0,.18)}
 .recbar .rectop{display:flex;align-items:center;gap:12px}
 .recbar .rtime{font-size:20px;font-weight:700;color:#111;min-width:44px}
 .recbar .recwave{flex:1;display:flex;align-items:center;gap:2px;height:28px;overflow:hidden;min-width:0}
@@ -245,20 +245,20 @@ body.dark .datesep span{background:#1d4a34;color:#cfe8d8}
 .recbar .reclock{width:44px;height:44px;border-radius:50%;background:#f0f2f5;display:flex;align-items:center;justify-content:center;flex:none}
 .recbar .reclock svg{width:26px;height:26px;display:block}
 .recbar .reclock.locked{background:#fff;box-shadow:0 0 0 2px #111}
-.recbar .reccancel{text-align:center;color:#8696a0;font-size:13px;margin-top:6px}
-.recbar .recbottom{display:flex;align-items:center;gap:12px;margin-top:12px}
+.recbar .reccancel{display:none;text-align:center;color:#8696a0;font-size:13px;margin-top:6px}
+.recbar .recbottom{display:flex;align-items:center;gap:10px;margin-top:12px}
 .recbar .rectrash{width:48px;height:48px;border-radius:50%;border:0;background:#fdeceb;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .rectrash svg{width:26px;height:26px;display:block}
-.recbar .recpause{flex:1;height:56px;border-radius:28px;border:0;background:#f0f2f5;color:#111;font-size:18px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0}
+.recbar .recpause{flex:1;height:50px;border-radius:25px;border:0;background:#f0f0f0;color:#111;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
 .recbar .recpause svg{width:24px;height:24px;display:block;flex:none}
-.recbar .recsend{width:56px;height:56px;border-radius:50%;border:0;background:#111;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+.recbar .recsend{width:50px;height:50px;border-radius:50%;border:0;background:#111;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .recbar .recsend svg{width:26px;height:26px;display:block}
 body.dark .recbar{background:#1f2c34}
 body.dark .recbar .rtime{color:#e9edef}
 body.dark .recbar .recwave i{background:#e9edef}
 body.dark .recbar .reclock{background:#2a3942}
 body.dark .recbar .reclock.locked{background:#2a3942;box-shadow:0 0 0 2px #e9edef}
-body.dark .recbar .recpause{background:#2a3942;color:#e9edef}
+body.dark .recbar .recpause{background:#3d4a54;color:#e9edef}
 body.dark .recbar .recpause svg{fill:#e9edef}
 body.dark .recbar .recsend{background:#00a884}
 .vmsg{display:flex;align-items:center;gap:8px;min-width:180px}
@@ -1789,7 +1789,7 @@ play:'<svg viewBox="0 0 24 24"><polygon points="7,4 20,12 7,20" fill="#075E54"/>
 pause:'<svg viewBox="0 0 24 24" fill="#075E54"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
 image:'<svg viewBox="0 0 24 24" fill="none" stroke="#54656F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
 trash:'<svg viewBox="0 0 24 24" fill="none" stroke="#d92d20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
-pauseBtn:'<svg viewBox="0 0 24 24" fill="#111"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+pauseBtn:'<svg viewBox="0 0 24 24" fill="#111"><rect x="4" y="5.5" width="6" height="13" rx="1.5"/><rect x="14" y="5.5" width="6" height="13" rx="1.5"/></svg>',
 phoneSmall:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>'
 };
 
@@ -1808,7 +1808,7 @@ function chatHtmlFull(p,msgs,online){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
   +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
   +'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>'
-  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="'+t('pause')+'" onclick="pauseVoiceRec()">'+WA_SVG.pauseBtn+'<span>'+t('pause')+'</span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
+  +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="Pause" onclick="pauseVoiceRec()">'+WA_SVG.pauseBtn+'<span>Pause</span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
   +'<div class="emojipop" id="emojiPop" style="display:none"></div>'
   +'<div class="sheetback" id="attachBack" style="display:none" onclick="if(event.target===this)closeAttach()"><div class="sheet"><button class="opt" onclick="closeAttach();document.getElementById(\'chatFile\').click()">'+WA_SVG.image+' '+t('gallery')+'</button><button class="opt" onclick="closeAttach();openCamera()">'+WA_SVG.camera+' '+t('camera')+'</button><button class="opt" onclick="closeAttach();sendLocation()">'+WA_SVG.pin+' '+t('location')+'</button></div></div>'
   +'<div class="sheetback" id="fwdBack" style="display:none" onclick="if(event.target===this)closeFwdSheet()"><div class="sheet"><div class="fwdhead">Forward to…</div><div class="fwdlist" id="fwdList"></div></div></div>'
@@ -2051,7 +2051,7 @@ function openChatAttach(){closeChatAttach();const bg=document.createElement('div
 function closeChatAttach(){const s=document.getElementById('camAttachBack');if(s)s.remove()}
 function openAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='flex'}
 function closeAttach(){const s=document.getElementById('attachBack');if(s)s.style.display='none'}
-function showRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked');lk.title=t('slideLock')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const c=document.getElementById('composer');if(c)c.style.display='none';const r=document.getElementById('recBar');if(r)r.style.display='block';const p=document.getElementById('recPauseBtn');if(p){p.style.display='block';p.innerHTML=recPauseBtnHtml(false);p.title=t('pause')}}
+function showRecBar(){vLocked=false;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked');lk.title=t('slideLock')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const c=document.getElementById('composer');if(c)c.style.display='none';const r=document.getElementById('recBar');if(r)r.style.display='block';const p=document.getElementById('recPauseBtn');if(p){p.style.display='block';p.innerHTML=recPauseBtnHtml(false);p.title='Pause'}}
 function hideRecBar(){vLocked=false;nativePaused=false;vNativePausedAt=0;const lk=document.getElementById('recLock');if(lk){lk.innerHTML=LOCK_OPEN_SVG;lk.classList.remove('locked')}const ch=document.getElementById('recCancelHint');if(ch)ch.style.display='';const r=document.getElementById('recBar');if(r)r.style.display='none';const c=document.getElementById('composer');if(c)c.style.display='flex';composerInput()}
 function vRecTotalMs(){if(!vRec)return 0;return vRec.accMs+(vRec.paused?0:Date.now()-vRec.startTs)}
 function vRecTick(){const t=document.getElementById('recTime');if(t)t.textContent=fmtDur(vRecTotalMs()/1000);if(vAnalyser&&vRec&&!vRec.paused){const buf=new Uint8Array(vAnalyser.fftSize);vAnalyser.getByteTimeDomainData(buf);let pk=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128)/128;if(v>pk)pk=v}vPeaks.push(pk);if(vPeaks.length>300)vPeaks.shift();const w=document.getElementById('recWave');if(w)w.innerHTML=waveBars(vPeaks.slice(-32))}}
@@ -2115,11 +2115,11 @@ async function startVoiceRec(){sendTypingState('recording');
   setTimeout(()=>{if(vRec)stopVoiceSend()},60000);
 }
 /* Recorder sheet Pause pill (WhatsApp jaisa): pause icon + 'Pause'; paused ho to play icon + 'Resume'. Sirf look badla, behaviour wahi. */
-function recPauseBtnHtml(paused){return paused?'<svg viewBox="0 0 24 24" fill="#111"><polygon points="7,4 20,12 7,20"/></svg><span>'+t('resume')+'</span>':WA_SVG.pauseBtn+'<span>'+t('pause')+'</span>'}
+function recPauseBtnHtml(paused){return paused?'<svg viewBox="0 0 24 24" fill="#111"><polygon points="7,4 20,12 7,20"/></svg><span>Resume</span>':WA_SVG.pauseBtn+'<span>Pause</span>'}
 function pauseVoiceRec(){
   if(nativeRec){
-    if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;vNativePausedAt=Date.now();const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(true);b.title=t('resume')}return}
-    if(window.AndroidVoice&&window.AndroidVoice.recordResume&&nativePaused){try{window.AndroidVoice.recordResume()}catch(e){}nativePaused=false;if(vNativePausedAt)vPressTs+=Date.now()-vNativePausedAt;vNativePausedAt=0;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(false);b.title=t('pause')}return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordPause&&!nativePaused){try{window.AndroidVoice.recordPause()}catch(e){}nativePaused=true;vNativePausedAt=Date.now();const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(true);b.title='Resume'}return}
+    if(window.AndroidVoice&&window.AndroidVoice.recordResume&&nativePaused){try{window.AndroidVoice.recordResume()}catch(e){}nativePaused=false;if(vNativePausedAt)vPressTs+=Date.now()-vNativePausedAt;vNativePausedAt=0;const b=document.getElementById('recPauseBtn');if(b){b.innerHTML=recPauseBtnHtml(false);b.title='Pause'}return}
     /* Bridge mein pause nahi hai (purana APK): button Resume par nahi badalta,
        aur user ko bataya jata hai ke naya APK chahiye — khamoshi se kuch nahi hota. */
     alert('Pause is app version mein nahi hai — naya APK install karein (v12).');
@@ -2127,8 +2127,8 @@ function pauseVoiceRec(){
   }
   if(!vRec)return;
   const b=document.getElementById('recPauseBtn');
-  if(vRec.paused){try{vRec.mr.resume()}catch(e){}vRec.paused=false;vRec.startTs=Date.now();if(b){b.innerHTML=recPauseBtnHtml(false);b.title=t('pause')}}
-  else{try{vRec.mr.pause()}catch(e){}vRec.accMs+=Date.now()-vRec.startTs;vRec.paused=true;if(b){b.innerHTML=recPauseBtnHtml(true);b.title=t('resume')}}
+  if(vRec.paused){try{vRec.mr.resume()}catch(e){}vRec.paused=false;vRec.startTs=Date.now();if(b){b.innerHTML=recPauseBtnHtml(false);b.title='Pause'}}
+  else{try{vRec.mr.pause()}catch(e){}vRec.accMs+=Date.now()-vRec.startTs;vRec.paused=true;if(b){b.innerHTML=recPauseBtnHtml(true);b.title='Resume'}}
 }
 function cancelVoiceRec(){
   sendTypingState('idle');

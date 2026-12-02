@@ -630,7 +630,7 @@ const routes = {
     if (b.kind === 'video' && (b.size || 0) > 80 * 1024 * 1024) return { ok: false, error: 'Video 80 MB se zyada nahi.' };
     // Offline queue dedupe: agar yehi clientMsgId pehle se bheja ja chuka hai to dobara save na karein (reconnect par duplicate na aaye).
     if (b.clientMsgId) { const dup = db.messages.find(x => x.fromId === me.id && x.clientMsgId === b.clientMsgId); if (dup) return { ok: true, message: dup, dup: true }; }
-    const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, status: 'sent', createdAt: now() };
+    const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, listened: 0, status: 'sent', createdAt: now() };
     db.messages.push(m); saveDb();
     sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).catch(() => {});
     return { ok: true, message: m };
@@ -650,6 +650,15 @@ const routes = {
     if (b.emoji && (!_cur || _cur.emoji !== b.emoji)) m.reactions.push({ userId: me.id, emoji: String(b.emoji).slice(0, 4) });
     saveDb();
     return { ok: true, reactions: m.reactions };
+  },
+  /* Voice-listened: receiver ne voice poori sun li — sender ko blue dikhe. Sirf recipient report kar sakta hai (sender apni voice par nahi). */
+  'POST /api/voicelistened': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const m = db.messages.find(x => x.id === b.msgId); if (!m) return { ok: false, error: 'Message nahi mila.' };
+    if (m.toId !== me.id) return { ok: false, error: 'Sirf sunne wala report kar sakta hai.' };
+    if (m.kind !== 'voice') return { ok: false, error: 'Sirf voice message.' };
+    if (!m.listened) { m.listened = 1; m.listenedAt = now(); saveDb(); }
+    return { ok: true, listened: 1 };
   },
   /* Typing / recording indicator: per (fromId -> toId), 5 second expiry. In-memory; save nahi karte. */
   'POST /api/typing': (b) => {

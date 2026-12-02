@@ -263,9 +263,9 @@ body.dark .recbar .recsend{background:#00a884}
 .bubble.voicebubble{display:flex;flex-wrap:wrap;align-items:center;max-width:92%;padding:10px 14px}
 .bubble.voicebubble .vmsg{flex:1 1 100%;min-width:0}
 .bubble.voicebubble .tm{float:none;margin:4px 0 0 auto;align-self:auto;flex:none}
-.vwave{flex:1;display:flex;align-items:center;justify-content:space-between;gap:2px;height:32px;overflow:hidden;min-width:0;align-self:center}
+.vwave{flex:1;display:flex;align-items:center;justify-content:space-between;gap:2px;height:32px;overflow:hidden;min-width:0;align-self:center;position:relative}
 .vwave i{flex:1 1 0;min-width:2px;max-width:4px;background:#6c757a;border-radius:2px;opacity:1}
-.vdot{width:12px;height:12px;border-radius:50%;background:#6c757a;flex:none;align-self:center}
+.vdot{position:absolute;left:0;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:#6c757a;z-index:2}
 .vdot.on{background:#007bfc}
 .vavwrap{position:relative;flex:none;display:flex}
 .vavwrap .vmic{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:#fff;color:#6c757a;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.2)}
@@ -584,8 +584,8 @@ function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-schem
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
 function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
-function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
-function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
+function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
+function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
 function setSignupRole(r){signupRole=r;render()}
 function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
@@ -612,6 +612,7 @@ async function render(){
   if(view==='verify')return renderVerify(app);
   if(view==='verifyedit')return renderVerifyEdit(app);
   if(view==='worker')return renderWorker(app);
+  if(view==='workerreviews')return renderWorkerReviews(app);
   if(view==='owner'){if(IS_APK){view='profile';return renderProfile(app)}return renderOwner(app)}
   if(view==='owneruser')return renderOwnerUser(app);
   if(view==='ownercheck')return renderOwnerCheck(app);
@@ -793,7 +794,30 @@ async function renderTradeList(){
    jaye (chat -> usi chat mein, trade list -> trade list, warna Home). openWorker chat
    ke poll bhi band karta hai (show() ki tarah) — warna poll chalte rehte. */
 let workerFrom='home', workerFromPeer=null;
+/* peer ka role (cache se): 'worker' / 'customer' / null (unknown). */
+function peerRoleOf(id){
+  if(peerProfile&&peerProfile.id===id&&peerProfile.role)return peerProfile.role;
+  if(tradeSeedById[id]&&tradeSeedById[id].role)return tradeSeedById[id].role;
+  var c=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===id});
+  if(c&&c.peer&&c.peer.role)return c.peer.role;
+  return null;
+}
 function openWorker(id){
+  /* CHAT HEADER NAME TAP RULE: sirf WORKER ka profile khulta hai. CUSTOMER ke
+     naam/avatar par tap = BILKUL kuch nahi (no view change, no popup, no toast).
+     Role unknown ho (misal: inbox se chat khula, profile abhi fetch ho raha hai)
+     to profile fetch karke decide karo; fail ho to bhi kuch nahi. */
+  var r=peerRoleOf(id);
+  if(r==='customer')return;
+  if(r==='worker'){openWorkerGo(id);return;}
+  api('/api/getprofile?id='+id).catch(function(){return null}).then(function(res){
+    var prof=res&&res.profile;
+    if(prof&&prof.id){tradeSeedById[prof.id]=prof;if(peer===prof.id)peerProfile=prof;}
+    if(prof&&prof.role==='worker'&&view==='chat'&&peer===id)openWorkerGo(id);
+    /* customer / unknown / fail / view badal gaya -> kuch nahi */
+  });
+}
+function openWorkerGo(id){
   workerFrom=(view==='chat')?'chat':(view==='trade'?'trade':'home');
   workerFromPeer=(view==='chat')?peer:null;
   clearInterval(pollTimer);pollTimer=null;clearInterval(typingPollIv);typingPollIv=null;
@@ -1265,6 +1289,7 @@ async function saveEdit(){
 }
 /* ================= owner / admin: PIN first, no Listen button ================= */
 let ownerPin='', ownerData=null, ownerPinSetKnown=null, ownerPeer=null;
+let ownerBadOpen=false;
 let ownerCheckId=null, rejectTargetId=null;
 /* Owner PIN auto-lock (security): the PIN opens the panel only while the user stays
    inside it. Leaving the Owner area — list / check page / user profile — locks it at
@@ -1310,12 +1335,15 @@ function renderOwner(app){
     return;
   }
   const d=ownerData||{pending:[],bad:[],reports:[],users:[]};
+  const newBadN=(d.bad||[]).filter(r=>r.seenByOwner===0).length;
+  const badSorted=(d.bad||[]).slice().sort((a,b)=>((b.seenByOwner===0?1:0)-(a.seenByOwner===0?1:0))||((b.createdAt||0)-(a.createdAt||0)));
+  const badRows=badSorted.map(r=>'<div class="listitem"'+(r.seenByOwner===0?' style="background:#fff1f0;border:1px solid #f5c6c2"':'')+'><div>'+(r.seenByOwner===0?'<span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ':'')+'⭐ '+r.stars+' — '+esc(r.text||'')+'</div><div class="small">'+t('reviewBy')+': <b>'+esc(r.byName||ownerName(r.by)||'—')+'</b>'+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+t('reviewAgainst')+': <b>'+esc(r.workerName||ownerName(r.workerId)||'—')+'</b>'+(ownerUser(r.workerId)?ownerRoleBadge(ownerUser(r.workerId)):'')+' • '+timeStr(r.createdAt)+'</div>'+(ownerUser(r.workerId)?devHtml(ownerUser(r.workerId)):'')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="ownerChat(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button><button class="btn small red" onclick="adminBlock(\''+r.workerId+'\',1)">'+t('block')+'</button></div>'+suspBtns(r.workerId,!!(ownerUser(r.workerId)&&ownerUser(r.workerId).suspendedUntil>Date.now()))+'</div>').join('');
   app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>👑 '+t('ownerAdmin')+'</h2>'
   +'<details><summary class="small">'+t('changePin')+'</summary><label>'+t('oldPin')+'</label><input id="cOld" type="password" inputmode="numeric"><label>'+t('newPin')+'</label><input id="cNew" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmNewPin')+'</label><input id="cNew2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eCPin"></div><button class="btn small" id="cPinBtn" onclick="ownerChangePin()">'+t('changePin')+'</button></details>'
   +'<h3>⏳ '+t('pendingVerify')+' <span class="pendcount">('+(d.pending||[]).length+')</span></h3>'
   +((d.pending||[]).length?(d.pending||[]).map(ownerPendingRow).join(''):'<p class="small">—</p>')
-  +'<h3>'+t('badReviews')+' ('+(d.bad||[]).length+')</h3>'
-  +((d.bad||[]).length?(d.bad||[]).map(r=>'<div class="listitem"><div>⭐ '+r.stars+' — '+esc(r.text||'')+'</div><div class="small">'+t('reviewBy')+': <b>'+esc(r.byName||ownerName(r.by)||'—')+'</b>'+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+t('reviewAgainst')+': <b>'+esc(r.workerName||ownerName(r.workerId)||'—')+'</b>'+(ownerUser(r.workerId)?ownerRoleBadge(ownerUser(r.workerId)):'')+' • '+timeStr(r.createdAt)+'</div>'+(ownerUser(r.workerId)?devHtml(ownerUser(r.workerId)):'')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="ownerChat(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button><button class="btn small red" onclick="adminBlock(\''+r.workerId+'\',1)">'+t('block')+'</button></div>'+suspBtns(r.workerId,!!(ownerUser(r.workerId)&&ownerUser(r.workerId).suspendedUntil>Date.now()))+'</div>').join(''):'<p class="small">—</p>')
+  +'<h3 onclick="toggleOwnerBad()" style="cursor:pointer">'+t('badReviews')+' ('+(d.bad||[]).length+')'+(newBadN>0?' <span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newBadN+' NEW</span>':'')+' <span id="badArrow">'+(ownerBadOpen?'▾':'▸')+'</span></h3>'
+  +'<div id="ownerBadList" style="display:'+(ownerBadOpen?'block':'none')+'">'+(badRows||'<p class="small">—</p>')+'</div>'
   +'<h3>'+t('reports')+' ('+(d.reports||[]).length+')</h3>'
   +((d.reports||[]).length?(d.reports||[]).map(r=>'<div class="listitem" onclick="toggleReport(\''+r.id+'\')" style="cursor:pointer"><div><b>'+esc(String(r.text||'').slice(0,80))+'</b></div><div class="small">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="rep-'+r.id+'" style="display:none;margin-top:8px" onclick="event.stopPropagation()"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div>'+(ownerUser(r.by)?devHtml(ownerUser(r.by)):'')+'<div class="small"><b>'+t('reportedPerson')+':</b> '+esc(r.person||'')+(r.targetId?' — <b>'+esc(ownerName(r.targetId))+'</b>'+(ownerUser(r.targetId)?ownerRoleBadge(ownerUser(r.targetId)):''):'')+'</div>'+(r.targetId&&ownerUser(r.targetId)?devHtml(ownerUser(r.targetId)):'')+'<div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="ownerChat(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button>'+(r.targetId?'<button class="btn small" onclick="ownerChat(\''+r.targetId+'\')">'+t('chatWith')+' — '+esc(ownerName(r.targetId))+'</button><button class="btn small red" onclick="adminBlock(\''+r.targetId+'\',1)">'+t('block')+'</button>'+suspBtns(r.targetId,!!(ownerUser(r.targetId)&&ownerUser(r.targetId).suspendedUntil>Date.now())):'')+'</div></div></div>').join(''):'<p class="small">—</p>')
   +'<h3>👷 '+t('workersList')+' ('+(d.users||[]).filter(u=>u.role==='worker').length+')</h3>'
@@ -1326,6 +1354,7 @@ function renderOwner(app){
   +((d.deleted||[]).length?(d.deleted||[]).map(u=>{const daysLeft=Math.max(0,30-Math.floor((Date.now()-(u.deletedAt||Date.now()))/86400000));return '<div class="listitem"><div class="row">'+photoHtml(u)+'<div class="grow"><div>'+nameHtml(u)+ownerRoleBadge(u)+'</div><div class="small">'+(u.role==='worker'&&u.trade?esc(tradeLabel(u.trade))+' • ':'')+esc([u.province,u.city].filter(Boolean).join(', '))+'</div><div class="small">'+t('deletedOn')+': '+new Date(u.deletedAt).toLocaleDateString()+' • ⏳ '+daysLeft+' '+t('daysLeft')+'</div></div><button class="btn small" onclick="ownerRestoreUser(\''+u.id+'\')">'+t('restore')+'</button></div></div>'}).join(''):'<p class="small">—</p>')
   +'</div>';
 }
+async function toggleOwnerBad(){ownerBadOpen=!ownerBadOpen;const l=document.getElementById('ownerBadList');const a=document.getElementById('badArrow');if(l)l.style.display=ownerBadOpen?'block':'none';if(a)a.textContent=ownerBadOpen?'▾':'▸';if(ownerBadOpen){try{const r=await api('/api/markbadreviewsseen',{ownerPin});if(r&&r.ok){(ownerData.bad||[]).forEach(x=>{if(x.stars<=2)x.seenByOwner=1});render()}}catch(e){}}}
 function ownerUser(id){const d=ownerData||{};return (d.users||[]).find(u=>u.id===id)||null}
 function openOwnerUser(id){ownerPeer=id;view='owneruser';render()}
 function ownerPendingRow(p){
@@ -1670,6 +1699,24 @@ function inboxLastText(c){
   return l.text||l.kind||'';
 }
 function inboxUnreadChatCount(){var n=0;inboxChats.forEach(function(c){if(c.peer&&(inboxUnByPeer[c.peer.id]||0)>0)n++});return n}
+/* Inbox WhatsApp-style: sab se recent chat sab se upar — last message ke time (createdAt) se sort. */
+function inboxLastTime(c){return (c&&c.last&&c.last.createdAt)||0}
+function sortInboxChats(){
+  if(!Array.isArray(inboxChats))return;
+  var d=inboxChats.map(function(c,i){return {c:c,i:i}});
+  d.sort(function(a,b){var t=inboxLastTime(b.c)-inboxLastTime(a.c);return t!==0?t:(a.i-b.i)});
+  inboxChats=d.map(function(x){return x.c});
+}
+/* Kisi peer ko naya message bhejne / milne par us ki chat top par le jayein. */
+function touchInboxChat(peerId,lastObj){
+  try{
+    if(!peerId||!lastObj)return;
+    var c=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peerId});
+    if(c){c.last=lastObj}
+    else{var p=(peerProfile&&peerProfile.id===peerId)?peerProfile:{id:peerId,fullName:''};inboxChats.push({peer:p,last:lastObj})}
+    sortInboxChats();inboxCache=inboxHtml();saveInboxSnap();
+  }catch(e){}
+}
 /* Inbox mein sirf doosri taraf dikhe: customer ko sirf worker, worker ko sirf customer; Owner sab dekh sakta hai. Apni ID kabhi peer nahi. */
 function inboxPeerAllowed(p){if(!p||!me)return false;if(p.id===me.id)return false;if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')return true;if(me.role==='customer')return p.role==='worker';if(me.role==='worker')return p.role==='customer';return true}
 function inboxFiltered(){
@@ -1691,6 +1738,7 @@ function inboxListHtml(){
 }
 function inboxUnreadChipLabel(){var n=inboxUnreadChatCount();return t('inboxUnread')+(n?' '+n:'')}
 function updateInboxList(){
+  sortInboxChats();
   var listEl=document.getElementById('inboxList');if(listEl)listEl.innerHTML=inboxListHtml();
   var uc=document.getElementById('inboxUnreadChip');if(uc)uc.textContent=inboxUnreadChipLabel();
   document.querySelectorAll('.inbox-chip').forEach(function(b){b.classList.toggle('on',b.dataset.f===inboxFilter)});
@@ -1711,6 +1759,7 @@ async function renderInbox(app){
   else{app.innerHTML='<div class="card inboxcard"><div class="inbox-head"><h2 class="inbox-title">Rozgar Pakistan</h2></div><div class="inboxlist"><p class="small">...</p></div></div>'}
   const d=await api('/api/inboxlist');
   inboxChats=(d.chats||[]).filter(c=>c.peer&&inboxPeerAllowed(c.peer));
+  sortInboxChats();
   const u=await api('/api/unread').catch(()=>({byPeer:{}}));inboxUnByPeer=u.byPeer||{};
   const html=inboxHtml();
   if(html!==inboxCache){
@@ -1805,9 +1854,9 @@ function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth(
 function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
-async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer)}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound()}
+async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer)}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration})}
 function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function waveBars(p){return (p||[]).map(v=>'<i style="height:'+Math.max(3,Math.round(v*22))+'px"></i>').join('')}
+function waveBars(p,allOn){return (p||[]).map(v=>'<i'+(allOn?' class="on"':'')+' style="height:'+Math.max(3,Math.round(v*22))+'px"></i>').join('')}
 function genericPeaks(id,n){let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;const out=[];let x=h||1;for(let i=0;i<n;i++){x=(x*1103515245+12345)>>>0;out.push(0.25+((x>>8)%70)/100)}return out}
 let voiceAudio=null, voicePlayBtn=null, voiceMid='', voiceSpeed=1, lastChatSig='';
 const VOICE_SPEEDS=[1,1.5,2];
@@ -1815,11 +1864,46 @@ function voiceSpeedTxt(v){return (v%1?v.toFixed(1):v)+'x'}
 function voiceEls(btn){const v=btn&&btn.closest?btn.closest('.bubble'):null;if(!v)return null;return {wave:v.querySelector('.vwave'),dur:v.querySelector('.vdur'),pill:v.querySelector('.vspeed'),dot:v.querySelector('.vdot')}}
 function liveVoiceBtn(){return (voiceMid&&document.querySelector('.vplay2[data-mid="'+voiceMid+'"]'))||voicePlayBtn}
 function showVoicePill(){const b=liveVoiceBtn();if(!b)return;const e=voiceEls(b);if(e&&e.pill){e.pill.classList.add('on');e.pill.textContent=voiceSpeedTxt(voiceSpeed)}if(e&&e.dot)e.dot.classList.add('on')}
-function resetVoiceUI(btn){
+/* Voice playback progress (WhatsApp jaisa): neela dot lehar ke upar audio ke currentTime
+   ke saath chalta hai (start se end tak), suni hui lehar blue hoti hai, aur sunne ke
+   baad bubble blue hi rehta hai (played state). Dot .vwave ke andar absolute hai,
+   is liye left % mein lehar ki chaudai ke hisaab se chalta hai. */
+let voiceRaf=0;
+const voicePlayed=new Set();
+function stopVoiceRaf(){if(voiceRaf){try{cancelAnimationFrame(voiceRaf)}catch(e){}voiceRaf=0}}
+function paintVoiceProgress(){
+  const b=liveVoiceBtn();if(!b||!voiceAudio)return;
+  const e=voiceEls(b);if(!e||!e.wave)return;
+  const cur=voiceAudio.currentTime||0, dur=voiceAudio.duration||0;
+  const p=dur>0?Math.min(1,Math.max(0,cur/dur)):0;
+  if(e.dur)e.dur.textContent=fmtDur(cur);
+  const bars=e.wave.querySelectorAll('i');
+  const n=Math.round(bars.length*p);
+  bars.forEach((x,i)=>x.classList.toggle('on',i<n));
+  if(e.dot)e.dot.style.left='calc('+(p*100)+'% - '+(p*12)+'px)';
+}
+function tickVoice(){
+  voiceRaf=0;
+  if(!voiceAudio||voiceAudio.paused)return;
+  paintVoiceProgress();
+  try{voiceRaf=requestAnimationFrame(tickVoice)}catch(e){voiceRaf=0}
+}
+function startVoiceRaf(){stopVoiceRaf();try{voiceRaf=requestAnimationFrame(tickVoice)}catch(e){voiceRaf=0}}
+function applyPlayedUI(btn){
   if(!btn)return;btn.innerHTML=WA_SVG.play;
   const e=voiceEls(btn);if(!e)return;
+  if(e.pill){e.pill.classList.add('on');e.pill.textContent=voiceSpeedTxt(voiceSpeed)}
+  if(e.dot){e.dot.classList.add('on');e.dot.style.left='calc(100% - 12px)'}
+  if(e.dur&&btn.dataset&&btn.dataset.dur)e.dur.textContent=btn.dataset.dur;
+  if(e.wave)e.wave.querySelectorAll('i').forEach(x=>x.classList.add('on'));
+}
+function resetVoiceUI(btn){
+  if(!btn)return;btn.innerHTML=WA_SVG.play;
+  const mid=btn.dataset&&btn.dataset.mid;
+  if(mid&&voicePlayed.has(mid)){applyPlayedUI(btn);return}
+  const e=voiceEls(btn);if(!e)return;
   if(e.pill){e.pill.classList.remove('on')}
-  if(e.dot)e.dot.classList.remove('on')
+  if(e.dot){e.dot.classList.remove('on');e.dot.style.left=''}
   if(e.dur&&btn.dataset&&btn.dataset.dur)e.dur.textContent=btn.dataset.dur;
   if(e.wave)e.wave.querySelectorAll('i').forEach(x=>x.classList.remove('on'));
 }
@@ -1837,10 +1921,10 @@ function playVoice(btn,url){
   const tappedMid=(btn.dataset&&btn.dataset.mid)||'';
   if(tappedMid&&tappedMid===voiceMid){const live=liveVoiceBtn();if(live){btn=live;voicePlayBtn=live}}
   if(voiceAudio&&voicePlayBtn===btn){
-    if(!voiceAudio.paused){voiceAudio.pause();btn.innerHTML=WA_SVG.play;return}
-    voiceAudio.play().catch(()=>{});btn.innerHTML=WA_SVG.pause;showVoicePill();return;
+    if(!voiceAudio.paused){voiceAudio.pause();btn.innerHTML=WA_SVG.play;stopVoiceRaf();paintVoiceProgress();return}
+    voiceAudio.play().catch(()=>{});btn.innerHTML=WA_SVG.pause;showVoicePill();startVoiceRaf();return;
   }
-  if(voiceAudio){voiceAudio.pause();resetVoiceUI(liveVoiceBtn())}
+  if(voiceAudio){voiceAudio.pause();stopVoiceRaf();resetVoiceUI(liveVoiceBtn())}
   voiceAudio=new Audio(url);voicePlayBtn=btn;voiceMid=tappedMid;btn.innerHTML=WA_SVG.pause;
   try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}
   try{voiceAudio.volume=1}catch(e){}
@@ -1854,15 +1938,19 @@ function playVoice(btn,url){
   voiceAudio.ontimeupdate=()=>{
     const b=liveVoiceBtn();if(!b)return;
     if(!voiceAudio.paused){b.innerHTML=WA_SVG.pause;showVoicePill()}
-    const e=voiceEls(b);if(!e)return;
-    const cur=voiceAudio.currentTime||0, dur=voiceAudio.duration||0;
-    if(e.dur)e.dur.textContent=fmtDur(cur);
-    if(e.wave&&dur>0){const bars=e.wave.querySelectorAll('i');const n=Math.round(bars.length*(cur/dur));bars.forEach((x,i)=>x.classList.toggle('on',i<n))}
+    paintVoiceProgress();
   };
-  const done=()=>{const b=liveVoiceBtn();resetVoiceUI(b);voiceAudio=null;voicePlayBtn=null;voiceMid=''};
-  voiceAudio.onended=done;
+  const done=()=>{stopVoiceRaf();const b=liveVoiceBtn();resetVoiceUI(b);voiceAudio=null;voicePlayBtn=null;voiceMid=''};
+  const donePlayed=()=>{
+    stopVoiceRaf();
+    if(voiceMid)voicePlayed.add(voiceMid);
+    const b=liveVoiceBtn();if(b)applyPlayedUI(b);
+    voiceAudio=null;voicePlayBtn=null;voiceMid='';
+  };
+  voiceAudio.onended=donePlayed;
   voiceAudio.onerror=done;
   voiceAudio.play().catch(()=>{done()});
+  startVoiceRaf();
 }
 function locParts(txt){const q=String(txt||'').match(/q=(-?[0-9.]+),(-?[0-9.]+)/);return q?{lat:q[1],lng:q[2]}:null}
 function locPlace(txt){const m=String(txt||'').match(/#place=([^#]*)/);if(!m)return '';try{return decodeURIComponent(m[1])}catch(e){return m[1]}}
@@ -1890,7 +1978,7 @@ function bindMsgReactions(){const box=document.getElementById('chatBox');if(!box
 /* ---- forward / delete (top selection bar, long-press ke baad) ---- */
 async function openFwdSheet(){if(!selMid)return;closeReactPopup();const list=document.getElementById('fwdList');if(!list)return;const b=document.getElementById('fwdBack');if(b)b.style.display='flex';list.innerHTML='<div class="fwdnone">'+t('sending')+'</div>';let all=[];try{const r=await api('/api/listprofiles');if(r&&r.ok)all=r.profiles||[]}catch(e){all=[]}if(!all.length)all=(inboxChats||[]).map(function(c){return c.peer}).filter(Boolean);let ppl=all.filter(function(x){return x&&x.id&&x.id!==peer&&inboxPeerAllowed(x)&&(me.role==='customer'?x.verified===1:true)});ppl.sort(function(a,b){return ((b.role==='worker')?1:0)-((a.role==='worker')?1:0)});list.innerHTML=ppl.length?ppl.map(function(x){const sub=(x.role==='worker'?(tradeLabel(x.trade||'')||t('worker')):t('customer'))+(x.city?' • '+esc(x.city):'');const tk=(x.role==='worker'&&x.verified)?' '+tickImg(true):'';return '<button class="fwdrow" onclick="forwardMessageTo(\''+x.id+'\')">'+photoHtml(x)+'<span style="text-align:left"><span>'+esc(x.fullName||'')+'</span>'+tk+'<div class="fsub">'+sub+'</div></span></button>'}).join(''):'<div class="fwdnone">'+t('fwdNoWorkers')+'</div>'}
 function closeFwdSheet(){const b=document.getElementById('fwdBack');if(b)b.style.display='none'}
-async function forwardMessageTo(toId){const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(function(x){return x.id===selMid});closeFwdSheet();if(!m){clearSelection();return}clearSelection();let r=null;try{r=await api('/api/sendinboxmessage',{toId:toId,kind:m.kind,text:m.text||'',media:m.media||'',duration:m.duration||0,peaks:m.peaks||null,size:m.size||0,forwarded:1})}catch(e){r=null}if(r&&r.ok)showToast('Forwarded');else alert((r&&r.error)||'Forward nahi ho saka.')}
+async function forwardMessageTo(toId){const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(function(x){return x.id===selMid});closeFwdSheet();if(!m){clearSelection();return}clearSelection();let r=null;try{r=await api('/api/sendinboxmessage',{toId:toId,kind:m.kind,text:m.text||'',media:m.media||'',duration:m.duration||0,peaks:m.peaks||null,size:m.size||0,forwarded:1})}catch(e){r=null}if(r&&r.ok){touchInboxChat(toId,{kind:m.kind,text:m.text||'',createdAt:Date.now()});showToast('Forwarded')}else alert((r&&r.error)||'Forward nahi ho saka.')}
 function deleteSelMessage(){if(!selMid)return;const m=document.getElementById('modal');if(!m)return;m.innerHTML='<div class="overlay" onclick="if(event.target===this)closeDelMsgPopup()"><div class="box" style="text-align:center;overflow:visible;position:relative"><button class="pillbtn" style="position:absolute;top:10px;right:10px" onclick="closeDelMsgPopup()">✕</button><div style="font-size:40px">🗑</div><h2 style="margin:8px 0 6px">'+t('delMsgTitle')+'</h2><p class="small" style="margin:0">'+t('delMsgText')+'</p><div style="display:flex;gap:10px;margin-top:16px"><button class="btn grey" style="flex:1" onclick="closeDelMsgPopup()">'+t('cancel')+'</button><button class="btn red" style="flex:1" onclick="confirmDelMsg()">'+t('delOk')+'</button></div></div></div>'}
 function closeDelMsgPopup(){var m=document.getElementById('modal');if(m)m.innerHTML=''}
 function confirmDelMsg(){if(!selMid){closeDelMsgPopup();return}hideMessageLocal(selMid);closeDelMsgPopup();clearSelection();lastChatSig='';refreshChatBox()}
@@ -1911,13 +1999,13 @@ function msgHtml(m){
     const label=missed?(WA_SVG.phoneSmall+' <span class="miss">'+t('missedCall')+'<br>'+t('tapCallBack')+'</span>'):(WA_SVG.phoneSmall+' '+t('voiceCall')+(m.duration?' / '+m.duration+' min':(m.state==='noanswer'||(mine&&m.state==='missed')?' / '+t('noAnswer'):'')));
     return '<div class="bubble call '+(mine?'me':'them')+'" '+(missed?'onclick="startCall()" style="cursor:pointer"':'')+'>'+label+'<div class="tm">'+timeStr(m.createdAt)+'</div></div>';
   }
-  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,32);const dur=m.duration?fmtDur(m.duration):'';return '<div class="bubble voicebubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><span class="vdot"></span><div class="vwave">'+waveBars(peaks)+'</div><button class="vspeed" onclick="cycleVoiceSpeed(event)">1x</button></div><span class="vdur">'+dur+'</span></div></div><div class="tm">'+timeStr(m.createdAt)+(mine?' '+ticks:'')+rch+'</div></div>'}
+  if(m.kind==='voice'){const peaks=(m.peaks&&m.peaks.length)?m.peaks:genericPeaks(m.id,32);const dur=m.duration?fmtDur(m.duration):'';const played=voicePlayed.has(m.id);return '<div class="bubble voicebubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<div class="vmsg">'+senderAvatar(m)+'<button class="vplay2" data-mid="'+m.id+'" data-dur="'+dur+'" aria-label="Play" onclick="playVoice(this,\''+esc(m.media||'')+'\')">'+WA_SVG.play+'</button><div class="vcol"><div class="vrow"><div class="vwave"><span class="vdot'+(played?' on':'')+'"'+(played?' style="left:calc(100% - 12px)"':'')+'></span>'+waveBars(peaks,played)+'</div><button class="vspeed" onclick="cycleVoiceSpeed(event)">1x</button></div><span class="vdur">'+dur+'</span></div></div><div class="tm">'+timeStr(m.createdAt)+(mine?' '+ticks:'')+rch+'</div></div>'}
   if(m.kind==='photo')return '<div class="bubble photobubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+(m.media?'<div class="photowrap"><img class="msgimg" src="'+esc(m.media)+'"><span class="phototime">'+timeStr(m.createdAt)+' '+ticks+'</span></div>':esc(m.text||''))+ (m.media?'':tm) + rch +'</div>';
   if(m.kind==='video')return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+(m.media?'<video class="msgvid" controls preload="none" src="'+esc(m.media)+'"></video>':esc(m.text||''))+tm+rch+'</div>';
   if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}
   return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+esc(m.text||'')+tm+rch+'</div>';
 }
-async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{lastChatSig='';refreshChatBox()}}
+async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});lastChatSig='';refreshChatBox()}}
 async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');
   // Limits (user-confirmed 2 Dec 2026): photo max 50 MB; video max 60 sec + max 80 MB. Size pehle check hoti hai (upload se pehle), phir video ki duration.
   if(!isVid&&f.size>50*1024*1024){alert(t('photoTooBig'));return}
@@ -1925,7 +2013,7 @@ async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.ty
   if(isVid){const dur=await new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0);v.src=URL.createObjectURL(f)});if(dur>60){alert(t('videoLimit'));return}}
   const url=await uploadFile(f,isVid?'video':'photo');if(!url)return;
   const r=await api('/api/sendinboxmessage',{toId:peer,kind:isVid?'video':'photo',text:(isVid?'Video':'Photo')+': '+f.name,media:url,size:f.size});
-  if(!r.ok)alert(r.error||'')}
+  if(r.ok)touchInboxChat(peer,{kind:isVid?'video':'photo',text:(isVid?'Video':'Photo')+': '+f.name,createdAt:Date.now()});else alert(r.error||'')}
 async function sendLocation(){
   if(!navigator.geolocation){alert(t('location'));return}
   navigator.geolocation.getCurrentPosition(async p=>{
@@ -1940,7 +2028,7 @@ async function sendLocation(){
     }catch(e){place=''}
     if(place)url+='#place='+encodeURIComponent(place);
     const r=await api('/api/sendinboxmessage',{toId:peer,kind:'location',text:url});
-    if(r.ok)alert(t('locSent'));else alert(r.error||'');
+    if(r.ok){touchInboxChat(peer,{kind:'location',text:url,createdAt:Date.now()});alert(t('locSent'))}else alert(r.error||'');
   },()=>alert(t('location')),{timeout:8000});
 }
 /* ---- voice messages: WhatsApp-style — hold/tap mic to record, waveform, play button ---- */
@@ -2063,13 +2151,13 @@ async function stopVoiceSend(){
   const f=new File([blob],mt.indexOf('mp4')>=0?'voice.mp4':'voice.webm',{type:mt});
   const url=await uploadFile(f,'voice');if(!url)return;
   const r=await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:url,duration:secs,peaks:peaks});
-  if(r.ok){lastChatSig='';refreshChatBox()}else alert(r.error||'');
+  if(r.ok){touchInboxChat(peer,{kind:'voice',text:'🎤 '+t('voiceMsg'),createdAt:Date.now()});lastChatSig='';refreshChatBox()}else alert(r.error||'');
 }
 window.__onVoiceRecorded=async(dataUrl)=>{
   const wasCancel=nativeCancel;nativeCancel=false;nativeRec=false;clearInterval(vRecTimer);hideRecBar();
   if(wasCancel||!dataUrl||!peer)return;
   const r=await api('/api/uploadmedia',{kind:'voice',name:'voice.m4a',data:dataUrl});
-  if(r.ok){await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:r.url});lastChatSig='';refreshChatBox()}
+  if(r.ok){await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:r.url});touchInboxChat(peer,{kind:'voice',text:'🎤 '+t('voiceMsg'),createdAt:Date.now()});lastChatSig='';refreshChatBox()}
 };
 window.__onVoiceError=()=>{nativeRec=false;nativeCancel=false;clearInterval(vRecTimer);hideRecBar()};
 /* ---- in-app camera: photo / video, fallback to file picker ---- */
@@ -2116,7 +2204,7 @@ async function shutterPress(){
     const f=new File([blob],'camera.jpg',{type:'image/jpeg'});
     const url=await uploadFile(f,'photo');if(!url)return;
     const r=await api('/api/sendinboxmessage',{toId:peer,kind:'photo',text:'Photo: camera.jpg',media:url,size:f.size});
-    if(r.ok){lastChatSig='';refreshChatBox()}else alert(r.error||'');
+    if(r.ok){touchInboxChat(peer,{kind:'photo',text:'Photo: camera.jpg',createdAt:Date.now()});lastChatSig='';refreshChatBox()}else alert(r.error||'');
     return;
   }
   if(camRec){
@@ -2130,7 +2218,7 @@ async function shutterPress(){
     const f=new File([blob],'camera.webm',{type:'video/webm'});
     const url=await uploadFile(f,'video');if(!url)return;
     const r=await api('/api/sendinboxmessage',{toId:peer,kind:'video',text:'Video: camera.webm',media:url,size:f.size,duration:secs});
-    if(r.ok){lastChatSig='';refreshChatBox()}else alert(r.error||'');
+    if(r.ok){touchInboxChat(peer,{kind:'video',text:'Video: camera.webm',createdAt:Date.now()});lastChatSig='';refreshChatBox()}else alert(r.error||'');
     return;
   }
   try{
@@ -2191,17 +2279,22 @@ async function checkUnread(){
 /* ================= worker profile + reviews ================= */
 /* Option 1 (picked) — wahi layout jo pehle tha: profile upar -> Message/Call ->
    My Work Posts (Facebook card: title/caption UPAR, photo neeche, Like + Comments
-   neeche — postHtml ka asal layout) -> Reviews -> Write a review.
+   neeche — postHtml ka asal layout) -> Reviews (tap toggle; NO bottom
+   Write-a-review block — removed 2 Dec 2026 per user order). Top stars line
+   tappable -> ALAG 'workerreviews' page (full list + write form, customer +
+   Owner only; Back wapas usi profile par).
    rev=null + loading=true = skeleton ('...'); rev=null + loading=false = '—'. */
+function revStars(n){let s='';for(let i=1;i<=5;i++)s+=i<=n?'★':'☆';return s}
+let revListOpen=false;
+function toggleWorkerReviews(){revListOpen=!revListOpen;const l=document.getElementById('workerRevList');const a=document.getElementById('revArrow');if(l)l.style.display=revListOpen?'block':'none';if(a)a.textContent=revListOpen?'▾':'▸'}
 function workerHtml(w,rev,loading){
   const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
-  const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem">⭐ '+x.stars+' — '+esc(x.text||'')+'</div>').join('')||'<p class="small">—</p>');
-  return '<div class="card"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div>'+starsLine+'</div></div>'
+  const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem"><div><b>'+esc(x.byName||'—')+'</b> <span style="color:#f5a623">'+revStars(x.stars)+'</span></div><div>'+esc(x.text||'')+'</div><div class="small">'+timeStr(x.createdAt)+'</div></div>').join('')||'<p class="small">—</p>');
+  return '<div class="card"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div onclick="openWorkerReviews()" style="cursor:pointer">'+starsLine+' ›</div></div>'
   +((me&&me.role==='worker')?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button></div>')
   +'<div class="divider"></div><h3>'+t('myWorkPosts')+'</h3><div id="workerPosts"><p class="small">...</p></div>'
-  +'<div class="divider"></div><h3>'+t('reviews')+'</h3>'
-  +revList
-  +'<h3>'+t('writeReview')+'</h3><div class="stars" id="starRow">'+[1,2,3,4,5].map(n=>'<span class="off" data-n="'+n+'" onclick="pickStars('+n+')">★</span>').join('')+'</div><textarea id="revText" rows="2" placeholder="'+t('yourReview')+'"></textarea><button class="btn" onclick="submitReview()">'+t('submit')+'</button></div>';
+  +'<div class="divider"></div><h3 onclick="toggleWorkerReviews()" style="cursor:pointer">'+t('reviews')+' <span id="revArrow">'+(revListOpen?'▾':'▸')+'</span></h3>'
+  +'<div id="workerRevList" style="display:'+(revListOpen?'block':'none')+'">'+revList+'</div></div>';
 }
 async function renderWorker(app){
   if(view!=='worker'||!peer)return;
@@ -2234,6 +2327,58 @@ async function renderWorker(app){
   if(_rtxt){const _rt2=document.getElementById('revText');if(_rt2)_rt2.value=_rtxt;}
   if(_on>0)pickStars(_on);
   loadPostsInto('workerPosts',idAtStart,'Abhi tak koi kaam ki photo nahi hai');
+}
+/* ---- worker reviews page: profile TOP par '⭐ avg (n Reviews)' line par tap ->
+   ALAG full reviews page (view 'workerreviews'). Wahi built interface: worker ka
+   naam/photo upar, avg + count, FULL list (naam bold + filled stars + text +
+   date), aur write-a-review form (5-star picker + text + Submit) ISI page ke
+   andar — profile ke neeche koi write block NAHI hai. Back (workerReviewsBack)
+   wapas USI worker ki profile par. Form sirf customer + Owner ko: khud ka
+   worker (me.id===peer) ya doosra worker (role worker, Owner nahi) ko form
+   nahi dikhta — self-review server par bhi blocked hai. Is page par Admin ka
+   kuch bhi NAHI hai (na badge, na Block/Suspend/Chat) — bad-review notification
+   sirf PIN-gated Owner panel ke andar rehta hai. */
+function isOwnerViewer(){return !!ownerPin||(me&&me.email&&String(me.email).toLowerCase()==='rozgerpakistan@gmail.com')}
+function openWorkerReviews(){if(!peer)return;view='workerreviews';render()}
+function workerReviewsBack(){view='worker';render()}
+function workerReviewsHtml(w,rev,loading){
+  const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
+  const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem"><div><b>'+esc(x.byName||'—')+'</b> <span style="color:#f5a623">'+revStars(x.stars)+'</span></div><div>'+esc(x.text||'')+'</div><div class="small">'+timeStr(x.createdAt)+'</div></div>').join('')||'<p class="small">—</p>');
+  const canWrite=me&&me.id!==peer&&(me.role!=='worker'||isOwnerViewer());
+  return '<div class="card"><button class="btn small grey" onclick="workerReviewsBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div>'+starsLine+'</div></div>'
+  +'<div class="divider"></div><h3>'+t('reviews')+'</h3>'+revList
+  +(canWrite?'<div class="divider"></div><h3>'+t('writeReview')+'</h3><div class="stars" id="starRow">'+[1,2,3,4,5].map(n=>'<span class="off" data-n="'+n+'" onclick="pickStars('+n+')">★</span>').join('')+'</div><textarea id="revText" rows="2" placeholder="'+t('yourReview')+'"></textarea><button class="btn" onclick="submitReview()">'+t('submit')+'</button>':'')
+  +'</div>';
+}
+async function renderWorkerReviews(app){
+  if(view!=='workerreviews'||!peer){view='home';render();return}
+  const idAtStart=peer;
+  /* cached profile: chat ka peerProfile, trade list ka seed, ya inbox row — jo mile. */
+  let w=(peerProfile&&peerProfile.id===idAtStart)?peerProfile:(tradeSeedById[idAtStart]||null);
+  if(!w){const c=(inboxChats||[]).find(x=>x.peer&&x.peer.id===idAtStart);if(c&&c.peer)w=c.peer;}
+  const hasCache=!!w;
+  if(!w)w={fullName:'',id:idAtStart};
+  /* 1) INSTANT PAINT — koi await nahi: cached profile + skeleton foran dikhao. */
+  app.innerHTML=workerReviewsHtml(w,null,true);
+  /* 2) BACKGROUND FETCH — profile + reviews parallel, ek doosre ka wait nahi. */
+  const _r=await Promise.all([
+    api('/api/getprofile?id='+idAtStart).catch(()=>null),
+    api('/api/listreviews?workerId='+idAtStart).catch(()=>null)
+  ]);
+  if(view!=='workerreviews'||peer!==idAtStart)return;
+  const profOk=_r[0]&&_r[0].profile;
+  if(!profOk&&!hasCache){
+    /* 3) ERROR STATE — na cache, na net: saaf message + Retry button. */
+    app.innerHTML='<div class="card"><button class="btn small grey" onclick="workerReviewsBack()">← '+t('back')+'</button><p style="text-align:center;margin:18px 0">⚠️ Profile load nahi hua — internet check karein, phir dobara try karein.</p><button class="btn" onclick="render()">🔄 Dobara try karein</button></div>';
+    return;
+  }
+  if(profOk){w=_r[0].profile;if(w&&w.id)tradeSeedById[w.id]=w;peerProfile=w;}
+  /* review box mein likha text + chune hue stars repaint mein na khoyein. */
+  const _rt=document.getElementById('revText');const _rtxt=_rt?_rt.value:'';
+  const _on=[...document.querySelectorAll('#starRow span')].filter(s=>s.className==='on').length;
+  app.innerHTML=workerReviewsHtml(w,_r[1],false);
+  if(_rtxt){const _rt2=document.getElementById('revText');if(_rt2)_rt2.value=_rtxt;}
+  if(_on>0)pickStars(_on);
 }
 let pickedStars=5;
 function pickStars(n){pickedStars=n;document.querySelectorAll('#starRow span').forEach(s=>{s.className=+s.dataset.n<=n?'on':'off'})}
@@ -2579,7 +2724,7 @@ function updateOffBar(){var b=document.getElementById('offBar');if(!b)return;b.s
 function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({id:me.id,fullName:me.fullName,role:me.role,photo:me.facePhoto||'',verified:me.verified||0,trade:me.trade||'',email:me.email||'',mobile:me.mobile||'',otpVerified:!!me.otpVerified,savedAt:Date.now()}))}catch(e){}}
 function loadCachedMe(){try{var s=localStorage.getItem('rp_me');if(!s)return null;var d=JSON.parse(s);return d&&d.id?d:null}catch(e){return null}}
 function saveInboxSnap(){try{if(me)localStorage.setItem('rp_inbox_'+me.id,JSON.stringify({chats:inboxChats,html:inboxCache,savedAt:Date.now()}))}catch(e){}}
-function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_'+me.id);if(!s)return;var d=JSON.parse(s);if(d&&d.chats){inboxChats=d.chats;if(d.html)inboxCache=d.html}}catch(e){}}
+function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_'+me.id);if(!s)return;var d=JSON.parse(s);if(d&&d.chats){inboxChats=d.chats;sortInboxChats();if(d.html)inboxCache=d.html}}catch(e){}}
 function saveChatSnap(pid){try{var c=chatCache[pid];if(!c||!me)return;localStorage.setItem('rp_chat_'+me.id+'_'+pid,JSON.stringify({profile:c.profile,msgs:(c.msgs||[]).slice(-50),online:!!c.online,savedAt:Date.now()}))}catch(e){}}
 function loadChatSnap(pid){try{if(!me)return null;var s=localStorage.getItem('rp_chat_'+me.id+'_'+pid);if(!s)return null;var d=JSON.parse(s);return d&&d.msgs?d:null}catch(e){return null}}
 function saveHomeSnap(){try{localStorage.setItem('rp_home',JSON.stringify({users:homeStatsCache.users||0,workers:homeStatsCache.workers||0,savedAt:Date.now()}))}catch(e){}}
@@ -2589,7 +2734,7 @@ function loadOutbox(){try{var a=JSON.parse(localStorage.getItem(outboxKey())||'[
 function saveOutbox(q){try{localStorage.setItem(outboxKey(),JSON.stringify(q))}catch(e){}}
 function queuedForPeer(pid){if(!me)return[];return loadOutbox().filter(function(x){return x.peerId===pid})}
 function chatMsgsWithQueued(serverMsgs){if(!me)return serverMsgs||[];var q=queuedForPeer(peer);if(!q.length)return serverMsgs||[];var all=(serverMsgs||[]).slice();q.forEach(function(x){all.push({id:x.qid,fromId:me.id,toId:x.peerId,kind:x.kind||'text',text:x.text,createdAt:x.createdAt,status:'queued'})});all.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});return all}
-function noteQueuedInInbox(item){try{var c=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===item.peerId});if(c){c.last={kind:'text',text:item.text,createdAt:item.createdAt}}else{var p=(peerProfile&&peerProfile.id===item.peerId)?peerProfile:{id:item.peerId,fullName:''};inboxChats.unshift({peer:p,last:{kind:'text',text:item.text,createdAt:item.createdAt}})}inboxCache=inboxHtml();saveInboxSnap()}catch(e){}}
+function noteQueuedInInbox(item){touchInboxChat(item.peerId,{kind:'text',text:item.text,createdAt:item.createdAt})}
 function queueOfflineMsg(txt){
   var qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   var item={qid:qid,peerId:peer,kind:'text',text:txt,createdAt:Date.now()};

@@ -11,7 +11,8 @@ self.addEventListener('push', function (e) {
   var options = {
     body: body,
     icon: '/logo-icon.png',
-    badge: '/logo-icon.png',
+    badge: '/logo-badge.png',
+    silent: false,
     tag: data.tag || 'rp',
     vibrate: [200, 100, 200],
     data: { url: data.url || '/' }

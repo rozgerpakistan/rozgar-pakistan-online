@@ -98,6 +98,14 @@ const now = () => Date.now();
 // band app ka /api/unread poll bhi header ke Offline se nahi milta). Is liye
 // 'delivered' sirf tab banta hai jab banda is window mein Online ho.
 function isOnlineProfile(p) { return !!p && p.lastSeen > 0 && now() - p.lastSeen < 45000; }
+// ---------- DUAL ROLE (3 Dec 2026): ek account, do mode — Worker / Customer ----------
+// mode '' = default: worker account -> 'worker', customer account -> 'customer'.
+// mode kabhi role nahi badalta — role wahi rehta hai jo sign-up / verification se bana.
+function curMode(p) { if (!p) return 'customer'; if (p.mode === 'worker') return 'worker'; if (p.mode === 'customer') return 'customer'; return p.role === 'worker' ? 'worker' : 'customer'; }
+// Customer mode ka pata: pehle cust* fields (worker ne Customer ban kar bhara ho),
+// warna worker wale main address fields (wahi ghar, wahi banda).
+function custAddrOf(p) { if (!p) return { province: '', city: '', mohalla: '', mohallaStreet: '' }; const c = (p.custProvince || p.custCity || p.custMohalla || p.custMohallaStreet) ? { province: p.custProvince || '', city: p.custCity || '', mohalla: p.custMohalla || '', mohallaStreet: p.custMohallaStreet || '' } : { province: p.province || '', city: p.city || '', mohalla: p.mohalla || '', mohallaStreet: p.mohallaStreet || '' }; return c; }
+function custAddrComplete(p) { const a = custAddrOf(p); return !!(a.province && a.city && a.mohalla && a.mohallaStreet); }
 // Server start par 30 din se zyada pehle delete hue accounts hamesha ke liye khatam.
 // (Yahan hai — `now` ke BAAD — warna `now` TDZ mein hota aur server start hi na hota.)
 purgeDeleted();
@@ -450,7 +458,7 @@ const routes = {
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
     if (dup) return { ok: false, error: isEmail ? 'Already Use' : 'Already Account', field: 'contact' };
     const salt = uid(); const id = uid();
-    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', bio: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, lastIp: clientIp(req), pendingName: '' };
+    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', bio: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, lastIp: clientIp(req), pendingName: '', mode: '', custProvince: '', custCity: '', custMohalla: '', custMohallaStreet: '' };
     db.profiles.push(p); saveDb();
     const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubOwnProfile(p) };
@@ -548,7 +556,7 @@ const routes = {
     if (q.city) list = list.filter(p => p.city === q.city);
     // Kisi ko bhi unverified worker nahi dikhta — na customer ko, na worker ko (search + list).
     // Sirf apni khud ki profile aur Owner ko chhoot hai. Blocked/suspended/deleted pehle se filtered hain.
-    if (!me || !isOwnerAccount(me)) list = list.filter(p => (me && p.id === me.id) || (p.role === 'worker' && p.verified === 1));
+    if (!me || !isOwnerAccount(me)) list = list.filter(p => (me && p.id === me.id) || (p.role === 'worker' && p.verified === 1 && curMode(p) !== 'customer'));
     return { ok: true, profiles: list.map(p => (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p)) };
   },
   'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p || p.deletedAt) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
@@ -571,6 +579,23 @@ const routes = {
     if (b.bio !== undefined) b.bio = String(b.bio || '').slice(0, 100); // bio max 100 haroof — server side clamp
     ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'bio', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
+  },
+  // ---------- DUAL ROLE: mode switch (Worker <-> Customer) ----------
+  // Sirf mode badalta hai — role, verification, blue tick, sab waisa ka waisa.
+  // Worker mode: sirf worker account (verified ya pending) — plain customer yahan se
+  // worker nahi ban sakta, use verification dashboard par jana hota hai (client karta hai).
+  // Customer mode: pehli dafa cust address ke saath aaye to save kar lein; us ke baad instant.
+  'POST /api/setmode': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const m = String(b.mode || '');
+    if (m !== 'worker' && m !== 'customer') return { ok: false, error: 'Ghalat mode.' };
+    if (m === 'worker' && me.role !== 'worker') return { ok: false, error: 'worker-verify-needed' };
+    if (m === 'customer') {
+      ['custProvince', 'custCity', 'custMohalla', 'custMohallaStreet'].forEach(k => { if (b[k] !== undefined) me[k] = String(b[k] || '').trim(); });
+      // FULL ADDRESS MANDATORY: pata mukammal na ho to Customer mode nahi — client pehle form kholta hai.
+      if (!custAddrComplete(me)) return { ok: false, error: 'customer-address-needed' };
+    }
+    me.mode = m; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
   },
   // Verified worker ki detail edit — naam/CNIC hamesha locked, baaki (trade/address/email/mobile) badal sakte hain; blue tick rehta hai.
   'POST /api/updateverifieddetails': (b) => {
@@ -636,16 +661,20 @@ const routes = {
     if (isSuspended(to) && !isOwnerAccount(me)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
     if (to.blocked && !isOwnerAccount(me)) return { ok: false, error: 'Woh account block hai.' };
     if (to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
+    // DUAL ROLE: pabandi hamesha CURRENT MODE par — role par nahi.
+    // Worker mode mein worker, Customer mode mein customer (chahe base role worker hi kyun na ho).
+    const _meEff = curMode(me), _toEff = curMode(to);
     // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
-    if (me.role === 'customer' && to.role === 'customer' && !_ownerChat) return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
+    if (_meEff === 'customer' && _toEff === 'customer' && !_ownerChat) return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
     // Worker kabhi doosre worker se rabta nahi kar sakta — sirf customer se.
-    if (!_ownerChat && me.role === 'worker' && to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
+    if (!_ownerChat && _meEff === 'worker' && _toEff === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
     // Customer tab tak message nahi kar sakta jab tak uski verification mukammal na ho
-    // (poora naam + mobile + mukammal pata + Email OTP).
-    if (!_ownerChat && me.role === 'customer' && (!me.otpVerified || !me.fullName || !me.mobile || !me.mohalla)) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
+    // (poora naam + mobile + mukammal pata + Email OTP). Customer mode mein pata =
+    // cust address (ya worker wala main address).
+    if (!_ownerChat && _meEff === 'customer' && (!me.otpVerified || !me.fullName || !me.mobile || !custAddrComplete(me))) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
     // Worker tab tak message nahi kar sakta jab tak uski ID verification (Owner approval + blue tick) mukammal na ho.
-    if (!_ownerChat && me.role === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
-    if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
+    if (!_ownerChat && _meEff === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
+    if (_toEff === 'worker' && to.verified !== 1 && _meEff === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
     if (b.kind === 'video' && (b.duration || 0) > 60) return { ok: false, error: 'Video 1 minute se zyada nahi.' };
     if (b.kind === 'photo' && (b.size || 0) > 50 * 1024 * 1024) return { ok: false, error: 'Photo 50 MB se zyada nahi.' };
     if (b.kind === 'video' && (b.size || 0) > 80 * 1024 * 1024) return { ok: false, error: 'Video 80 MB se zyada nahi.' };
@@ -744,7 +773,9 @@ const routes = {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
     const _to = db.profiles.find(p => p.id === b.toId); if (!_to) return { ok: false, error: 'Woh banda nahi mila.' };
     if (_to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
-    if (!isOwnerAccount(me) && me.role === 'worker' && _to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
+    if (b.toId === me.id) return { ok: false, error: 'Apne aap ko call nahi kar sakte.' };
+    // DUAL ROLE: call ki pabandi bhi CURRENT MODE par.
+    if (!isOwnerAccount(me) && curMode(me) === 'worker' && curMode(_to) === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
     db.calls.push(c); saveDb();
     sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/', type: 'call', peerId: me.id, peerName: me.fullName || '', callId: c.id }).catch(() => {});

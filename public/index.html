@@ -123,6 +123,11 @@ body.dark .sheet .opt{border-color:#2c4a3a}
 .modesw{display:inline-block;background:#fff;color:#0b3d2e;border:1.5px solid #9db8a8;border-radius:20px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer;margin:0 3px}
 .modesw.on{background:#0b7a3e;color:#fff;border-color:#0b7a3e}
 .youpill{display:inline-block;background:#0b7a3e;color:#fff;border-radius:12px;padding:1px 10px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+.rolepill-cust{display:inline-block;background:#e3f2fd;color:#0d47a1;border:1px solid #90caf9;border-radius:12px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px;vertical-align:middle}
+.rolepill-work{display:inline-block;background:#fff3e0;color:#e65100;border:1px solid #ffcc80;border-radius:12px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px;vertical-align:middle}
+body.dark .rolepill-cust{background:#14324a;color:#bbdefb}
+body.dark .rolepill-work{background:#3d2c00;color:#ffe0b2}
+.wa-roleline{font-size:11px;color:#d7efe0;opacity:.9}
 body.dark .rolepill{background:#1d4a34;color:#eef6f1}
 body.dark .rolepill.blue{background:#14324a;color:#bbdefb}
 .homedp{position:relative;display:inline-block;cursor:pointer}
@@ -580,12 +585,20 @@ function custAddrOf(p){if(!p)return{province:'',city:'',mohalla:'',mohallaStreet
 function addrLineOf(p){var a=curMode(p)==='customer'?custAddrOf(p):{province:p.province||'',city:p.city||'',mohalla:p.mohalla||'',mohallaStreet:p.mohallaStreet||''};return [a.province,a.city,a.mohalla,a.mohallaStreet].filter(Boolean).join(' → ')}
 function custAddrMissing(p){var a=custAddrOf(p);return !(a.province&&a.city&&a.mohalla&&a.mohallaStreet)}
 let verifyRoleOverride='';
+/* Mode switch ke baad: purana banner (doosre role ka) foran hatao, inbox/chat cache saaf karo,
+   aur naye mode ke pending unread ek dafa banner mein dikhao (ek hi dafa, flood nahi). */
+function onModeSwitched(){
+  try{hideMsgBanner();}catch(e){}
+  chatRole='';chatCache={};inboxCache='';inboxChats=[];
+  unreadTotal=0;inboxUnByPeer={};updateInboxBadge();
+  checkUnread();
+}
 async function setMode(m){
   if(!me)return;
   if(m==='worker'){
     if(me.role==='worker'){
       const r=await api('/api/setmode',{mode:'worker'});
-      if(r.ok){me=r.profile;saveCachedMe();render();}else showToast(r.error||'');
+      if(r.ok){me=r.profile;saveCachedMe();onModeSwitched();render();}else showToast(r.error||'');
       return;
     }
     // Plain customer, kabhi worker verify nahi hua — seedha verification dashboard (koi worker view pehle nahi).
@@ -594,7 +607,7 @@ async function setMode(m){
   // Customer mode: pehli dafa pata missing ho to ek dafa form (koi CNIC/approval nahi), phir kabhi nahi.
   if(custAddrMissing(me)){openCustAddrForm();return;}
   const r=await api('/api/setmode',{mode:'customer'});
-  if(r.ok){me=r.profile;saveCachedMe();render();}else showToast(r.error||'');
+  if(r.ok){me=r.profile;saveCachedMe();onModeSwitched();render();}else showToast(r.error||'');
 }
 function closeCustAddrForm(){var m=document.getElementById('modal');if(m)m.innerHTML='';}
 function openCustAddrForm(){
@@ -618,7 +631,7 @@ async function saveCustAddr(){
   if(!prov||!city||!moh||!street){fieldErr('eCAddr','Poora pata likhein — sooba, sheher, area, mohalla/gali lazmi hain.');return}
   const r=await api('/api/setmode',{mode:'customer',custProvince:prov,custCity:city,custMohalla:moh,custMohallaStreet:street});
   if(!r.ok){fieldErr('eCAddr',r.error||'');return}
-  me=r.profile;saveCachedMe();closeCustAddrForm();render();
+  me=r.profile;saveCachedMe();closeCustAddrForm();onModeSwitched();render();
 }
 function cProvChange(){setPickVal('cCity','');cCityChange()}
 function cCityChange(){refreshMohalla('cCity','cMohallaSel');var mo=document.getElementById('cMohalla');if(mo&&document.getElementById('cMohallaSel'))mo.value='';syncMohallaStreetRow('c')}
@@ -1961,7 +1974,32 @@ function inboxLastText(c){
   if(l.kind==='location')return '\uD83D\uDCCD '+t('location');
   return l.text||l.kind||'';
 }
-function inboxUnreadChatCount(){var n=0;inboxChats.forEach(function(c){if(c.peer&&(inboxUnByPeer[c.peer.id]||0)>0)n++});return n}
+function inboxUnreadChatCount(){var n=0;inboxChats.forEach(function(c){if(c.peer&&inboxChatAllowed(c)&&(inboxUnByPeer[unKey(c.peer.id,chatRoleOf(c))]||0)>0)n++});return n}
+/* INBOX SEPARATION BY ROLE (3 Dec 2026): thread ka role = mere liye is thread mein mera mode.
+   Server har chat ke saath role bhejta hai; purani cached chat (role nahi) ke liye last message
+   ke tag se, warna peer ke base role se andaza. */
+function chatRoleOf(c){
+  if(!c) return curMode(me);
+  if(c.role==='worker'||c.role==='customer') return c.role;
+  var l=c.last||{};
+  if(me&&l.fromId===me.id&&l.fromRole) return l.fromRole;
+  if(me&&l.toId===me.id&&l.toRole) return l.toRole;
+  if(me&&l.fromId&&l.toId){
+    var op=(l.fromId===me.id)?l.toId:l.fromId;
+    var p=null;var cc=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===op});if(cc)p=cc.peer;
+    if(!p&&tradeSeedById[op])p=tradeSeedById[op];
+    if(p) return p.role==='worker'?'customer':'worker';
+  }
+  return curMode(me);
+}
+function rolePillHtml(r){return r==='worker'?'<span class="rolepill-work">as Worker</span>':'<span class="rolepill-cust">as Customer</span>'}
+function inboxChatAllowed(c){
+  if(!c||!c.peer||!me) return false;
+  if(c.peer.id===me.id) return false;
+  if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com') return true;
+  return chatRoleOf(c)===curMode(me);
+}
+function unKey(peerId,role){return peerId+':'+role}
 /* Inbox WhatsApp-style: sab se recent chat sab se upar — last message ke time (createdAt) se sort. */
 function inboxLastTime(c){return (c&&c.last&&c.last.createdAt)||0}
 function sortInboxChats(){
@@ -1974,9 +2012,14 @@ function sortInboxChats(){
 function touchInboxChat(peerId,lastObj){
   try{
     if(!peerId||!lastObj)return;
-    var c=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peerId});
-    if(c){c.last=lastObj}
-    else{var p=(peerProfile&&peerProfile.id===peerId)?peerProfile:{id:peerId,fullName:''};inboxChats.push({peer:p,last:lastObj})}
+    // Is message ka role: naye message ke tag se, warna main bhej raha hoon to mera current mode.
+    var r=null;
+    if(lastObj.fromId&&me){r=lastObj.fromId===me.id?lastObj.fromRole:lastObj.toRole;}
+    if(!r) r=curMode(me);
+    if(r!=='worker'&&r!=='customer') r=curMode(me);
+    var c=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peerId&&chatRoleOf(x)===r});
+    if(c){c.last=lastObj;c.role=r;}
+    else{var p=(peerProfile&&peerProfile.id===peerId)?peerProfile:{id:peerId,fullName:''};inboxChats.push({peer:p,last:lastObj,role:r});}
     sortInboxChats();inboxCache=inboxHtml();saveInboxSnap();
   }catch(e){}
 }
@@ -1985,15 +2028,15 @@ function inboxPeerAllowed(p){if(!p||!me)return false;if(p.id===me.id)return fals
 function inboxFiltered(){
   var q=(inboxSearch||'').toLowerCase();
   var favs=inboxFavs();
-  return inboxChats.filter(function(c){var p=c.peer;if(!p||!inboxPeerAllowed(p))return false;
-    if(inboxFilter==='unread'&&(inboxUnByPeer[p.id]||0)<=0)return false;
+  return inboxChats.filter(function(c){var p=c.peer;if(!p||!inboxChatAllowed(c))return false;
+    if(inboxFilter==='unread'&&(inboxUnByPeer[unKey(p.id,chatRoleOf(c))]||0)<=0)return false;
     if(inboxFilter==='fav'&&favs.indexOf(p.id)<0)return false;
     if(q){var hay=((p.fullName||'')+' '+tradeLabel(p.trade||'')+' '+inboxLastText(c)).toLowerCase();if(hay.indexOf(q)<0)return false}
     return true});
 }
 function inboxRowHtml(c){
-  const p=c.peer;const un=inboxUnByPeer[p.id]||0;const fav=inboxIsFav(p.id);
-  return '<div class="listitem" onclick="openChat(\''+p.id+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+'</div>'+(curMode(p)==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
+  const p=c.peer;const _r=chatRoleOf(c);const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);
+  return '<div class="listitem" onclick="openChat(\''+p.id+'\',false,null,\''+_r+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+' '+rolePillHtml(_r)+'</div>'+(curMode(p)==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
 }
 function inboxListHtml(){
   var list=inboxFiltered();
@@ -2008,6 +2051,7 @@ function updateInboxList(){
 }
 function inboxHtml(){
   return '<div class="card inboxcard"><div class="inbox-head"><h2 class="inbox-title">Rozgar Pakistan</h2><div class="inbox-menuwrap"><button class="inbox-menubtn" aria-label="Menu" onclick="toggleInboxMenu(event)">⋮</button><div id="inboxMenu" class="inbox-menu" style="display:none"><button onclick="toggleInboxMenu(event);inboxCache=\'\';renderInbox(document.getElementById(\'app\'))">↻ '+t('inboxRefresh')+'</button></div></div></div>'
+  +'<div style="padding:0 2px 6px">'+rolePillHtml(curMode(me))+'</div>'
   +'<div class="inbox-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg><input id="inboxSearch" type="search" placeholder="'+t('inboxSearch')+'" value="'+esc(inboxSearch)+'" oninput="inboxSearchInput(this)"></div>'
   +'<div class="inbox-chips"><button class="inbox-chip'+(inboxFilter==='all'?' on':'')+'" data-f="all" onclick="setInboxFilter(\'all\')">'+t('inboxAll')+'</button><button id="inboxUnreadChip" class="inbox-chip'+(inboxFilter==='unread'?' on':'')+'" data-f="unread" onclick="setInboxFilter(\'unread\')">'+inboxUnreadChipLabel()+'</button><button class="inbox-chip'+(inboxFilter==='fav'?' on':'')+'" data-f="fav" onclick="setInboxFilter(\'fav\')">'+t('inboxFav')+'</button></div>'
   +'<div class="inboxlist" id="inboxList">'+inboxListHtml()+'</div></div>';
@@ -2021,7 +2065,7 @@ async function renderInbox(app){
   else if(inboxCache){app.innerHTML=inboxCache}
   else{app.innerHTML='<div class="card inboxcard"><div class="inbox-head"><h2 class="inbox-title">Rozgar Pakistan</h2></div><div class="inboxlist"><p class="small">...</p></div></div>'}
   const d=await api('/api/inboxlist');
-  inboxChats=(d.chats||[]).filter(c=>c.peer&&inboxPeerAllowed(c.peer));
+  inboxChats=(d.chats||[]).filter(c=>c.peer&&inboxChatAllowed(c));
   sortInboxChats();
   const u=await api('/api/unread').catch(()=>({byPeer:{}}));inboxUnByPeer=u.byPeer||{};
   const html=inboxHtml();
@@ -2034,7 +2078,13 @@ async function renderInbox(app){
   }
   clearInterval(pollTimer);pollTimer=setInterval(()=>{if(view==='inbox')render()},10000);
 }
-function openChat(id,callNow,seed){if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&curMode(me)==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];peer=id;view='chat';navPush({rp:'chat',peer:id});render();if(callNow)setTimeout(()=>startCall(),400)}
+let chatRole='';
+function openChat(id,callNow,seed,role){if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&curMode(me)==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}
+  // ROLE GATE: purani/stale jagah se doosre role ki chat kholne ki koshish — Inbox par wapas.
+  var _r=(role==='worker'||role==='customer')?role:curMode(me);
+  if(me&&!(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')&&_r!==curMode(me)){showToast('Ye chat doosre role ki hai — pehle mode switch karein.');view='inbox';render();return}
+  chatRole=_r;
+  if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];peer=id;view='chat';navPush({rp:'chat',peer:id});render();if(callNow)setTimeout(()=>startCall(),400)}
 function chatBack(){var _p=peer;navBackOr(function(){show('inbox')},function(){return view==='chat'&&peer===_p})}
 /* ================= chat: separate full screen ================= */
 const WA_SVG={
@@ -2063,7 +2113,7 @@ let chatPeerOnline=false;
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function chatHeadHtml(p,online){
-  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(curMode(p)==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
+  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(curMode(p)==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div><div class="wa-roleline">You are chatting as '+(chatRole==='worker'?'Worker':'Customer')+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 function chatHtmlFull(p,msgs,online){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
@@ -2080,8 +2130,11 @@ function chatHtmlFull(p,msgs,online){
 async function renderChat(app){
   if(view!=='chat'||!peer)return;
   if(me&&peer===me.id){view='inbox';peer=null;peerProfile=null;return renderInbox(app);}
+  // ROLE GATE: chat ka role nahi pata to inbox entry se lo; doosre role ki chat yahan kabhi na khule.
+  if(!chatRole){var _cc=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peer});if(_cc)chatRole=chatRoleOf(_cc);else chatRole=curMode(me);}
+  if(me&&chatRole!==curMode(me)&&!(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')){view='inbox';peer=null;peerProfile=null;chatRole='';return renderInbox(app);}
   const idAtStart=peer;
-  const cached=chatCache[idAtStart];
+  const cached=(chatCache[idAtStart]&&chatCache[idAtStart].role===chatRole)?chatCache[idAtStart]:null;
   let p=(peerProfile&&peerProfile.id===idAtStart)?peerProfile:(cached&&cached.profile)||null;
   if(!p){const c=(inboxChats||[]).find(x=>x.peer&&x.peer.id===idAtStart);if(c&&c.peer)p=c.peer;}
   if(!p)p={fullName:'',id:idAtStart};
@@ -2098,14 +2151,14 @@ async function renderChat(app){
   /* 2) BACKGROUND FETCH — teeno parallel (ek doosre par depend nahi karte). */
   const profP=(!peerProfile||peerProfile.id!==idAtStart)?api('/api/getprofile?id='+idAtStart).catch(()=>null):Promise.resolve(null);
   const presP=api('/api/getpresence?ids='+idAtStart).catch(()=>({presence:[]}));
-  const inboxP=api('/api/listinbox?peerId='+idAtStart).catch(()=>({messages:[]}));
+  const inboxP=api('/api/listinbox?peerId='+idAtStart+'&role='+chatRole).catch(()=>({messages:[]}));
   const _r=await Promise.all([profP,presP,inboxP]);
   if(view!=='chat'||peer!==idAtStart)return;
   if(_r[0]&&_r[0].profile){peerProfile=_r[0].profile;p=_r[0].profile;}
   chatPeerOnline=!!(_r[1]&&_r[1].presence&&_r[1].presence[0]&&_r[1].presence[0].online);
   const msgs=(_r[2]&&_r[2].messages)||[];
   chatOpenedAt=Date.now();lastChatSig=chatSig(chatMsgsWithQueued(msgs));
-  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline};saveChatSnap(idAtStart);
+  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole};saveChatSnap(idAtStart);
   /* 3) PATCH — sirf header + messages; composer/recBar/camera/call overlay chhoo nahi (recording na toote). */
   const head=document.querySelector('.wa-head');
   if(head)head.outerHTML=chatHeadHtml(p,chatPeerOnline);
@@ -2118,7 +2171,7 @@ function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth(
 function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
-async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer)}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration})}
+async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me)))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration,fromId:last.fromId,toId:last.toId,fromRole:last.fromRole,toRole:last.toRole})}
 function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function waveBars(p,allOn){return (p||[]).map(v=>'<i'+(allOn?' class="on"':'')+' style="height:'+Math.max(3,Math.round(v*22))+'px"></i>').join('')}
 function genericPeaks(id,n){let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;const out=[];let x=h||1;for(let i=0;i<n;i++){x=(x*1103515245+12345)>>>0;out.push(0.25+((x>>8)%70)/100)}return out}
@@ -2525,16 +2578,16 @@ function notifySound(){
   try{if(navigator.vibrate)navigator.vibrate(80)}catch(e){}
 }
 function msgPreview(kind,text){if(kind==='voice')return '🎤 '+t('voiceMsg');if(kind==='photo')return '📷 '+t('photo');if(kind==='video')return '🎬 '+t('video');if(kind==='location')return '📍 '+t('location');return text||''}
-let msgBannerTimer=null, msgBannerPeer=null;
+let msgBannerTimer=null, msgBannerPeer=null, msgBannerRole=null;
 function showMsgBanner(l){
   const b=document.getElementById('msgBanner');if(!b)return;
-  msgBannerPeer=l.peerId||null;
+  msgBannerPeer=l.peerId||null;msgBannerRole=l.role||null;
   b.textContent=l.kind==='voice'?'🎤 Voice message — '+l.peerName:'Naya message — '+l.peerName+': '+msgPreview(l.kind,l.text);
   b.style.display='block';
   clearTimeout(msgBannerTimer);msgBannerTimer=setTimeout(hideMsgBanner,5000);
 }
 function hideMsgBanner(){const b=document.getElementById('msgBanner');if(b)b.style.display='none'}
-function bannerTap(){hideMsgBanner();if(msgBannerPeer)openChat(msgBannerPeer)}
+function bannerTap(){hideMsgBanner();if(msgBannerPeer)openChat(msgBannerPeer,false,null,msgBannerRole)}
 function updateInboxBadge(){
   const btn=document.querySelector('#bottomnav button[data-v="inbox"]');if(!btn)return;
   let b=document.getElementById('inboxBadge');
@@ -2549,7 +2602,7 @@ async function checkUnread(){
   const prev=unreadTotal;unreadTotal=d.total||0;unreadByPeer=d.byPeer||{};
   updateInboxBadge();
   if(unreadTotal>prev&&d.latest){
-    const inSameChat=view==='chat'&&peer===d.latest.peerId;
+    const inSameChat=view==='chat'&&peer===d.latest.peerId&&(!d.latest.role||chatRole===d.latest.role);
     if(!inSameChat){notifySound();showMsgBanner(d.latest)}
   }
 }
@@ -3044,7 +3097,7 @@ function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({i
 function loadCachedMe(){try{var s=localStorage.getItem('rp_me');if(!s)return null;var d=JSON.parse(s);return d&&d.id?d:null}catch(e){return null}}
 function saveInboxSnap(){try{if(me)localStorage.setItem('rp_inbox_'+me.id,JSON.stringify({chats:inboxChats,html:inboxCache,savedAt:Date.now()}))}catch(e){}}
 function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_'+me.id);if(!s)return;var d=JSON.parse(s);if(d&&d.chats){inboxChats=d.chats;sortInboxChats();if(d.html)inboxCache=d.html;/* purana saved HTML (update se pehle ka) mein naye onerror handler nahi hote — chats se taaza HTML dobara banayein taaki offline DP cache / 👤 placeholder kaam kare */try{inboxCache=inboxHtml()}catch(e){}}}catch(e){}}
-function saveChatSnap(pid){try{var c=chatCache[pid];if(!c||!me)return;localStorage.setItem('rp_chat_'+me.id+'_'+pid,JSON.stringify({profile:c.profile,msgs:(c.msgs||[]).slice(-50),online:!!c.online,savedAt:Date.now()}))}catch(e){}}
+function saveChatSnap(pid){try{var c=chatCache[pid];if(!c||!me)return;localStorage.setItem('rp_chat_'+me.id+'_'+pid,JSON.stringify({profile:c.profile,msgs:(c.msgs||[]).slice(-50),online:!!c.online,role:c.role||'',savedAt:Date.now()}))}catch(e){}}
 function loadChatSnap(pid){try{if(!me)return null;var s=localStorage.getItem('rp_chat_'+me.id+'_'+pid);if(!s)return null;var d=JSON.parse(s);return d&&d.msgs?d:null}catch(e){return null}}
 function saveHomeSnap(){try{localStorage.setItem('rp_home',JSON.stringify({users:homeStatsCache.users||0,workers:homeStatsCache.workers||0,savedAt:Date.now()}))}catch(e){}}
 function loadHomeSnap(){try{var s=localStorage.getItem('rp_home');if(!s)return;var d=JSON.parse(s);if(d)homeStatsCache={users:d.users||0,workers:d.workers||0}}catch(e){}}
@@ -3116,7 +3169,7 @@ window.addEventListener('resize',function(){alignVoicePills();syncTopBars()});
     let who=null,whoErr=null;
     try{who=await withTimeout(fetch('/api/whoami',{headers:{'x-token':token}}).then(function(r){return r.json()}),8000)}catch(e){whoErr=e}
     if(who&&who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;syncFcmToken();saveCachedMe();startLoops();if(!_coldStart){restoreView();navSeedFromRestore()}}
-    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,mode:cm.mode||'',facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;if(!_coldStart){restoreView();navSeedFromRestore()}loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online}}}}
+    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,mode:cm.mode||'',facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;if(!_coldStart){restoreView();navSeedFromRestore()}loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online,role:cs.role||''}}}}
     else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');try{localStorage.removeItem('rp_me')}catch(e){}}
   }
   updateOffBar();

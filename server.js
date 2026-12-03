@@ -31,6 +31,8 @@ const OTP_MINUTES = 20;
 function loadDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
   catch (e) {
+    // BACKUP SAFETY (3 Dec 2026): agar db.json kharab ho to .bak copy se wapas lao.
+    try { return JSON.parse(fs.readFileSync(DB_FILE + '.bak', 'utf8')); } catch (e2) {}
     return { profiles: [], messages: [], calls: [], otps: [], resetOtps: [], friends: [],
              reviews: [], jobs: [], reports: [], sessions: {}, pushSubs: [], fcmTokens: [], typing: {}, posts: [], settings: { appEmail: 'rozgerpakistan@gmail.com' } };
   }
@@ -69,7 +71,28 @@ function purgeDeleted() {
   db.fcmTokens = (db.fcmTokens || []).filter(x => !ids.has(x.profileId));
   saveDb(); return gone.length;
 }
-function saveDb() { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
+// CALLS OFF 3 Dec 2026 (user order: calls nahi jati, masla banta hai) — call ka
+// code LOCKED rakha hai, sirf is flag se band hai. Restore: CALLS_ENABLED=true
+// + client (index.html) mein CALLS_ENABLED=true. Sirf voice + text message rahenge.
+const CALLS_ENABLED = false;
+function saveDb() {
+  // BACKUP SAFETY (3 Dec 2026): atomic save — pehle temp file, phir rename;
+  // kabhi aadhi likhi file nahi banti. Har save par purani file ki .bak copy
+  // + rozana ek dated snapshot (zyada se zyada 3, purani khud delete).
+  fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+  const data = JSON.stringify(db, null, 2);
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, data);
+  try { if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, DB_FILE + '.bak'); } catch (e) {}
+  fs.renameSync(tmp, DB_FILE);
+  try {
+    const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
+    const snap = path.join(dir, 'db-' + new Date().toISOString().slice(0, 10) + '.json');
+    if (!fs.existsSync(snap)) fs.writeFileSync(snap, data);
+    const files = fs.readdirSync(dir).filter(f => /^db-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+    while (files.length > 3) fs.unlinkSync(path.join(dir, files.shift()));
+  } catch (e) {}
+}
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const uid = () => crypto.randomBytes(8).toString('hex');
@@ -812,7 +835,7 @@ const routes = {
   },
   // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
   'POST /api/startcall': (b) => {
-    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; if (!CALLS_ENABLED) return { ok: false, error: 'Calls band hain — voice message ya text message karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
     const _to = db.profiles.find(p => p.id === b.toId); if (!_to) return { ok: false, error: 'Woh banda nahi mila.' };
     if (_to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
     if (b.toId === me.id) return { ok: false, error: 'Apne aap ko call nahi kar sakte.' };
@@ -824,7 +847,7 @@ const routes = {
     return { ok: true, call: c };
   },
   'GET /api/getincomingcall': (b) => {
-    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; if (!CALLS_ENABLED) return { ok: true, call: null };
     const c = db.calls.filter(x => x.calleeId === me.id && x.state === 'ringing' && now() - x.createdAt < 60000 && callRoleFor(x, me.id) === curMode(me)).pop();
     return { ok: true, call: c ? { ...c, caller: pubProfile(db.profiles.find(p => p.id === c.callerId)) } : null };
   },
@@ -834,7 +857,7 @@ const routes = {
     return { ok: true, state: c.state };
   },
   'POST /api/answercall': (b) => {
-    const me = auth(null, b); const c = db.calls.find(x => x.id === b.callId && x.calleeId === (me && me.id));
+    const me = auth(null, b); if (!CALLS_ENABLED) return { ok: false, error: 'Calls band hain.' }; const c = db.calls.find(x => x.id === b.callId && x.calleeId === (me && me.id));
     if (!c || c.state !== 'ringing') return { ok: false, error: 'Call ab ringing nahi hai.' };
     c.state = b.accept ? 'accepted' : 'declined'; if (!b.accept) c.state = 'missed'; c.answeredAt = now(); saveDb(); return { ok: true, state: c.state };
   },
@@ -848,7 +871,7 @@ const routes = {
   // Caller bhejta hai offer, callee bhejta hai answer, dono bhejte hain ICE candidates.
   // Signal sirf usi call ke caller/callee dekh sakte hain — koi teesra nahi.
   'POST /api/callsignal': (b) => {
-    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; if (!CALLS_ENABLED) return { ok: false, error: 'Calls band hain.' };
     const c = db.calls.find(x => x.id === b.callId); if (!c) return { ok: false, error: 'Call nahi mili.' };
     if (c.callerId !== me.id && c.calleeId !== me.id) return { ok: false, error: 'Ye call aapki nahi hai.' };
     if (c.state === 'ended' || c.state === 'missed' || c.state === 'noanswer' || c.state === 'declined') return { ok: false, error: 'Call khatam ho gayi.' };
@@ -1172,6 +1195,13 @@ const server = http.createServer(async (req, res) => {
       const out = await routes[key](b, q, req);
       return send(res, 200, out);
     } catch (e) { return send(res, 500, { ok: false, error: String(e && e.message || e) }); }
+  }
+  // Owner backup download (PIN-gated): poora db.json file download — Owner
+  // apne paas copy rakhta hai. Sirf Owner PIN se khulta hai.
+  if (u.pathname === '/api/adminbackup') {
+    if (!ownerPinOk(u.searchParams.get('pin') || '')) return send(res, 403, { ok: false, error: 'Owner PIN ghalat.' });
+    try { const buf = fs.readFileSync(DB_FILE); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="rozgar-pakistan-backup-' + new Date().toISOString().slice(0, 10) + '.json"' }); res.end(buf); return; }
+    catch (e) { return send(res, 500, { ok: false, error: 'Backup nahi mila.' }); }
   }
   // uploaded media files (data/media/...)
   if (u.pathname.startsWith('/media/')) {

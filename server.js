@@ -350,33 +350,39 @@ function fcmServiceAccount() {
     _fcmSa = j; return j;
   } catch (e) { console.log('[fcm] FCM_SERVICE_ACCOUNT_JSON ghalat hai:', e && e.message); _fcmSa = null; return null; }
 }
-let _fcmTokenCache = null; // { token, expMs }
-async function fcmAccessToken() {
+let _googleTokenCache = {}; // scope -> { token, expMs }
+// Google OAuth access token — FCM aur Drive DONO isi ek raaste se lete hain:
+// wahi service account (FCM_SERVICE_ACCOUNT_JSON), wahi RS256 JWT sign, wahi
+// token exchange. Sirf scope alag hota hai. Token/key ki VALUE kabhi log nahi hoti.
+async function googleAccessToken(scope) {
   const sa = fcmServiceAccount(); if (!sa) return null;
-  if (_fcmTokenCache && _fcmTokenCache.expMs > Date.now() + 60000) return _fcmTokenCache.token;
+  const c = _googleTokenCache[scope];
+  if (c && c.expMs > Date.now() + 60000) return c.token;
   const nowS = Math.floor(Date.now() / 1000);
   const header = b64urlEncode(Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
-  const payload = b64urlEncode(Buffer.from(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', exp: nowS + 3600, iat: nowS })));
+  const payload = b64urlEncode(Buffer.from(JSON.stringify({ iss: sa.client_email, scope, aud: 'https://oauth2.googleapis.com/token', exp: nowS + 3600, iat: nowS })));
   const input = header + '.' + payload;
   let sig;
   try {
     const key = crypto.createPrivateKey(sa.private_key);
     sig = crypto.sign('sha256', Buffer.from(input), key);
-  } catch (e) { console.log('[fcm] private_key se sign nahi hua:', e && e.message); return null; }
+  } catch (e) { console.log('[google] private_key se sign nahi hua:', e && e.message); return null; }
   const jwt = input + '.' + b64urlEncode(sig);
   try {
-    const res = await fetch('https://oauth2.googleapis.com/token', {
+    const res = await fetch(process.env.GOOGLE_OAUTH_TOKEN_URL || 'https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + encodeURIComponent(jwt),
       signal: AbortSignal.timeout(10000)
     });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.access_token) { console.log('[fcm] access token nahi mila:', res.status, String(j.error || j.error_description || '').slice(0, 120)); return null; }
-    _fcmTokenCache = { token: j.access_token, expMs: Date.now() + (Math.max(60, (+j.expires_in || 3600) - 60) * 1000) };
-    return _fcmTokenCache.token;
-  } catch (e) { console.log('[fcm] oauth token fetch fail:', e && e.message); return null; }
+    if (!res.ok || !j.access_token) { console.log('[google] access token nahi mila:', res.status, String(j.error || j.error_description || '').slice(0, 120)); return null; }
+    _googleTokenCache[scope] = { token: j.access_token, expMs: Date.now() + (Math.max(60, (+j.expires_in || 3600) - 60) * 1000) };
+    return _googleTokenCache[scope].token;
+  } catch (e) { console.log('[google] oauth token fetch fail:', e && e.message); return null; }
 }
+// FCM v1 token — wahi JWT raasta, scope sirf FCM wala; purana behaviour same.
+async function fcmAccessToken() { return googleAccessToken('https://www.googleapis.com/auth/firebase.messaging'); }
 async function sendFcmToProfile(profileId, data) {
   const toks = (db.fcmTokens || []).filter(x => x.profileId === profileId);
   if (!toks.length) return { sent: 0, failed: 0, total: 0, reason: 'no-tokens' };
@@ -418,6 +424,100 @@ function fcmBodyForMessage(me, m) {
   if (m.kind === 'video') return who + ': 🎬 Video';
   if (m.kind === 'location') return who + ': 📍 Location';
   return who + ': ' + String(m.text || '').slice(0, 100);
+}
+
+// ---------- GOOGLE DRIVE DAILY BACKUP (3 Dec 2026 — user order: rozana Drive mein backup jaye) ----------
+// Kaise kaam karta hai: wahi Firebase service account (FCM_SERVICE_ACCOUNT_JSON,
+// Suga Variables mein pehle se set) dobara use hota hai — koi nayi key nahi chahiye.
+// Server rozana ek dafa poora db.json user ke Google Drive ke "Backup" folder mein
+// rozgar-pakistan-backup-YYYY-MM-DD.json ke naam se upload karta hai (har din NAYI
+// file; purani Drive files kabhi overwrite/delete nahi hoti).
+// Pehli auto-upload se pehle user ko 2 kaam karne hain (warna upload fail hoga aur
+// wajah Owner panel ki status line mein likhi aayegi):
+// (1) Drive mein "Rozgar Pakistan" folder ke andar "Backup" folder ko service-account
+//     email ke saath Editor share karein — email Owner panel mein dikhta hai.
+// (2) Google Cloud Console (Firebase project) mein Google Drive API enable karein:
+//     console.cloud.google.com → APIs & Services → Library → "Google Drive API" → Enable.
+// Upload fail ho to local backup (.bak + data/backups/ snapshots) pehle jaise chalta
+// hai; server crash nahi hota; sirf ek dafa 5 minute baad dobara try, phir agle din.
+const DRIVE_BACKUP_FOLDER_ID = '1cdsSIIx1rF-49vbJq5GwO6kMm-AaUL3c'; // user ke Drive mein "Rozgar Pakistan" folder ke andar "Backup" folder
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_UPLOAD_INTERVAL_MS = 24 * 3600 * 1000;
+const DRIVE_FIRST_RUN_DELAY_MS = 30 * 60 * 1000; // server start ke 30 min baad pehli dafa (agar us din ka backup baqi ho)
+const DRIVE_RETRY_DELAY_MS = 5 * 60 * 1000;
+// Test/debug override (default = asli Google endpoint): harness mock server ke liye.
+const DRIVE_UPLOAD_URL = process.env.DRIVE_UPLOAD_URL || 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+let _driveUploadRunning = false;
+let _driveRetryTimer = null;
+function driveBackupState() { if (!db.settings) db.settings = {}; if (!db.settings.driveBackup) db.settings.driveBackup = {}; return db.settings.driveBackup; }
+function driveBackupStatus() {
+  const sa = fcmServiceAccount();
+  const st = driveBackupState();
+  return { ok: true, configured: !!sa, serviceAccountEmail: sa ? sa.client_email : '', folderId: DRIVE_BACKUP_FOLDER_ID, lastOkAt: st.lastOkAt || null, lastFileName: st.lastFileName || '', lastError: st.lastError || '', lastErrorAt: st.lastErrorAt || null, nextRunAt: st.nextRunAt || null };
+}
+function driveBackupMarkError(code, text) {
+  const st = driveBackupState();
+  st.lastError = text; st.lastErrorAt = now(); st.nextRunAt = now() + DRIVE_UPLOAD_INTERVAL_MS;
+  try { saveDb(); } catch (e) {}
+  console.log('[drive] backup fail (' + code + '):', text);
+}
+function driveUploadErrorText(res, j) {
+  const msg = String((j && j.error && (j.error.message || j.error.details || '')) || '');
+  if (res.status === 403 && /has not been used in project|is disabled/i.test(msg)) return { code: 'drive-api-not-enabled', text: 'Google Drive API enable nahi hai — Google Cloud Console → APIs & Services → Library → "Google Drive API" → Enable karein.' };
+  if (res.status === 404 || /notFound|file not found/i.test(msg)) return { code: 'folder-not-found', text: 'Backup folder nahi mila — Owner panel mein dikh rahe email ko Drive ke Backup folder mein Editor banayein, ya folder ID check karein.' };
+  if (res.status === 403) return { code: 'folder-not-shared', text: 'Backup folder share nahi hua — Owner panel mein dikh rahe email ko Drive ke Backup folder mein Editor banayein.' };
+  if (res.status === 401) return { code: 'auth-failed', text: 'Google login fail — service account check karein.' };
+  return { code: 'upload-failed', text: 'Upload fail (HTTP ' + res.status + '): ' + msg.slice(0, 140) };
+}
+function driveUploadMultipart(buf, name) {
+  const boundary = '----rozgar' + uid();
+  const meta = JSON.stringify({ name, mimeType: 'application/json', parents: [DRIVE_BACKUP_FOLDER_ID] });
+  const body = Buffer.concat([
+    Buffer.from('--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n'),
+    Buffer.from('--' + boundary + '\r\nContent-Type: application/json\r\n\r\n'),
+    buf,
+    Buffer.from('\r\n--' + boundary + '--\r\n')
+  ]);
+  return { boundary, body };
+}
+async function uploadBackupToDrive(reason, allowRetry) {
+  if (_driveUploadRunning) return { ok: false, error: 'Pehle se upload chal raha hai.' };
+  _driveUploadRunning = true;
+  try {
+    const sa = fcmServiceAccount();
+    if (!sa) { const t = 'Service account set nahi — Suga Variables mein FCM_SERVICE_ACCOUNT_JSON set karein.'; driveBackupMarkError('not-configured', t); return { ok: false, error: t }; }
+    const at = await googleAccessToken(DRIVE_SCOPE);
+    if (!at) { const t = 'Google se token nahi mila — net check karke dobara try karein.'; driveBackupMarkError('no-access-token', t); if (allowRetry !== false) scheduleDriveRetry(); return { ok: false, error: t }; }
+    let buf;
+    try { buf = fs.readFileSync(DB_FILE); } catch (e) { const t = 'Server par backup file nahi mili.'; driveBackupMarkError('no-local-backup', t); return { ok: false, error: t }; }
+    const name = 'rozgar-pakistan-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    const mp = driveUploadMultipart(buf, name);
+    let res, j;
+    try {
+      res = await fetch(DRIVE_UPLOAD_URL, { method: 'POST', headers: { 'Authorization': 'Bearer ' + at, 'Content-Type': 'multipart/related; boundary=' + mp.boundary }, body: mp.body, signal: AbortSignal.timeout(120000) });
+      j = await res.json().catch(() => ({}));
+    } catch (e) { const t = 'Google Drive se rabta nahi hua — net/server masla, agle din dobara try hoga.'; driveBackupMarkError('network', t); if (allowRetry !== false) scheduleDriveRetry(); return { ok: false, error: t }; }
+    if (!res.ok) { const e2 = driveUploadErrorText(res, j); driveBackupMarkError(e2.code, e2.text); if (allowRetry !== false) scheduleDriveRetry(); return { ok: false, error: e2.text }; }
+    const st = driveBackupState();
+    st.lastOkAt = now(); st.lastFileName = name; st.lastError = ''; st.lastErrorAt = null; st.nextRunAt = now() + DRIVE_UPLOAD_INTERVAL_MS;
+    try { saveDb(); } catch (e) {}
+    console.log('[drive] backup upload ho gaya:', name, 'fileId', (j && j.id) || '');
+    return { ok: true, fileName: name, fileId: (j && j.id) || '', reason: reason || 'daily' };
+  } finally { _driveUploadRunning = false; }
+}
+function scheduleDriveRetry() {
+  if (_driveRetryTimer) return; // sirf EK retry, 5 minute baad; phir agle din tak intezar
+  _driveRetryTimer = setTimeout(async () => { _driveRetryTimer = null; await uploadBackupToDrive('retry', false); }, DRIVE_RETRY_DELAY_MS);
+}
+function startDriveBackupTimer() {
+  const st = driveBackupState();
+  let firstDelay;
+  if (!st.nextRunAt || st.nextRunAt <= now()) firstDelay = DRIVE_FIRST_RUN_DELAY_MS;
+  else firstDelay = Math.min(st.nextRunAt - now(), DRIVE_UPLOAD_INTERVAL_MS);
+  setTimeout(async () => {
+    await uploadBackupToDrive('daily');
+    setInterval(() => { uploadBackupToDrive('daily'); }, DRIVE_UPLOAD_INTERVAL_MS);
+  }, firstDelay);
 }
 // ---------- Metered TURN (call relay) — GET /api/turnservers ----------
 // Suga Variables: METERED_TURN_APP (app name, e.g. rozgar-pakistan) aur
@@ -1180,6 +1280,9 @@ const routes = {
   },
   'GET /api/push-fcm-status': () => ({ ok: true, configured: !!process.env.FCM_SERVICE_ACCOUNT_JSON, note: process.env.FCM_SERVICE_ACCOUNT_JSON ? 'FCM set hai.' : 'FCM abhi set nahi — Firebase project chahiye.' }),
   'POST /api/push-fcm-status': () => ({ ok: true, configured: !!process.env.FCM_SERVICE_ACCOUNT_JSON, note: process.env.FCM_SERVICE_ACCOUNT_JSON ? 'FCM set hai.' : 'FCM abhi set nahi — Firebase project chahiye.' }),
+  // ---------- Google Drive daily backup — PIN-gated, Owner only ----------
+  'GET /api/drivebackupstatus': (b, q) => { if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; return driveBackupStatus(); },
+  'POST /api/drivebackupnow': async (b) => { if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; return uploadBackupToDrive('manual'); },
   'GET /api/health': () => ({ ok: true, service: 'rozgar-pakistan-online', time: new Date().toISOString(), users: db.profiles.length }),
   'GET /api/whoami': (b) => { const me = auth(null, b); return me ? { ok: true, profile: pubOwnProfile(me) } : { ok: false, error: 'Not logged in.' }; },
 };
@@ -1227,4 +1330,5 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(200, headers);
   fs.createReadStream(fp).pipe(res);
 });
+startDriveBackupTimer(); // rozana Drive backup — pehli dafa server start ke 30 min baad (agar us din ka backup baqi ho), phir har 24 ghante
 server.listen(PORT, () => console.log('Rozgar Pakistan online server on :' + PORT));

@@ -501,6 +501,9 @@ let view='home', authMode='login', peer=null, peerProfile=null, pollTimer=null, 
 let tradeSel=null, tradeProv='', tradeCity='', tradeMohalla='';
 let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=false, custEdit=false;
 let signupRole='';
+let signupStep=1; // two-step sign-up: 1 = role choice only, 2 = full form for the chosen role
+let signupDraft={worker:{},customer:{}}; // sirf MEMORY mein: Back se wapas aane par likha hua bacha rahe; app poori band hone par khud mit jata hai — koi localStorage/sessionStorage nahi
+function saveSignupDraft(){if(signupStep!==2||!signupRole)return;var d={};var g=function(id){var e=document.getElementById(id);return e?e.value:''};d.name=g('aName');d.contact=g('aContact');d.pass=g('aPass');d.pass2=g('aPass2');d.cnicNum=g('vCnicNumber');d.mobile=g('vMobile');d.trade=g('vTrade');d.province=g('vProv');d.city=g('vCity');d.mohallaSel=g('vMohallaSel');d.mohalla=g('vMohalla');d.mohallaStreet=g('vMohallaStreet');d.exp=g('vExp');d.bio=g('vBio');d.email=g('vEmail');d.otp=g('vOtp');signupDraft[signupRole]=d}
 let homeStatsCache={users:0,workers:0}; // Home counters: painted instantly from cache, patched in background
 let callState=null, callTimer=null, callSecs=0, callTimerRunning=false, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false;
 let rtcPc=null, rtcSigIv=null, rtcSeenIdx=-1, rtcPendingIce=[], rtcRole=null, callAudio=null; /* WebRTC real call voice: peer connection + signal poll + remote audio */
@@ -598,11 +601,13 @@ function speakUrdu(text,btn){try{
 function resetSpeakBtn(){if(speakingBtn){speakingBtn.classList.remove('playing');speakingBtn.textContent='🔊 '+t('listen');speakingBtn=null}}
 function listenBtn(urduText){return '<button type="button" class="listen" onclick="speakUrdu(\''+urduText.replace(/'/g,'')+'\',this)">🔊 '+t('listen')+'</button>'}
 const ADDR_SPEAK='Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein. City ko Urdu mein Sheher kehte hain, apna sheher chunein. Town ya Area ko mohalla ya ilaqa kehte hain, apne sheher ka mohalla chunein. Street ko Urdu mein Gali kehte hain, apni gali aur mohalla likhein.';
+const ROLE_W_SPEAK='اگر آپ کام کرتے ہیں — مطلب آپ خود ورکر ہیں — تو یہاں ورکر پر کلک کریں۔';
+const ROLE_C_SPEAK='اگر آپ کو کسی کام والے کی ضرورت ہے تو یہاں کسٹمر پر کلک کریں۔';
 const CNIC_F_SPEAK='Front CNIC upload karo';
 const CNIC_B_SPEAK='Back CNIC upload karo';
 const FACE_SPEAK='Apne chehre ki picture upload karo';
 function wideListenBtn(txt){return '<button type="button" class="listen wide" onclick="speakUrdu(\''+txt+'\',this)">🔊 '+t('listen')+'</button>'}
-function toggleLang(){lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',lang);document.documentElement.lang=lang;applyTheme();render()}
+function toggleLang(){saveSignupDraft();lang=lang==='ur'?'en':'ur';localStorage.setItem('rp_lang',lang);document.documentElement.lang=lang;applyTheme();render()}
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
@@ -650,7 +655,8 @@ function navSeedFromRestore(){try{
 }catch(e){}}
 function isColdStart(){try{if(sessionStorage.getItem('rp_alive'))return false;sessionStorage.setItem('rp_alive','1');return true}catch(e){return false}}
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
-function setSignupRole(r){signupRole=r;render()}
+function setSignupRole(r){saveSignupDraft();signupRole=r;signupStep=2;render()}
+function backSignupStep(){saveSignupDraft();signupStep=1;signupRole='';render()}
 function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
 /* Verification form: server ke per-field errors ko usi field par dikhayein — CNIC dup -> CNIC field par 'Already Use', mobile dup -> mobile field par 'Already Account'. Returns true agar map ho gaya. */
 function verifyFieldErr(r){if(!r||r.ok)return false;if(r.field==='cnicNumber'){fieldErr('eVCnicNum',r.error||t('alreadyUse'));fieldErr('eVSubmit','');fieldErr('ePSave','');return true}if(r.field==='mobile'){fieldErr('eVMobile',r.error||'Already Account');fieldErr('eVSubmit','');fieldErr('ePSave','');return true}return false}
@@ -688,23 +694,28 @@ async function render(){
 /* ================= auth: login exactly as the reference screenshot ================= */
 function authHtml(){
   const L=authMode==='login';
+  const sd=(signupRole&&signupDraft[signupRole])||{}; // Back se wapas aane par likha hua wapis bharein (sirf memory se)
+  const S2=!L&&signupStep===2&&signupRole; // two-step sign-up: step 2 = full form for the chosen role
   let h='';
   h+='<div class="card"><h2 style="text-align:center">'+(L?t('welcomeBack'):t('createAcc'))+'</h2><p class="small" style="text-align:center">'+(L?t('signInCont'):t('signUpCont'))+'</p>';
   if(!L){
-    h+='<p class="small" style="text-align:center;font-weight:700">'+t('chooseRole')+'</p><div style="display:flex;gap:10px;margin:10px 0"><div class="rolebox '+(signupRole==='worker'?'on':'')+'" onclick="setSignupRole(\'worker\')">👷 '+t('worker')+'</div><div class="rolebox '+(signupRole==='customer'?'on':'')+'" onclick="setSignupRole(\'customer\')">🙋 '+t('customer')+'</div></div>'+'<div class="err" id="eRole"></div>'
-    +'<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
-      +'<input id="aName" placeholder="'+t('fullName')+'" autocomplete="name"><div class="err" id="eName"></div>'
-      +(signupRole==='worker'?'<div class="fieldrow"><label>CNIC <span class="req">*</span></label>'+listenBtn('Apna CNIC number likhein, 13 hindse wala')+'</div><input id="vCnicNumber" placeholder="16101-2345678-9" inputmode="numeric" maxlength="15"><div class="err" id="eVCnicNum"></div>':'');
+    if(S2)h+='<div style="margin:2px 0 10px"><span class="link" style="font-weight:700" onclick="backSignupStep()">← Back</span></div>';
+    h+='<p class="small" style="text-align:center;font-weight:700">'+t('chooseRole')+'</p><div style="display:flex;gap:10px;margin:10px 0"><div class="rolebox '+(signupRole==='worker'?'on':'')+'" onclick="setSignupRole(\'worker\')">👷 '+t('worker')+'<br><button type="button" class="listen" style="margin-top:8px" onclick="event.stopPropagation();speakUrdu(\''+ROLE_W_SPEAK+'\',this)">🔊 '+t('listen')+'</button></div><div class="rolebox '+(signupRole==='customer'?'on':'')+'" onclick="setSignupRole(\'customer\')">🙋 '+t('customer')+'<br><button type="button" class="listen" style="margin-top:8px" onclick="event.stopPropagation();speakUrdu(\''+ROLE_C_SPEAK+'\',this)">🔊 '+t('listen')+'</button></div></div>'+'<div class="err" id="eRole"></div>';
+    if(S2){
+      h+='<div class="fieldrow"><label>'+t('fullName')+' <span class="req">*</span></label>'+listenBtn('Apna pura naam likhein, jaisa CNIC par hai')+'</div>'
+        +'<input id="aName" value="'+esc(sd.name||'')+'" placeholder="'+t('fullName')+'" autocomplete="name"><div class="err" id="eName"></div>'
+        +(signupRole==='worker'?'<div class="fieldrow"><label>CNIC <span class="req">*</span></label>'+listenBtn('Apna CNIC number likhein, 13 hindse wala')+'</div><input id="vCnicNumber" value="'+esc(sd.cnicNum||'')+'" placeholder="16101-2345678-9" inputmode="numeric" maxlength="15"><div class="err" id="eVCnicNum"></div>':'');
+    }
   }
-  h+='<div class="fieldrow"><label>'+t('emailMob')+' <span class="req">*</span></label>'+listenBtn('Apna email ya mobile number likhein')+'</div>'
-    +'<input id="aContact" placeholder="'+t('emailPh')+'" inputmode="email" autocomplete="username"><div class="err" id="eContact"></div>';
-  h+='<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
-    +'<div class="pwrow"><input id="aPass" type="password" placeholder="'+t('atLeast')+'" autocomplete="'+(L?'current-password':'new-password')+'"><button type="button" class="pweye" onclick="togglePwEye(\'aPass\',this)">👁️</button></div><div class="err" id="ePass"></div>';
-  if(!L){
+  if(L||S2){
+    h+='<div class="fieldrow"><label>'+t('emailMob')+' <span class="req">*</span></label>'+listenBtn('Apna email ya mobile number likhein')+'</div>'
+      +'<input id="aContact" value="'+esc(sd.contact||'')+'" placeholder="'+t('emailPh')+'" inputmode="email" autocomplete="username"><div class="err" id="eContact"></div>';
+    h+='<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
+      +'<div class="pwrow"><input id="aPass" type="password" value="'+esc(sd.pass||'')+'" placeholder="'+t('atLeast')+'" autocomplete="'+(L?'current-password':'new-password')+'"><button type="button" class="pweye" onclick="togglePwEye(\'aPass\',this)">👁️</button></div><div class="err" id="ePass"></div>';
+  }
+  if(S2){
     h+='<div class="fieldrow"><label>'+t('confirmPass')+' <span class="req">*</span></label>'+listenBtn('Password dobara likhein')+'</div>'
-      +'<div class="pwrow"><input id="aPass2" type="password" placeholder="'+t('confirmPass')+'" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'aPass2\',this)">👁️</button></div><div class="err" id="ePass2"></div>';
-  }
-  if(!L&&signupRole){
+      +'<div class="pwrow"><input id="aPass2" type="password" value="'+esc(sd.pass2||'')+'" placeholder="'+t('confirmPass')+'" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'aPass2\',this)">👁️</button></div><div class="err" id="ePass2"></div>';
     h+='<div class="divider"></div>'+signupFieldsHTML();
   }
   if(L){
@@ -714,8 +725,8 @@ function authHtml(){
     h+='<label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-top:12px"><input type="checkbox" id="aRemember" checked style="width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none;accent-color:#14532d"><span>'+t('remember')+'</span></label>'
       +'<p class="small">'+t('rememberExp')+'</p>';
   }
-  h+='<button class="btn" style="border-radius:28px;padding:15px" onclick="'+(L?'doLogin()':'doSignup()')+'">'+(L?t('login'):t('signup'))+'</button>';
-  h+='<p style="text-align:center;margin-top:14px">'+(L?t('noAcc'):t('haveAcc'))+' <span class="link" onclick="authMode=\''+(L?'signup':'login')+'\';signupRole=\'\';render()">'+(L?t('signup'):t('login'))+'</span></p>';
+  if(L||S2)h+='<button class="btn" style="border-radius:28px;padding:15px" onclick="'+(L?'doLogin()':'doSignup()')+'">'+(L?t('login'):t('signup'))+'</button>';
+  h+='<p style="text-align:center;margin-top:14px">'+(L?t('noAcc'):t('haveAcc'))+' <span class="link" onclick="saveSignupDraft();authMode=\''+(L?'signup':'login')+'\';signupRole=\'\';signupStep=1;render()">'+(L?t('signup'):t('login'))+'</span></p>';
   h+='<div class="divider"></div><p class="small" style="text-align:center"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p>';
   h+='<p class="small" style="text-align:center">rozgerpakistan@gmail.com</p></div>';
   return h;
@@ -736,6 +747,7 @@ async function doSignup(){
   const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:signupRole,deviceId,deviceName,gps:lastGps});
   if(!r.ok){if(r.field==='contact')fieldErr('eContact',r.error||t('alreadyUse'));else fieldErr('eContact',r.error);return}
   storeToken(r.token,true);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';startLoops();
+  signupDraft[signupRole]={}; // sign-up ho gaya — draft ab nahi chahiye (dobara sign-up par purana data na aaye)
   /* Signup ke baad: pehle chuni gayi photo upload karein (ab login hai), phir detail save karein. */
   if(!(await uploadSignupPhotos())){view='verify';render();return}
   const up=await api('/api/updateprofile',{fullName:name,mobile:f.mobile,email:f.email,province:f.prov,city:f.city,mohalla:f.mohalla,address:f.mohalla,mohallaStreet:f.mohallaStreet,trade:f.trade,experience:f.exp,bio:f.isW?f.bio:undefined,role:verifyRole,facePhoto:faceUrl||undefined,cnicFront:cnicFUrl||undefined,cnicBack:cnicBUrl||undefined,cnicNumber:f.cnicNum||undefined,cnicName:name,requireEmailOtp:1});
@@ -759,7 +771,7 @@ async function doLogin(){
   if(!r.ok){fieldErr('ePass',r.error);return}
   storeToken(r.token,remember);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';view='home';startLoops();render();
 }
-function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);lockOwner();authMode='login';view='home';render()}
+function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;signupDraft={worker:{},customer:{}};cnicFData='';cnicBData='';faceData='';clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);lockOwner();authMode='login';view='home';render()}
 async function selfDeleteAccount(){
   /* Apna account khud delete karna — Verification tab (Option 2 link) se.
      DIRECT delete NAHI: pehle confirm (30 din ki note), phir apne EMAIL par OTP,
@@ -963,7 +975,7 @@ function verifyFormHTML(){
 /* Signup se pehle chuni gayi photo ka data (upload signup ke baad hota hai, kyunke upload ko login chahiye) */
 let cnicFData='', cnicBData='', faceData='';
 function signupContactVal(){var el=document.getElementById('aContact');return el?el.value.trim():''}
-function signupPrefillVals(){var c=signupContactVal();return {cnicNumber:'',mobile:c&&c.indexOf('@')<0?c:'',trade:'',province:'',city:'',mohalla:'',mohallaStreet:'',experience:'',bio:'',email:c&&c.indexOf('@')>=0?c:'',cnicFront:'',cnicBack:'',facePhoto:''}}
+function signupPrefillVals(){var c=signupContactVal();var d=(signupRole&&signupDraft[signupRole])||{};var ownArea=!d.mohallaSel&&!!d.mohalla;return {cnicNumber:d.cnicNum||'',mobile:d.mobile||(c&&c.indexOf('@')<0?c:''),trade:d.trade||'',province:d.province||'',city:d.city||'',mohalla:d.mohallaSel||d.mohalla||'',mohallaOwn:ownArea,mohallaStreet:d.mohallaStreet||'',experience:d.exp||'',bio:d.bio||'',email:d.email||(c&&c.indexOf('@')>=0?c:''),otp:d.otp||'',cnicFront:cnicFData||cnicFUrl||'',cnicBack:cnicBData||cnicBUrl||'',facePhoto:faceData||faceUrl||''}}
 function signupFieldsHTML(){
   const sv=signupPrefillVals();
   const isW=signupRole==='worker';
@@ -977,8 +989,8 @@ function signupFieldsHTML(){
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
   +''+pickBtnHTML('vCity',sv.city,"openCityPicker('v')")+'<div class="err" id="eVCity"></div>'
   +'<div class="fieldrow"><label>'+t('area')+' <span class="req">*</span></label>'+listenBtn('Town ya Area ko ilaqa kehte hain. Apna area list se chunein')+'</div>'
-  +''+pickBtnHTML('vMohallaSel',sv.mohalla,"openMohallaPicker('v')")+'<div class="err" id="eVMohalla"></div>'
-  +'<input id="vMohalla" value="'+esc(sv.mohalla||'')+'" placeholder="'+t('areaPh')+'" style="display:none;margin-top:8px" oninput="syncMohallaStreetRow(\'v\')">'
+  +''+pickBtnHTML('vMohallaSel',sv.mohallaOwn?'':sv.mohalla,"openMohallaPicker('v')",sv.mohallaOwn?t('typeOwn'):undefined)+'<div class="err" id="eVMohalla"></div>'
+  +'<input id="vMohalla" value="'+esc(sv.mohalla||'')+'" placeholder="'+t('areaPh')+'" style="display:'+(sv.mohallaOwn?'block':'none')+';margin-top:8px" oninput="syncMohallaStreetRow(\'v\')">'
   +mohallaStreetRowHTML('v',!!(sv.mohalla||''),sv.mohallaStreet,true,!isW)
   +(isW?'<div class="fieldrow"><label>'+t('experience')+'</label>'+listenBtn('Aap ko kitne saal ka tajurba hai, chunein')+'</div>'
     +''+pickBtnHTML('vExp',sv.experience?String(sv.experience):'',"openExpPicker()",sv.experience?(sv.experience+' '+t('years')):'')+'':'')
@@ -987,7 +999,7 @@ function signupFieldsHTML(){
   +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein, us par code aayega')+'</div>'
   +'<input id="vEmail" type="email" value="'+esc(sv.email)+'" placeholder="name@example.com"><div class="err" id="eVEmail"></div>'
   +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
-  +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err" id="eVOtp"></div>'
+  +'<div class="otprow"><input id="vOtp" value="'+esc(sv.otp||'')+'" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err" id="eVOtp"></div>'
   +'<p class="small">'+t('otpNote')+'</p>'
   +(isW?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(sv.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'</div>'
     +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(sv.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'</div></div>'

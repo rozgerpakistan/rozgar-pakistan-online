@@ -239,9 +239,13 @@ async function sendPushToProfile(profileId, payload) {
   // FCM (APK closed-app): har push ke saath FCM bhi — web push se alag, usko chhede baghair.
   // payload mein type/peerId/peerName/callId/fcmBody ho to wahi, warna tag se nikalo (chat-<id> / call-<id>).
   // FCM ka fail hona message/call ko kabhi nahi rokta (callers pehle se .catch(()=>{}) karte hain).
+  // DOUBLE-TICK FIX (3 Dec 2026): FCM ka result pehle yahin phenk diya jata tha, is liye
+  // notification phone par pahunchne par bhi sender ko single tick dikhta tha. Ab result
+  // wapas karte hain — kisi bhi channel (web push ya FCM) se notification deliver hua to 'delivered'.
+  let fcmSent = 0, fcmTotal = 0;
   try {
     const tag = String(payload.tag || '');
-    await sendFcmToProfile(profileId, {
+    const fr = await sendFcmToProfile(profileId, {
       type: payload.type || (tag.indexOf('call-') === 0 ? 'call' : 'message'),
       title: payload.title || 'Rozgar Pakistan',
       body: payload.fcmBody || payload.body || '',
@@ -249,8 +253,9 @@ async function sendPushToProfile(profileId, payload) {
       peerName: payload.peerName || '',
       callId: payload.callId || (tag.indexOf('call-') === 0 ? tag.slice(5) : '')
     });
+    fcmSent = (fr && fr.sent) || 0; fcmTotal = (fr && fr.total) || 0;
   } catch (e) { console.log('[fcm] push fail:', e && e.message); }
-  return { sent, failed, total: subs.length };
+  return { sent, failed, total: subs.length, fcmSent, fcmTotal, delivered: sent > 0 || fcmSent > 0 };
 }
 function pushBodyForMessage(me, m) {
   const who = me.fullName || '';
@@ -642,7 +647,14 @@ const routes = {
     if (b.clientMsgId) { const dup = db.messages.find(x => x.fromId === me.id && x.clientMsgId === b.clientMsgId); if (dup) return { ok: true, message: dup, dup: true }; }
     const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, listened: 0, status: 'sent', createdAt: now() };
     db.messages.push(m); saveDb();
-    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).catch(() => {});
+    // DOUBLE TICK (3 Dec 2026): notification (FCM ya web push) deliver hote hi message 'delivered' —
+    // warna band app wale bande ko notification milne par bhi sender ko single tick dikhta tha
+    // (pehle push ka result phenk diya jata tha; 'delivered' sirf /api/unread par banta tha,
+    // jo band app kabhi call nahi karti). FCM/web-push ki kamyabi ka matlab hai Google /
+    // push-service ne qubool kiya — screen par pahunchne ki 100% guarantee nahi, wo sirf
+    // APK side ki receipt (onMessageReceived se report) se mile gi. 'read' ko kabhi wapas
+    // 'delivered' na karein (guard: sirf 'sent' badle).
+    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent') { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */

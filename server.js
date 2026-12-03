@@ -439,7 +439,7 @@ const routes = {
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
     if (dup) return { ok: false, error: isEmail ? 'Already Use' : 'Already Account', field: 'contact' };
     const salt = uid(); const id = uid();
-    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, lastIp: clientIp(req), pendingName: '' };
+    const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', bio: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, lastIp: clientIp(req), pendingName: '' };
     db.profiles.push(p); saveDb();
     const token = uid(); db.sessions[token] = { profileId: id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubOwnProfile(p) };
@@ -456,7 +456,7 @@ const routes = {
       if (now() - p.deletedAt > DELETE_KEEP_MS) { purgeDeleted(); return { ok: false, error: '30 din guzar gaye — account hamesha ke liye delete ho gaya.' }; }
       p.deletedAt = 0; _restored = true;
     }
-    const _bs = blockSuspended(p); if (_bs) return { ok: false, error: _bs };
+    // Block/suspend par bhi login hota hai — ID khulti hai, naam ke saath status dikhta hai; message/call server par band rehte hain. (Pehle login hi rok diya jata tha — yehi gap tha.)
     // One ID, one mobile: a login from a different device moves the session there —
     // the old device's sessions are removed, so the same ID cannot stay live on two mobiles.
     if (b.deviceId) {
@@ -535,13 +535,16 @@ const routes = {
     let list = db.profiles.filter(p => !p.blocked && !isSuspended(p) && !p.deletedAt);
     if (q.trade) list = list.filter(p => p.trade === q.trade);
     if (q.city) list = list.filter(p => p.city === q.city);
-    // Customer ko sirf Owner-verified worker dikhta hai; unverified kahin nahi.
-    if (!me || me.role === 'customer') list = list.filter(p => p.role === 'worker' && p.verified === 1);
+    // Kisi ko bhi unverified worker nahi dikhta — na customer ko, na worker ko (search + list).
+    // Sirf apni khud ki profile aur Owner ko chhoot hai. Blocked/suspended/deleted pehle se filtered hain.
+    if (!me || !isOwnerAccount(me)) list = list.filter(p => (me && p.id === me.id) || (p.role === 'worker' && p.verified === 1));
     return { ok: true, profiles: list.map(p => (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p)) };
   },
   'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p || p.deletedAt) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    // NO EDIT WHILE PENDING: verification pending hai to koi edit-save nahi — na detail, na email, na photo. Owner ke Approve/Reject ke baad hi edit khulta hai (tab verifyPending=0 ho jata hai).
+    if (me.role === 'worker' && me.verifyPending === 1 && me.verified !== 1) return { ok: false, error: 'Verification pending hai — Owner ke faisle ka intezar karein, tab tak edit nahi kar sakte.' };
     // Verified worker ka naam/CNIC kabhi change nahi — client se aaye to bhi reject (unverified worker ki verification flow ko ye guard nahi rokta).
     if (me.verified === 1) {
       const _norm = s2 => String(s2 || '').trim();
@@ -549,15 +552,19 @@ const routes = {
       if ((b.fullName !== undefined && _norm(b.fullName) && _norm(b.fullName) !== _norm(me.fullName)) || (b.cnicName !== undefined && _norm(b.cnicName) && _norm(b.cnicName) !== _norm(me.cnicName)) || (b.cnicNumber !== undefined && _dig(b.cnicNumber) && _dig(b.cnicNumber) !== _dig(me.cnicNumber))) return { ok: false, error: 'Naam aur CNIC change nahi ho sakte — CNIC wala naam fixed hai.' };
     }
     if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); if (e && db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === e)) return { ok: false, error: 'Already Use' }; }
+    // Email tabdeeli (Verification tab Edit / verify form): naya email sirf tab jab uska OTP verify ho chuka ho — bina OTP ke purana email kabhi nahi badalta. Sirf tab jab caller requireEmailOtp bhejta hai (Security Edit — current password se — is gate se bahar hai). Record consume nahi karte — merged signup ko re-verify ke liye chahiye hota hai.
+    if (b.requireEmailOtp && b.email !== undefined) { const ne = String(b.email || '').trim().toLowerCase(); const oe = String(me.email || '').trim().toLowerCase(); if (ne && oe && ne !== oe) { const o = db.otps.find(x => x.email === ne && x.verifiedAt && (now() - x.verifiedAt) < OTP_MINUTES * 60 * 1000); if (!o) return { ok: false, error: 'Pehle naye email ka OTP verify karein.' }; } }
     if (b.mobile !== undefined) { const m = normPhone(b.mobile); if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Account', field: 'mobile' }; }
     // ONE CNIC = ONE verification: kisi doosre account ka verified/pending CNIC dobara save nahi ho sakta (dashes hon ya na hon — digits compare hote hain). Apna CNIC dobara save karna allowed hai.
     if (b.cnicNumber !== undefined) { const cn = String(b.cnicNumber || '').replace(/\D/g, ''); if (cn && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === cn && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Use', field: 'cnicNumber' }; }
-    ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
+    if (b.bio !== undefined) b.bio = String(b.bio || '').slice(0, 100); // bio max 100 haroof — server side clamp
+    ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'bio', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
     if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
   },
   // Verified worker ki detail edit — naam/CNIC hamesha locked, baaki (trade/address/email/mobile) badal sakte hain; blue tick rehta hai.
   'POST /api/updateverifieddetails': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (me.verifyPending === 1 && me.verified !== 1) return { ok: false, error: 'Verification pending hai — Owner ke faisle ka intezar karein, tab tak edit nahi kar sakte.' };
     if (me.role !== 'worker' || me.verified !== 1) return { ok: false, error: 'Sirf verified worker apni detail badal sakta hai.' };
     // Naam / CNIC kabhi change nahi — client se aaye to bhi reject.
     const _norm = s2 => String(s2 || '').trim();
@@ -580,6 +587,7 @@ const routes = {
       if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Account', field: 'mobile' };
       if (m) me.mobile = b.mobile;
     }
+    if (b.bio !== undefined) me.bio = String(b.bio || '').slice(0, 100); // bio max 100 haroof — khaali bhi save ho (clear karne ke liye)
     ['province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade'].forEach(k => { if (b[k] !== undefined && String(b[k]).trim() !== '') me[k] = b[k]; });
     // Verified status rehta hai — CNIC identity nahi badli.
     saveDb(); return { ok: true, profile: pubOwnProfile(me) };
@@ -611,19 +619,21 @@ const routes = {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (b.toId === me.id) return { ok: false, error: 'Apne aap ko message nahi bhej sakte.' };
     const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
-    const _s1 = blockSuspended(me); if (_s1) return { ok: false, error: _s1 };
-    if (isSuspended(to)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
-    if (to.blocked) return { ok: false, error: 'Woh account block hai.' };
+    // Owner se chat: blocked/suspended banda Owner ko message kar sakta hai (Help Centre/chat), aur Owner blocked/suspended bande ko jawaab de sakta hai. Baaki sab ke liye block/suspend band hai.
+    const _ownerChat = isOwnerAccount(me) || isOwnerAccount(to);
+    const _s1 = blockSuspended(me); if (_s1 && !_ownerChat) return { ok: false, error: _s1 };
+    if (isSuspended(to) && !isOwnerAccount(me)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
+    if (to.blocked && !isOwnerAccount(me)) return { ok: false, error: 'Woh account block hai.' };
     if (to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
     // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
-    if (me.role === 'customer' && to.role === 'customer') return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
+    if (me.role === 'customer' && to.role === 'customer' && !_ownerChat) return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
     // Worker kabhi doosre worker se rabta nahi kar sakta — sirf customer se.
-    if (!isOwnerAccount(me) && me.role === 'worker' && to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
+    if (!_ownerChat && me.role === 'worker' && to.role === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
     // Customer tab tak message nahi kar sakta jab tak uski verification mukammal na ho
     // (poora naam + mobile + mukammal pata + Email OTP).
-    if (me.role === 'customer' && (!me.otpVerified || !me.fullName || !me.mobile || !me.mohalla)) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
+    if (!_ownerChat && me.role === 'customer' && (!me.otpVerified || !me.fullName || !me.mobile || !me.mohalla)) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
     // Worker tab tak message nahi kar sakta jab tak uski ID verification (Owner approval + blue tick) mukammal na ho.
-    if (me.role === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
+    if (!_ownerChat && me.role === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
     if (to.role === 'worker' && to.verified !== 1 && me.role === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };
     if (b.kind === 'video' && (b.duration || 0) > 60) return { ok: false, error: 'Video 1 minute se zyada nahi.' };
     if (b.kind === 'photo' && (b.size || 0) > 50 * 1024 * 1024) return { ok: false, error: 'Photo 50 MB se zyada nahi.' };

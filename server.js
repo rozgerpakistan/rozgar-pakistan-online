@@ -92,6 +92,12 @@ function ownerPinOk(pin) {
 // woh kisi se bhi rabta kar sakta hai, chahe uska account worker ho.
 function isOwnerAccount(p){ return !!(p && p.email && db.settings && db.settings.appEmail && String(p.email).toLowerCase()===String(db.settings.appEmail).toLowerCase()); }
 const now = () => Date.now();
+// ONLINE WINDOW (getpresence jaisa hi): lastSeen 45 second ke andar = Online.
+// Double tick isi par mabni hai — offline bande ko notification ka FCM 200 bhi
+// 'delivered' nahi banata (Google offline device ke liye queue kar leta hai, aur
+// band app ka /api/unread poll bhi header ke Offline se nahi milta). Is liye
+// 'delivered' sirf tab banta hai jab banda is window mein Online ho.
+function isOnlineProfile(p) { return !!p && p.lastSeen > 0 && now() - p.lastSeen < 45000; }
 // Server start par 30 din se zyada pehle delete hue accounts hamesha ke liye khatam.
 // (Yahan hai — `now` ke BAAD — warna `now` TDZ mein hota aur server start hi na hota.)
 purgeDeleted();
@@ -654,7 +660,12 @@ const routes = {
     // push-service ne qubool kiya — screen par pahunchne ki 100% guarantee nahi, wo sirf
     // APK side ki receipt (onMessageReceived se report) se mile gi. 'read' ko kabhi wapas
     // 'delivered' na karein (guard: sirf 'sent' badle).
-    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent') { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    // REGRESSION FIX (3 Dec 2026, 15:29 PKT): FCM 200 offline device ke liye bhi aata hai —
+    // Google token ke liye qubool karke queue kar leta hai — is liye push ki kamyabi
+    // par 'delivered' SIRF tab jab banda usi waqt Online ho (lastSeen 45s window).
+    // Offline ho to message 'sent' hi rahe (single grey); banda online aakar poll
+    // kare to /api/unread use 'delivered' bana de ga.
+    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
@@ -710,7 +721,11 @@ const routes = {
   },
   'GET /api/unread': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    let _dv = false; db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent') { m.status = 'delivered'; _dv = true; } }); if (_dv) saveDb();
+    // 'delivered' sirf tab jab banda Online ho (lastSeen 45s window) — band/background
+    // app ka poll bina heartbeat ke header ke Offline se nahi milna chahiye, warna
+    // sender ko Offline header ke saath double tick dikhta hai. App khulte hi
+    // touchpresence foran lastSeen taza karta hai, to agla poll 'delivered' bana de ga.
+    let _dv = false; if (isOnlineProfile(me)) { db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent') { m.status = 'delivered'; _dv = true; } }); } if (_dv) saveDb();
     const un = db.messages.filter(m => m.toId === me.id && !m.read);
     const byPeer = {}; un.forEach(m => { byPeer[m.fromId] = (byPeer[m.fromId] || 0) + 1; });
     const latest = un.length ? un[un.length - 1] : null;
@@ -784,7 +799,7 @@ const routes = {
   'POST /api/gooffline': (b) => { const me = auth(null, b); if (!me) return { ok: false }; me.lastSeen = 0; saveDb(); return { ok: true }; },
   'GET /api/getpresence': (b, q) => {
     const ids = String(q.ids || '').split(',').filter(Boolean);
-    return { ok: true, presence: ids.map(id => { const p = db.profiles.find(x => x.id === id); return { id, online: !!p && p.lastSeen > 0 && now() - p.lastSeen < 45000 }; }) };
+    return { ok: true, presence: ids.map(id => { const p = db.profiles.find(x => x.id === id); return { id, online: isOnlineProfile(p) }; }) };
   },
   // ---------- friends / reviews / jobs ----------
   'POST /api/sendfriendrequest': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (db.friends.find(f => (f.a === me.id && f.b === b.toId) || (f.a === b.toId && f.b === me.id))) return { ok: true, note: 'Pehle se hai.' }; db.friends.push({ id: uid(), a: me.id, b: b.toId, state: 'pending', createdAt: now() }); saveDb(); return { ok: true }; },

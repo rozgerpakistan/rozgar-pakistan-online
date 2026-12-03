@@ -120,6 +120,9 @@ body.dark .sheet .opt{border-color:#2c4a3a}
 .avatar.home84{width:84px;height:84px;flex:none}
 .rolepill{display:inline-block;background:#e8f5e9;color:#0b3d2e;border:1px solid #9db8a8;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700;margin:4px 0}
 .rolepill.blue{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
+.modesw{display:inline-block;background:#fff;color:#0b3d2e;border:1.5px solid #9db8a8;border-radius:20px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer;margin:0 3px}
+.modesw.on{background:#0b7a3e;color:#fff;border-color:#0b7a3e}
+.youpill{display:inline-block;background:#0b7a3e;color:#fff;border-radius:12px;padding:1px 10px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
 body.dark .rolepill{background:#1d4a34;color:#eef6f1}
 body.dark .rolepill.blue{background:#14324a;color:#bbdefb}
 .homedp{position:relative;display:inline-block;cursor:pointer}
@@ -556,7 +559,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function tickImg(big){return '<img class="tick" src="blue-tick-v2.png" alt="✓">'}
 /* ---- name status (v3 simple style): naam ke saath EK chhota status, kabhi do nahi ---- */
 function suspLeftText(u){var ms=(u.suspendedUntil||0)-Date.now();if(ms<=0)return '';if(ms>86400000)return 'Suspend · '+Math.floor(ms/86400000)+' days left';var h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return 'Suspend · '+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s left'}
-function nameStatusOnly(p){if(!p)return '';if(p.blocked)return ' <span class="namestatus" style="color:#d92d20">⛔ Block</span>';if(p.suspendedUntil&&p.suspendedUntil>Date.now())return ' <span class="namestatus">⏳ <span data-susuntil="'+p.suspendedUntil+'">'+suspLeftText(p)+'</span></span>';if(p.role==='worker'&&p.verified)return ' '+tickImg(true);if(p.role==='worker'&&p.verifyPending)return ' <span class="namestatus">⏳ Pending</span>';if(p.role==='worker')return ' <b style="color:#d92d20">'+t('notVerified')+'</b>';return ''}
+function nameStatusOnly(p){if(!p)return '';if(p.blocked)return ' <span class="namestatus" style="color:#d92d20">⛔ Block</span>';if(p.suspendedUntil&&p.suspendedUntil>Date.now())return ' <span class="namestatus">⏳ <span data-susuntil="'+p.suspendedUntil+'">'+suspLeftText(p)+'</span></span>';if(curMode(p)==='worker'&&p.verified)return ' '+tickImg(true);if(curMode(p)==='worker'&&p.verifyPending)return ' <span class="namestatus">⏳ Pending</span>';if(curMode(p)==='worker')return ' <b style="color:#d92d20">'+t('notVerified')+'</b>';return ''}
 function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+nameStatusOnly(p)}
 /* Suspend countdown: har second text update; khatam ho to view dobara render (tick wapas aa jata hai). */
 function tickSuspTimers(){var now=Date.now(),expired=false;var els=document.querySelectorAll('[data-susuntil]');for(var i=0;i<els.length;i++){var until=+els[i].getAttribute('data-susuntil');if(until<=now){expired=true;continue}els[i].textContent=suspLeftText({suspendedUntil:until})}if(expired&&(view==='home'||view==='verify'||view==='profile'))render()}
@@ -568,7 +571,57 @@ function tradeLabel(name){return name?(esc(name)+(tradeUrdu(name)?' ('+esc(trade
    profile sees at once who the person is and what work they do. Worker: real saved
    trade (English + Urdu) with its trade icon; worker with no trade saved: plain
    "Worker" — never invent a trade. Customer: "Customer" pointer. */
-function tradeBadge(p){if(!p)return'';if(p.role==='worker'){if(!p.trade)return '<span class="rolepill">👷 '+t('worker')+'</span>';const tr=tradesList().find(x=>x[0]===p.trade);return '<span class="rolepill">'+(tr?tr[2]+' ':'')+tradeLabel(p.trade)+'</span>'}return '<span class="rolepill">🙋 '+t('customer')+'</span>'}
+function tradeBadge(p){if(!p)return'';if(curMode(p)==='worker'){if(!p.trade)return '<span class="rolepill">👷 '+t('worker')+'</span>';const tr=tradesList().find(x=>x[0]===p.trade);return '<span class="rolepill">'+(tr?tr[2]+' ':'')+tradeLabel(p.trade)+'</span>'}return '<span class="rolepill">🙋 '+t('customer')+'</span>'}
+/* ---- DUAL ROLE (3 Dec 2026): ek account, do mode — Worker / Customer ---- */
+// mode '' = default (worker account -> worker, customer account -> customer).
+// mode sirf maujooda mode batata hai; role verification wahi rehti hai.
+function curMode(p){if(!p)return 'customer';if(p.mode==='worker')return 'worker';if(p.mode==='customer')return 'customer';return p.role==='worker'?'worker':'customer'}
+function custAddrOf(p){if(!p)return{province:'',city:'',mohalla:'',mohallaStreet:''};if(p.custProvince||p.custCity||p.custMohalla||p.custMohallaStreet)return{province:p.custProvince||'',city:p.custCity||'',mohalla:p.custMohalla||'',mohallaStreet:p.custMohallaStreet||''};return{province:p.province||'',city:p.city||'',mohalla:p.mohalla||'',mohallaStreet:p.mohallaStreet||''}}
+function addrLineOf(p){var a=curMode(p)==='customer'?custAddrOf(p):{province:p.province||'',city:p.city||'',mohalla:p.mohalla||'',mohallaStreet:p.mohallaStreet||''};return [a.province,a.city,a.mohalla,a.mohallaStreet].filter(Boolean).join(' → ')}
+function custAddrMissing(p){var a=custAddrOf(p);return !(a.province&&a.city&&a.mohalla&&a.mohallaStreet)}
+let verifyRoleOverride='';
+async function setMode(m){
+  if(!me)return;
+  if(m==='worker'){
+    if(me.role==='worker'){
+      const r=await api('/api/setmode',{mode:'worker'});
+      if(r.ok){me=r.profile;saveCachedMe();render();}else showToast(r.error||'');
+      return;
+    }
+    // Plain customer, kabhi worker verify nahi hua — seedha verification dashboard (koi worker view pehle nahi).
+    verifyRoleOverride='worker';view='verify';render();return;
+  }
+  // Customer mode: pehli dafa pata missing ho to ek dafa form (koi CNIC/approval nahi), phir kabhi nahi.
+  if(custAddrMissing(me)){openCustAddrForm();return;}
+  const r=await api('/api/setmode',{mode:'customer'});
+  if(r.ok){me=r.profile;saveCachedMe();render();}else showToast(r.error||'');
+}
+function closeCustAddrForm(){var m=document.getElementById('modal');if(m)m.innerHTML='';}
+function openCustAddrForm(){
+  var a=custAddrOf(me);
+  var m=document.getElementById('modal');if(!m)return;
+  m.innerHTML='<div class="overlay" onclick="if(event.target===this)closeCustAddrForm()"><div class="box" style="text-align:left;overflow:visible;position:relative">'
+  +'<button class="pillbtn" style="position:absolute;top:10px;right:10px" onclick="closeCustAddrForm()">✕</button>'
+  +'<h2 style="margin:8px 0 4px">🏠 '+t('mainAddress')+'</h2>'
+  +'<p class="small">Customer ke tor par aap ka ghar kahan hai — worker ko wahin aana hai. Ye pata ek dafa dena hai, phir kabhi nahi poocha jayega.</p>'
+  +'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label></div>'+pickBtnHTML('cProv',a.province,"openProvPicker('c')")
+  +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label></div>'+pickBtnHTML('cCity',a.city,"openCityPicker('c')")
+  +'<div class="fieldrow"><label>'+t('area')+' <span class="req">*</span></label></div>'+pickBtnHTML('cMohallaSel',a.mohalla,"openMohallaPicker('c')")
+  +'<input id="cMohalla" value="'+esc(a.mohalla||'')+'" placeholder="'+t('areaPh')+'" style="display:none;margin-top:8px" oninput="syncMohallaStreetRow(\'c\')">'
+  +mohallaStreetRowHTML('c',!!(a.mohalla||''),a.mohallaStreet,true)
+  +'<div class="err" id="eCAddr"></div>'
+  +'<button class="btn" style="margin-top:10px" onclick="saveCustAddr()">'+t('save')+'</button></div></div>';
+}
+async function saveCustAddr(){
+  var prov=(document.getElementById('cProv')||{}).value||'',city=(document.getElementById('cCity')||{}).value||'';
+  var moh=areaVal('c'),street=((document.getElementById('cMohallaStreet')||{}).value||'').trim();
+  if(!prov||!city||!moh||!street){fieldErr('eCAddr','Poora pata likhein — sooba, sheher, area, mohalla/gali lazmi hain.');return}
+  const r=await api('/api/setmode',{mode:'customer',custProvince:prov,custCity:city,custMohalla:moh,custMohallaStreet:street});
+  if(!r.ok){fieldErr('eCAddr',r.error||'');return}
+  me=r.profile;saveCachedMe();closeCustAddrForm();render();
+}
+function cProvChange(){setPickVal('cCity','');cCityChange()}
+function cCityChange(){refreshMohalla('cCity','cMohallaSel');var mo=document.getElementById('cMohalla');if(mo&&document.getElementById('cMohallaSel'))mo.value='';syncMohallaStreetRow('c')}
 /* ================= offline DP cache — worker ki photo ek dafa online khul jaye to us ki chhoti copy (max ~200 KB, JPEG 0.7) browser mein save ho jati hai; offline ho to wahi saved copy dikhti hai. Photo kabhi online khuli hi nahi to 👤 placeholder — tooti hui tasveer ka nishan kabhi nahi. Online rasta bilkul waisa ka waisa: hamesha asli photo load hoti hai, cache sirf load fail hone par kaam aata hai. ================= */
 function dpCacheKey(id){return 'rp_dp_'+id}
 function dpCacheGet(id,src){try{if(!id||!src)return '';var s=localStorage.getItem(dpCacheKey(id));if(!s)return '';var o=JSON.parse(s);if(!o||o.s!==src||typeof o.d!=='string'||o.d.indexOf('data:image/')!==0)return '';return o.d}catch(e){return ''}}
@@ -617,7 +670,7 @@ function toggleLang(){saveSignupDraft();lang=lang==='ur'?'en':'ur';localStorage.
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
-function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();if(v!=='chat'&&v!=='worker'&&v!=='workerreviews')navClear();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
+function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();if(v!=='verify'&&v!=='verifyedit')verifyRoleOverride='';if(v!=='chat'&&v!=='worker'&&v!=='workerreviews')navClear();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
 function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
 function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 /* ============ chat-back history + cold-start (2 Dec 2026) ============
@@ -823,11 +876,11 @@ function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosit
 function statsLine(st){return t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)}
 function homeHtml(st){
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
-  const rolePill=me.role==='worker'?(me.trade?tradeLabel(me.trade):t('worker')):t('customer');
-  return '<div class="card" style="text-align:center"><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">English / اردو</button></div><div class="homedp" onclick="document.getElementById(\'home-photo-file\').click()">'+photoHtml(me,'home84')+'<span class="cam">📷</span></div><input type="file" id="home-photo-file" accept="image/*" hidden onchange="adjustPhoto(this)"><div style="margin-top:8px">'+nameHtml(me)+'</div><div><span class="rolepill">'+rolePill+'</span></div>'+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'<div style="margin:6px 0"><button class="btn small" onclick="show(\'profile\')">📱 '+t('homeAddNumber')+'</button></div>')+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+'<div class="small">'+esc([me.province,me.city,me.mohalla,me.mohallaStreet].filter(Boolean).join(' → '))+'</div></div>'
+  const _cm=curMode(me);const rolePill=_cm==='worker'?(me.trade?tradeLabel(me.trade):t('worker')):t('customer');
+  return '<div class="card" style="text-align:center"><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">English / اردو</button></div><div class="homedp" onclick="document.getElementById(\'home-photo-file\').click()">'+photoHtml(me,'home84')+'<span class="cam">📷</span></div><input type="file" id="home-photo-file" accept="image/*" hidden onchange="adjustPhoto(this)"><div style="margin-top:8px">'+nameHtml(me)+'</div><div style="display:flex;gap:4px;justify-content:center;margin:8px 0 2px"><button type="button" class="modesw'+(_cm==='worker'?' on':'')+'" onclick="setMode(\'worker\')">👷 '+t('worker')+'</button><button type="button" class="modesw'+(_cm==='customer'?' on':'')+'" onclick="setMode(\'customer\')">🙋 '+t('customer')+'</button></div><div><span class="rolepill">'+rolePill+'</span></div>'+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'<div style="margin:6px 0"><button class="btn small" onclick="show(\'profile\')">📱 '+t('homeAddNumber')+'</button></div>')+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+'<div class="small">'+esc(addrLineOf(me))+'</div></div>'
   +'<h2 style="margin:14px 4px 6px">'+t('needWork')+'</h2>'
   +'<div class="card"><div class="grid">'+TRADES.map(tr=>'<div class="trade" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="ic">'+tr[2]+'</div><div class="nm">'+esc(tr[0])+'</div><div class="ur">'+esc(tr[1])+'</div></div>').join('')+'</div></div>'
-  +(me.role==='worker'&&!me.verified?'<p style="text-align:center;padding:4px 10px">'+t('verifySentence')+'</p>':'')
+  +(curMode(me)==='worker'&&!me.verified?'<p style="text-align:center;padding:4px 10px">'+t('verifySentence')+'</p>':'')
   +'<p class="statline" id="homeStats">'+statsLine(st)+'</p>';
 }
 async function renderHome(app){
@@ -855,9 +908,9 @@ function openPicker(title,opts,cur,cb){__pk={opts:opts,cur:cur,cb:cb};var m=docu
 function pkFilter(q){if(!__pk)return;q=(q||'').toLowerCase();var list=__pk.opts.filter(function(o){return !q||(o.l||o.v).toLowerCase().indexOf(q)>-1});var el=document.getElementById('pkList');if(!el)return;el.innerHTML=list.length?list.map(function(o){var idx=__pk.opts.indexOf(o);return '<div class="opt'+(o.v===__pk.cur?' on':'')+'" onclick="pkPick('+idx+')">'+esc(o.l||o.v)+(o.v===__pk.cur?' ✓':'')+'</div>'}).join(''):'<p class="small">'+t('pickProvCity')+'</p>'}
 function pkPick(idx){if(!__pk)return;var o=__pk.opts[idx];var cb=__pk.cb;closePicker();if(cb)cb(o?o.v:'')}
 function closePicker(){var m=document.getElementById('modal');if(m)m.innerHTML='';__pk=null}
-function openProvPicker(kind,after){var cur=document.getElementById(kind==='v'?'vProv':kind==='e'?'eProv':kind==='p'?'pProv':'tProv');openPicker(t('province'),Object.keys(CITIES).map(function(p){return {v:p,l:p}}),cur?cur.value:'',function(v){if(kind==='v'){setPickVal('vProv',v);vProvChange()}else if(kind==='e'){setPickVal('eProv',v);eProvChange()}else if(kind==='p'){setPickVal('pProv',v);pProvChange()}else{tradeProv=v;tradeCity='';tradeMohalla='';render()}if(after)after(v)})}
-function openCityPicker(kind,after){var pEl=document.getElementById(kind==='v'?'vProv':kind==='e'?'eProv':kind==='p'?'pProv':'tProv');var prov=pEl?pEl.value:'';if(!normProv(prov)){openProvPicker(kind,function(){openCityPicker(kind,after)});return}var list=(CITIES[normProv(prov)]||[]).map(function(c){return {v:c,l:c}});var cur=document.getElementById(kind==='v'?'vCity':kind==='e'?'eCity':kind==='p'?'pCity':'tCity');openPicker(t('city'),list,cur?cur.value:'',function(v){if(kind==='v'){setPickVal('vCity',v);vCityChange()}else if(kind==='e'){setPickVal('eCity',v);eCityChange()}else if(kind==='p'){setPickVal('pCity',v)}else{tradeCity=v;tradeMohalla='';render()}if(after)after(v)})}
-function openMohallaPicker(kind){var cEl=document.getElementById(kind==='v'?'vCity':kind==='e'?'eCity':'tCity');var city=cEl?cEl.value:'';if(!city){openCityPicker(kind,function(){openMohallaPicker(kind)});return}var list=mohallasFor(city).map(function(m){return {v:m,l:m}});list.push({v:'__other__',l:t('typeOwn')});openPicker(t('area'),list,'',function(v){if(kind==='v'){if(v==='__other__'){setPickVal('vMohallaSel','',t('typeOwn'));var inp=document.getElementById('vMohalla');if(inp){inp.style.display='block';inp.focus()}syncMohallaStreetRow('v')}else{setPickVal('vMohallaSel',v);pickMohalla(v);var inp2=document.getElementById('vMohalla');if(inp2)inp2.style.display='none';syncMohallaStreetRow('v')}}else if(kind==='e'){if(v==='__other__'){setPickVal('eMohallaSel','',t('typeOwn'));var inp=document.getElementById('eMohalla');if(inp){inp.style.display='block';inp.focus()}syncMohallaStreetRow('e')}else{setPickVal('eMohallaSel',v);var m=document.getElementById('eMohalla');if(m){m.value=v;m.style.display='none'}syncMohallaStreetRow('e')}}else{if(v==='__other__'){setPickVal('tMohalla','',t('typeOwn'));tradeMohalla='';var o=document.getElementById('tMohallaOther');if(o){o.style.display='block';o.focus()}}else{setPickVal('tMohalla',v);tradeMohalla=v;renderTradeList()}}})}
+function openProvPicker(kind,after){var cur=document.getElementById(kind==='v'?'vProv':kind==='e'?'eProv':kind==='p'?'pProv':kind==='c'?'cProv':'tProv');openPicker(t('province'),Object.keys(CITIES).map(function(p){return {v:p,l:p}}),cur?cur.value:'',function(v){if(kind==='v'){setPickVal('vProv',v);vProvChange()}else if(kind==='e'){setPickVal('eProv',v);eProvChange()}else if(kind==='p'){setPickVal('pProv',v);pProvChange()}else if(kind==='c'){setPickVal('cProv',v);cProvChange()}else{tradeProv=v;tradeCity='';tradeMohalla='';render()}if(after)after(v)})}
+function openCityPicker(kind,after){var pEl=document.getElementById(kind==='v'?'vProv':kind==='e'?'eProv':kind==='p'?'pProv':kind==='c'?'cProv':'tProv');var prov=pEl?pEl.value:'';if(!normProv(prov)){openProvPicker(kind,function(){openCityPicker(kind,after)});return}var list=(CITIES[normProv(prov)]||[]).map(function(c){return {v:c,l:c}});var cur=document.getElementById(kind==='v'?'vCity':kind==='e'?'eCity':kind==='p'?'pCity':kind==='c'?'cCity':'tCity');openPicker(t('city'),list,cur?cur.value:'',function(v){if(kind==='v'){setPickVal('vCity',v);vCityChange()}else if(kind==='e'){setPickVal('eCity',v);eCityChange()}else if(kind==='p'){setPickVal('pCity',v)}else if(kind==='c'){setPickVal('cCity',v);cCityChange()}else{tradeCity=v;tradeMohalla='';render()}if(after)after(v)})}
+function openMohallaPicker(kind){var cEl=document.getElementById(kind==='v'?'vCity':kind==='e'?'eCity':kind==='c'?'cCity':'tCity');var city=cEl?cEl.value:'';if(!city){openCityPicker(kind,function(){openMohallaPicker(kind)});return}var list=mohallasFor(city).map(function(m){return {v:m,l:m}});list.push({v:'__other__',l:t('typeOwn')});openPicker(t('area'),list,'',function(v){if(kind==='v'){if(v==='__other__'){setPickVal('vMohallaSel','',t('typeOwn'));var inp=document.getElementById('vMohalla');if(inp){inp.style.display='block';inp.focus()}syncMohallaStreetRow('v')}else{setPickVal('vMohallaSel',v);pickMohalla(v);var inp2=document.getElementById('vMohalla');if(inp2)inp2.style.display='none';syncMohallaStreetRow('v')}}else if(kind==='e'){if(v==='__other__'){setPickVal('eMohallaSel','',t('typeOwn'));var inp=document.getElementById('eMohalla');if(inp){inp.style.display='block';inp.focus()}syncMohallaStreetRow('e')}else{setPickVal('eMohallaSel',v);var m=document.getElementById('eMohalla');if(m){m.value=v;m.style.display='none'}syncMohallaStreetRow('e')}}else{if(v==='__other__'){setPickVal('tMohalla','',t('typeOwn'));tradeMohalla='';var o=document.getElementById('tMohallaOther');if(o){o.style.display='block';o.focus()}}else if(kind==='c'){if(v==='__other__'){setPickVal('cMohallaSel','',t('typeOwn'));var inp=document.getElementById('cMohalla');if(inp){inp.style.display='block';inp.focus()}syncMohallaStreetRow('c')}else{setPickVal('cMohallaSel',v);var m2=document.getElementById('cMohalla');if(m2){m2.value=v;m2.style.display='none'}syncMohallaStreetRow('c')}}else{setPickVal('tMohalla',v);tradeMohalla=v;renderTradeList()}}})}
 function openTradePicker(kind){var id=kind==='v'?'vTrade':kind==='e'?'eTrade':'pTrade';var cur=document.getElementById(id);openPicker(t('skill'),TRADES.map(function(tr){return {v:tr[0],l:tr[0]+' ('+tr[1]+')'}}),cur?cur.value:'',function(v){setPickVal(id,v)})}
 function openExpPicker(){var cur=document.getElementById('vExp');openPicker(t('experience'),Array.from({length:50},function(_,i){return {v:String(i+1),l:(i+1)+' '+t('years')}}),cur?cur.value:'',function(v){setPickVal('vExp',v,v+' '+t('years'))})}
 function pickMohalla(v){if(!v||v==='__other__')return;var m=document.getElementById('vMohalla');if(m)m.value=v}
@@ -893,7 +946,7 @@ async function renderTradeList(){
   list=list.filter(w=>w.verified===1);
   list.forEach(w=>{tradeSeedById[w.id]=w});
   box.innerHTML='<h3>'+t('workersHere')+' — '+esc(tradeCity)+(tradeMohalla&&tradeMohalla!=='__other__'?' ('+esc(tradeMohalla)+')':'')+'</h3>'
-  +(list.length?list.map(w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div></div></div><div style="display:flex;gap:8px;margin-top:8px">'+(me&&me.role==='worker'?'':'<button class="btn small" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn small dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button>')+'<button class="btn small grey" onclick="openWorker(\''+w.id+'\')">★</button></div></div>').join(''):'<p class="small">'+t('noWorkers')+'</p>');
+  +(list.length?list.map(w=>'<div class="listitem"><div class="row">'+photoHtml(w)+'<div class="grow"><div>'+nameHtml(w)+(me&&w.id===me.id?'<span class="youpill">You</span>':'')+'</div><div class="small">'+tradeLabel(w.trade)+'</div>'+'<div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div></div></div><div style="display:flex;gap:8px;margin-top:8px">'+((me&&w.id===me.id)||(me&&curMode(me)==='worker')?'':'<button class="btn small" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn small dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button>')+'<button class="btn small grey" onclick="openWorker(\''+w.id+'\')">★</button></div></div>').join(''):'<p class="small">'+t('noWorkers')+'</p>');
 }
 /* ---- worker profile: chat header mein naam par tap -> profile DIRECTLY (Option 1) ----
    workerFrom yaad rakhta hai ke profile kahan se khula, taake Back wapas USI jagah le
@@ -1094,7 +1147,7 @@ function renderRejectedCard(app){
 }
 function fmtSubmitTime(ts){if(!ts)return'';const d=new Date(ts);const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()+', '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap}
 function renderVerify(app){
-  verifyRole=me.role||verifyRole;
+  if(verifyRoleOverride){verifyRole=verifyRoleOverride}else{verifyRole=me.role||verifyRole;}
   const isW=verifyRole==='worker';
   if(isW&&me.verified)return renderVerifiedCard(app);
   if(isW&&me.verifyPending)return renderPendingCard(app);
@@ -1127,7 +1180,7 @@ function renderVerifiedCard(app){
   +vrow('CNIC',esc(cnic))
   +vrow(t('mobile'),t('verified'))
   +vrow(t('lblEmail'),t('verified'))
-  +vrow(t('lblWork'),esc(tradeLabel(me.trade)||me.trade||'—'))
+  +(curMode(me)==='worker'?vrow(t('lblWork'),esc(tradeLabel(me.trade)||me.trade||'—')):'')
   +vrow(t('city'),esc(me.city||'—'))
   +'</div>'
   +subBoxHTML()
@@ -1365,11 +1418,11 @@ async function submitVerify(){
   const up=await api('/api/updateprofile',{fullName:name,mobile,email,province:prov,city,mohalla,address,mohallaStreet,trade,experience:exp,bio:isW?bio:undefined,role:verifyRole,facePhoto:faceUrl||undefined,cnicFront:cnicFUrl||undefined,cnicBack:cnicBUrl||undefined,cnicNumber:cnicNum||undefined,cnicName:name,requireEmailOtp:1});
   if(!up.ok){if(!verifyFieldErr(up))fieldErr('eVSubmit',up.error||'');return}
   me=up.profile;
-  if(!isW){alert(t('custVerified'));custEdit=false;view='verify';render();return}
+  if(!isW){alert(t('custVerified'));custEdit=false;verifyRoleOverride='';view='verify';render();return}
   if(isW&&(!cnicFUrl&&!me.cnicFront||!cnicBUrl&&!me.cnicBack||!faceUrl&&!me.facePhoto)){fieldErr('eVSubmit',t('reqCnic'));return}
   const r=await api('/api/verifyprofile',{cnicFront:cnicFUrl||me.cnicFront||'',cnicBack:cnicBUrl||me.cnicBack||'',facePhoto:faceUrl||me.facePhoto||'',cnicNumber:cnicNum,cnicName:name});
   if(!r.ok){if(!verifyFieldErr(r))fieldErr('eVSubmit',r.error||'');return}
-  if(r.profile)me=r.profile;
+  if(r.profile)me=r.profile;verifyRoleOverride='';
   alert(t('verifySent'));view='verify';render();
 }
 /* ================= profile ================= */
@@ -1383,13 +1436,13 @@ async function renderProfile(app){
   +'<h2 style="margin-top:8px;font-size:30px;color:#0b3d2e">'+nameHtml(me)+'</h2>'
   +'<div style="margin-top:6px">'+tradeBadge(me)+'</div>'
   +'<div class="small">@'+esc(uname)+'</div>'+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'')
-  +'<div class="small">'+esc(me.role==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc([me.province,me.city,me.mohalla,me.mohallaStreet].filter(Boolean).join(' → '))+'</div>'
-  +(me.role==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
-  +(me.role==='customer'?'<p class="small">'+t('customerNoTick')+'</p>':'')
+  +'<div class="small">'+esc(curMode(me)==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc(addrLineOf(me))+'</div>'
+  +(curMode(me)==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
+  +(curMode(me)==='customer'?'<p class="small">'+t('customerNoTick')+'</p>':'')
   +'<input type="file" id="fProfPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
   /* Work posts — Facebook-style: small Post box on the profile opens the composer (photo + optional text) */
-  +(me.role==='worker'?'<div class="postrow" onclick="openPostComposer()">'+photoHtml(me,'postav')+'<span class="postph">'+t('postMind')+'</span><span style="font-size:18px;line-height:1">📷</span></div>':'')
-  +(me.role==='customer'?'':'<div class="card"><h3 style="margin-top:0">'+t('myWorkPosts')+'</h3><div id="myPosts"><p class="small">...</p></div></div>')
+  +(curMode(me)==='worker'?'<div class="postrow" onclick="openPostComposer()">'+photoHtml(me,'postav')+'<span class="postph">'+t('postMind')+'</span><span style="font-size:18px;line-height:1">📷</span></div>':'')
+  +(curMode(me)==='customer'?'':'<div class="card"><h3 style="margin-top:0">'+t('myWorkPosts')+'</h3><div id="myPosts"><p class="small">...</p></div></div>')
   /* Help Centre card */
   +'<div class="card"><h3 style="margin-top:0">🆘 '+t('helpCentre')+'</h3>'
   +'<label>Send Email</label><input value="rozgerpakistan@gmail.com" disabled>'
@@ -1928,7 +1981,7 @@ function touchInboxChat(peerId,lastObj){
   }catch(e){}
 }
 /* Inbox mein sirf doosri taraf dikhe: customer ko sirf worker, worker ko sirf customer; Owner sab dekh sakta hai. Apni ID kabhi peer nahi. */
-function inboxPeerAllowed(p){if(!p||!me)return false;if(p.id===me.id)return false;if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')return true;if(me.role==='customer')return p.role==='worker';if(me.role==='worker')return p.role==='customer';return true}
+function inboxPeerAllowed(p){if(!p||!me)return false;if(p.id===me.id)return false;if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')return true;if(curMode(me)==='customer')return p.role==='worker';if(curMode(me)==='worker')return p.role==='customer';return true}
 function inboxFiltered(){
   var q=(inboxSearch||'').toLowerCase();
   var favs=inboxFavs();
@@ -1940,7 +1993,7 @@ function inboxFiltered(){
 }
 function inboxRowHtml(c){
   const p=c.peer;const un=inboxUnByPeer[p.id]||0;const fav=inboxIsFav(p.id);
-  return '<div class="listitem" onclick="openChat(\''+p.id+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+'</div>'+(p.role==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
+  return '<div class="listitem" onclick="openChat(\''+p.id+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+'</div>'+(curMode(p)==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
 }
 function inboxListHtml(){
   var list=inboxFiltered();
@@ -1981,7 +2034,7 @@ async function renderInbox(app){
   }
   clearInterval(pollTimer);pollTimer=setInterval(()=>{if(view==='inbox')render()},10000);
 }
-function openChat(id,callNow,seed){if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&me.role==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];peer=id;view='chat';navPush({rp:'chat',peer:id});render();if(callNow)setTimeout(()=>startCall(),400)}
+function openChat(id,callNow,seed){if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&curMode(me)==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];peer=id;view='chat';navPush({rp:'chat',peer:id});render();if(callNow)setTimeout(()=>startCall(),400)}
 function chatBack(){var _p=peer;navBackOr(function(){show('inbox')},function(){return view==='chat'&&peer===_p})}
 /* ================= chat: separate full screen ================= */
 const WA_SVG={
@@ -2010,7 +2063,7 @@ let chatPeerOnline=false;
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function chatHeadHtml(p,online){
-  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(p.role==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
+  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+esc(p.fullName)+(curMode(p)==='worker'&&p.verified?' '+tickImg(true):'')+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 function chatHtmlFull(p,msgs,online){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
@@ -2519,8 +2572,8 @@ function workerHtml(w,rev,loading){
   const aboutCard=(_exp||_bio||_own)?'<div class="aboutcard"><div class="abouthead"><span>👤 '+t('aboutMe')+'</span>'+(_own?'<span style="cursor:pointer" onclick="openBioEdit()">✏️</span>':'')+'</div>'+(_exp?'<div class="aboutrow"><span>'+t('experience')+'</span><span>'+esc(_exp)+' '+t('years')+'</span></div>':'')+(_bio?((_exp?'<div class="aboutdiv"></div>':'')+'<div class="aboutbio">'+esc(_bio)+'</div>'):(_own?'<div class="aboutbio small" style="margin-top:10px">'+t('bioAddHint')+'</div>':''))+'</div>':'';
   const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
   const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem"><div><b>'+esc(x.byName||'—')+'</b> <span style="color:#f5a623">'+revStars(x.stars)+'</span></div><div>'+esc(x.text||'')+'</div><div class="small">'+timeStr(x.createdAt)+'</div></div>').join('')||'<p class="small">—</p>');
-  return '<div class="card"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div onclick="openWorkerReviews()" style="cursor:pointer">'+starsLine+' ›</div>'+expTop+'</div>'
-  +((me&&me.role==='worker')?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button></div>')
+  return '<div class="card"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2>'+(me&&me.id===w.id?'<div><span class="youpill">You</span></div>':'')+'<div style="margin-top:6px">'+tradeBadge(w)+'</div>'+(curMode(w)==='worker'?'<div class="small">'+tradeLabel(w.trade)+'</div>':'')+'<div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div onclick="openWorkerReviews()" style="cursor:pointer">'+starsLine+' ›</div>'+expTop+'</div>'
+  +((me&&(curMode(me)==='worker'||me.id===w.id))?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn dark" style="flex:1" onclick="openChat(\''+w.id+'\',true,tradeSeedById[\''+w.id+'\'])">📞 '+t('call')+'</button></div>')
   +aboutCard
   +'<div class="divider"></div><h3>'+t('myWorkPosts')+'</h3><div id="workerPosts"><p class="small">...</p></div>'
   +'<div class="divider"></div><h3 onclick="toggleWorkerReviews()" style="cursor:pointer">'+t('reviews')+' <span id="revArrow">'+(revListOpen?'▾':'▸')+'</span></h3>'
@@ -2574,8 +2627,8 @@ function workerReviewsBack(){var _p=peer;navBackOr(function(){view='worker';rend
 function workerReviewsHtml(w,rev,loading){
   const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
   const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem"><div><b>'+esc(x.byName||'—')+'</b> <span style="color:#f5a623">'+revStars(x.stars)+'</span></div><div>'+esc(x.text||'')+'</div><div class="small">'+timeStr(x.createdAt)+'</div></div>').join('')||'<p class="small">—</p>');
-  const canWrite=me&&me.id!==peer&&(me.role!=='worker'||isOwnerViewer());
-  return '<div class="card"><button class="btn small grey" onclick="workerReviewsBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2><div style="margin-top:6px">'+tradeBadge(w)+'</div><div class="small">'+tradeLabel(w.trade)+'</div><div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div>'+starsLine+'</div></div>'
+  const canWrite=me&&me.id!==peer&&(curMode(me)!=='worker'||isOwnerViewer());
+  return '<div class="card"><button class="btn small grey" onclick="workerReviewsBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2>'+(me&&me.id===w.id?'<div><span class="youpill">You</span></div>':'')+'<div style="margin-top:6px">'+tradeBadge(w)+'</div>'+(curMode(w)==='worker'?'<div class="small">'+tradeLabel(w.trade)+'</div>':'')+'<div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div>'+starsLine+'</div></div>'
   +'<div class="divider"></div><h3>'+t('reviews')+'</h3>'+revList
   +(canWrite?'<div class="divider"></div><h3>'+t('writeReview')+'</h3><div class="stars" id="starRow">'+[1,2,3,4,5].map(n=>'<span class="off" data-n="'+n+'" onclick="pickStars('+n+')">★</span>').join('')+'</div><textarea id="revText" rows="2" placeholder="'+t('yourReview')+'"></textarea><button class="btn" onclick="submitReview()">'+t('submit')+'</button>':'')
   +'</div>';
@@ -2987,7 +3040,7 @@ let isOffline=!navigator.onLine;
 function registerOfflineSW(){try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}}catch(e){}}
 function syncTopBars(){try{var t=0;var o=document.getElementById('offBar');if(o&&o.style.display!=='none')t+=o.offsetHeight||0;var u=document.getElementById('updBar');if(u&&u.style.display!=='none')t+=u.offsetHeight||0;document.documentElement.style.setProperty('--topbars',t+'px')}catch(e){}}
 function updateOffBar(){var b=document.getElementById('offBar');if(!b)return;b.style.display=isOffline?'block':'none';syncTopBars()}
-function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({id:me.id,fullName:me.fullName,role:me.role,photo:me.facePhoto||'',verified:me.verified||0,trade:me.trade||'',email:me.email||'',mobile:me.mobile||'',otpVerified:!!me.otpVerified,savedAt:Date.now()}))}catch(e){}}
+function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({id:me.id,fullName:me.fullName,role:me.role,mode:me.mode||'',photo:me.facePhoto||'',verified:me.verified||0,trade:me.trade||'',email:me.email||'',mobile:me.mobile||'',otpVerified:!!me.otpVerified,savedAt:Date.now()}))}catch(e){}}
 function loadCachedMe(){try{var s=localStorage.getItem('rp_me');if(!s)return null;var d=JSON.parse(s);return d&&d.id?d:null}catch(e){return null}}
 function saveInboxSnap(){try{if(me)localStorage.setItem('rp_inbox_'+me.id,JSON.stringify({chats:inboxChats,html:inboxCache,savedAt:Date.now()}))}catch(e){}}
 function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_'+me.id);if(!s)return;var d=JSON.parse(s);if(d&&d.chats){inboxChats=d.chats;sortInboxChats();if(d.html)inboxCache=d.html;/* purana saved HTML (update se pehle ka) mein naye onerror handler nahi hote — chats se taaza HTML dobara banayein taaki offline DP cache / 👤 placeholder kaam kare */try{inboxCache=inboxHtml()}catch(e){}}}catch(e){}}
@@ -3063,7 +3116,7 @@ window.addEventListener('resize',function(){alignVoicePills();syncTopBars()});
     let who=null,whoErr=null;
     try{who=await withTimeout(fetch('/api/whoami',{headers:{'x-token':token}}).then(function(r){return r.json()}),8000)}catch(e){whoErr=e}
     if(who&&who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;syncFcmToken();saveCachedMe();startLoops();if(!_coldStart){restoreView();navSeedFromRestore()}}
-    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;if(!_coldStart){restoreView();navSeedFromRestore()}loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online}}}}
+    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,mode:cm.mode||'',facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;if(!_coldStart){restoreView();navSeedFromRestore()}loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online}}}}
     else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');try{localStorage.removeItem('rp_me')}catch(e){}}
   }
   updateOffBar();

@@ -102,6 +102,31 @@ function isOnlineProfile(p) { return !!p && p.lastSeen > 0 && now() - p.lastSeen
 // mode '' = default: worker account -> 'worker', customer account -> 'customer'.
 // mode kabhi role nahi badalta — role wahi rehta hai jo sign-up / verification se bana.
 function curMode(p) { if (!p) return 'customer'; if (p.mode === 'worker') return 'worker'; if (p.mode === 'customer') return 'customer'; return p.role === 'worker' ? 'worker' : 'customer'; }
+// INBOX SEPARATION BY ROLE (3 Dec 2026): har message/call par dono taraf ka mode save hota hai —
+// sender ka mode (fromRole) aur recipient ka mode (toRole) bhejte waqt ka. Inbox list, unread
+// badge, in-app banner aur push — sab isi tag + recipient ke CURRENT mode se gate hote hain,
+// taake notification aur inbox kabhi alag na hon (notification dikhe to message bhi dikhe,
+// message chhupa ho to notification bhi na aaye). Tag se pehle ke purane messages ke liye
+// doosri taraf ke base role se andaza lagaya jata hai (customer sirf worker ko, worker sirf
+// customer ko message kar sakta tha).
+function msgRoleFor(m, uid) {
+  if (!m) return 'customer';
+  if (m.fromId === uid && m.fromRole) return m.fromRole;
+  if (m.toId === uid && m.toRole) return m.toRole;
+  const otherId = m.fromId === uid ? m.toId : m.fromId;
+  const op = db.profiles.find(p => p.id === otherId);
+  const orole = op ? op.role : 'customer';
+  return orole === 'worker' ? 'customer' : 'worker';
+}
+function callRoleFor(c, uid) {
+  if (!c) return 'customer';
+  if (c.callerId === uid && c.fromRole) return c.fromRole;
+  if (c.calleeId === uid && c.toRole) return c.toRole;
+  const otherId = c.callerId === uid ? c.calleeId : c.callerId;
+  const op = db.profiles.find(p => p.id === otherId);
+  const orole = op ? op.role : 'customer';
+  return orole === 'worker' ? 'customer' : 'worker';
+}
 // Customer mode ka pata: pehle cust* fields (worker ne Customer ban kar bhara ho),
 // warna worker wale main address fields (wahi ghar, wahi banda).
 function custAddrOf(p) { if (!p) return { province: '', city: '', mohalla: '', mohallaStreet: '' }; const c = (p.custProvince || p.custCity || p.custMohalla || p.custMohallaStreet) ? { province: p.custProvince || '', city: p.custCity || '', mohalla: p.custMohalla || '', mohallaStreet: p.custMohallaStreet || '' } : { province: p.province || '', city: p.city || '', mohalla: p.mohalla || '', mohallaStreet: p.mohallaStreet || '' }; return c; }
@@ -681,6 +706,7 @@ const routes = {
     // Offline queue dedupe: agar yehi clientMsgId pehle se bheja ja chuka hai to dobara save na karein (reconnect par duplicate na aaye).
     if (b.clientMsgId) { const dup = db.messages.find(x => x.fromId === me.id && x.clientMsgId === b.clientMsgId); if (dup) return { ok: true, message: dup, dup: true }; }
     const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, listened: 0, status: 'sent', createdAt: now() };
+    m.fromRole = _meEff; m.toRole = _toEff; // ROLE TAG: is thread ka role (recipient ke liye)
     db.messages.push(m); saveDb();
     // DOUBLE TICK (3 Dec 2026): notification (FCM ya web push) deliver hote hi message 'delivered' —
     // warna band app wale bande ko notification milne par bhi sender ko single tick dikhta tha
@@ -694,7 +720,9 @@ const routes = {
     // par 'delivered' SIRF tab jab banda usi waqt Online ho (lastSeen 45s window).
     // Offline ho to message 'sent' hi rahe (single grey); banda online aakar poll
     // kare to /api/unread use 'delivered' bana de ga.
-    sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    // Push SIRF tab jab recipient abhi usi role mein ho jis mein ye message aaya — warna hold
+    // (message khoyega nahi; sahi mode par switch karte hi inbox + badge mein aa jayega).
+    if (m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
@@ -743,9 +771,12 @@ const routes = {
   'GET /api/listinbox': (b, q) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const peerId = q.peerId;
-    let msgs = db.messages.filter(m => (m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id));
+    // ROLE GATE: role di ho to SIRF us role ke messages/calls — doosre role ki chat kabhi is
+    // thread mein na dikhe (warna inbox se chhupa message chat kholte hi dikh jaye ga).
+    const _role = (q.role === 'worker' || q.role === 'customer') ? q.role : '';
+    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role));
     let _chg = false; msgs.forEach(m => { if (m.toId === me.id && (!m.read || m.status !== 'read')) { m.read = 1; m.status = 'read'; _chg = true; } }); if (_chg) saveDb();
-    const calls = db.calls.filter(c => (c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
+    const calls = db.calls.filter(c => ((c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)) && (!_role || callRoleFor(c, me.id) === _role)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
     return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };
   },
   'GET /api/unread': (b) => {
@@ -754,19 +785,30 @@ const routes = {
     // app ka poll bina heartbeat ke header ke Offline se nahi milna chahiye, warna
     // sender ko Offline header ke saath double tick dikhta hai. App khulte hi
     // touchpresence foran lastSeen taza karta hai, to agla poll 'delivered' bana de ga.
-    let _dv = false; if (isOnlineProfile(me)) { db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent') { m.status = 'delivered'; _dv = true; } }); } if (_dv) saveDb();
-    const un = db.messages.filter(m => m.toId === me.id && !m.read);
-    const byPeer = {}; un.forEach(m => { byPeer[m.fromId] = (byPeer[m.fromId] || 0) + 1; });
+    // ROLE GATE: 'delivered' + unread + badge + banner — sab SIRF current mode ke messages ke liye.
+    // Doosre role ka message yahan ginna hi nahi — warna notification dikhe ga aur inbox mein
+    // message nahi (wahi confusion jo user ko hui). Mode switch karte hi agla poll use gin le ga.
+    const _myMode = curMode(me);
+    let _dv = false; if (isOnlineProfile(me)) { db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent' && msgRoleFor(m, me.id) === _myMode) { m.status = 'delivered'; _dv = true; } }); } if (_dv) saveDb();
+    const un = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) === _myMode);
+    const byPeer = {}; un.forEach(m => { const _k = m.fromId + ':' + msgRoleFor(m, me.id); byPeer[_k] = (byPeer[_k] || 0) + 1; });
     const latest = un.length ? un[un.length - 1] : null;
     const lp = latest ? db.profiles.find(p => p.id === latest.fromId) : null;
-    return { ok: true, total: un.length, byPeer, latest: latest ? { peerId: latest.fromId, peerName: lp ? lp.fullName : '', kind: latest.kind, text: latest.text || '', createdAt: latest.createdAt } : null };
+    return { ok: true, total: un.length, byPeer, latest: latest ? { peerId: latest.fromId, peerName: lp ? lp.fullName : '', kind: latest.kind, text: latest.text || '', createdAt: latest.createdAt, role: msgRoleFor(latest, me.id) } : null };
   },
   'GET /api/inboxlist': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    const peers = {}; db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (other && other !== me.id) peers[other] = m; });
-    // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye.
-    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (other && other !== me.id && !peers[other]) peers[other] = { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt }; });
-    return { ok: true, chats: Object.entries(peers).map(([id, last]) => ({ peer: pubProfile(db.profiles.find(p => p.id === id)), last })) };
+    // Thread key = peer + role (mere liye is thread ka role). Ek hi peer se dono roles ki
+    // alag threads ho sakti hain (dual-role peer) — is liye peer se group nahi, peer+role se.
+    // SIRF current mode ki threads wapas — doosre role ki thread yahan se kabhi nahi milti.
+    const _myMode = curMode(me);
+    const threads = {};
+    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k] || m.createdAt >= (threads[k].last.createdAt || 0)) threads[k] = { peerId: other, role: r, last: m }; });
+    // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye (us call ke role mein).
+    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) threads[k] = { peerId: other, role: r, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; });
+    const chats = Object.values(threads).map(t => ({ peer: pubProfile(db.profiles.find(p => p.id === t.peerId)), role: t.role, last: t.last }));
+    chats.sort((a, c2) => ((c2.last && c2.last.createdAt) || 0) - ((a.last && a.last.createdAt) || 0));
+    return { ok: true, chats };
   },
   // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
   'POST /api/startcall': (b) => {
@@ -776,14 +818,14 @@ const routes = {
     if (b.toId === me.id) return { ok: false, error: 'Apne aap ko call nahi kar sakte.' };
     // DUAL ROLE: call ki pabandi bhi CURRENT MODE par.
     if (!isOwnerAccount(me) && curMode(me) === 'worker' && curMode(_to) === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
-    const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now() };
+    const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now(), fromRole: curMode(me), toRole: curMode(_to) };
     db.calls.push(c); saveDb();
-    sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/', type: 'call', peerId: me.id, peerName: me.fullName || '', callId: c.id }).catch(() => {});
+    if (c.toRole === curMode(_to)) sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/', type: 'call', peerId: me.id, peerName: me.fullName || '', callId: c.id }).catch(() => {});
     return { ok: true, call: c };
   },
   'GET /api/getincomingcall': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    const c = db.calls.filter(x => x.calleeId === me.id && x.state === 'ringing' && now() - x.createdAt < 60000).pop();
+    const c = db.calls.filter(x => x.calleeId === me.id && x.state === 'ringing' && now() - x.createdAt < 60000 && callRoleFor(x, me.id) === curMode(me)).pop();
     return { ok: true, call: c ? { ...c, caller: pubProfile(db.profiles.find(p => p.id === c.callerId)) } : null };
   },
   'GET /api/pollcall': (b, q) => {

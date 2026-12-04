@@ -163,10 +163,10 @@ function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'applicati
 function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 128 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
 // Body cap 128 MB: 80 MB video base64 mein ~112 MB banta hai + JSON overhead — 50 MB photo (~67 MB base64) aur 80 MB video dono ke liye zaroori hai. Is se chhota cap in limits ko tod deta.
 function auth(req, b) { const t = (b && b.token) || (req && req.headers && req.headers['x-token']); if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
-function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return rest; }
+function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return { ...rest, isOwner: isOwnerAccount(p) ? 1 : 0 }; } // isOwner: inbox peer objects also carry it (chat header, v2)
 function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cnicFront, cnicBack, ...rest } = p; return rest; } // apni profile: CNIC number sirf khud ko dikhta hai, kisi aur ko nahi
 // Worker list/profile seen by others: NEVER show email or contact number — only location.
-function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return rest; }
+function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return { ...rest, isOwner: isOwnerAccount(p) ? 1 : 0 }; } // isOwner: chat header shows 'Rozgar Pakistan Owner' (v2, 4 Dec 2026)
 // Work post as seen by the client: counts only, never the raw likes/comments arrays.
 function pubPost(p, me) { if (!p) return null; return { id: p.id, userId: p.userId, authorName: p.authorName, authorPhoto: p.authorPhoto, photo: p.photo, caption: p.caption, privacy: p.privacy || 'public', isMine: !!(me && p.userId === me.id), likeCount: (p.likes || []).length, likedByMe: !!(me && (p.likes || []).indexOf(me.id) >= 0), commentCount: (p.comments || []).length, createdAt: p.createdAt }; }
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
@@ -1151,6 +1151,19 @@ const routes = {
   },
   // ---------- owner (PIN: env OWNER_PIN, or the in-app PIN stored hashed in db.settings) ----------
   'GET /api/ownerstatus': () => ({ ok: true, pinSet: ownerPinSet() }),
+  'POST /api/ownerpinlogin': (b) => {
+    // Owner app v2 (?app=owner&ownerv=2): NO login screen — the Owner PIN is the credential.
+    // A correct PIN mints a normal session token for the Owner account (rozgerpakistan@gmail.com)
+    // so the Owner can chat from the panel; without a token /api/sendinboxmessage refuses with
+    // 'Login karein.'. Same privilege the PIN already grants (full adminpanel) — nothing new is
+    // exposed, and no new PIN is invented. Token is session-only on the client (no Remember Me).
+    if (!ownerPinOk(b.pin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const owner = db.profiles.find(p => isOwnerAccount(p));
+    if (!owner) return { ok: false, error: 'Owner account nahi mila.' };
+    if (owner.deletedAt) return { ok: false, error: 'Owner account delete hai.' };
+    const token = uid(); db.sessions[token] = { profileId: owner.id, createdAt: now() }; saveDb();
+    return { ok: true, token, profile: pubOwnProfile(owner) };
+  },
   'POST /api/setownerpin': (b) => {
     if (ownerPinSet()) return { ok: false, error: 'Owner PIN pehle se set hai — panel se Change PIN use karein.' };
     const pin = String(b.pin || ''), confirm = String(b.confirmPin || '');

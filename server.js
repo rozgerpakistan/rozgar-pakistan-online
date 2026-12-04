@@ -177,31 +177,46 @@ function blockSuspended(p) { if (!p) return null; if (p.deletedAt) return 'Ye ac
 let nodemailer = null; try { nodemailer = require('nodemailer'); } catch (e) { /* Suga par npm install se aata hai; na ho to baqi provider chalte hain */ }
 
 // --- HTTPS email API (Brevo, Resend, SendGrid). Gmail SMTP (Suga par test nahi hua) aakhir mein. ---
-async function sendEmailSmtp(to, subject, text) {
+async function sendEmailSmtp(to, subject, text, html) {
   if (!process.env.SMTP_PASS || !nodemailer) return false;
   try {
     const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: db.settings.appEmail, pass: process.env.SMTP_PASS } });
-    await tr.sendMail({ from: 'Rozgar Pakistan <' + db.settings.appEmail + '>', to, subject, text });
+    const mail = { from: 'Rozgar Pakistan <' + db.settings.appEmail + '>', to, subject, text };
+    if (html) mail.html = html;
+    await tr.sendMail(mail);
     return true;
   } catch (e) { console.log('[SMTP fail]', e && e.message); return false; }
 }
-async function sendEmailHttps(to, subject, text) {
+// OTP email ka HTML hissa — sirf inline CSS, koi bahar ki tasveer/link nahi.
+// Plain-text hissa bilkul waisa hi rehta hai jaisa pehle tha.
+function otpEmailHtml(code) {
+  return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">'
+    + '<div style="max-width:480px;margin:0 auto;padding:24px 16px;">'
+    + '<div style="background:#ffffff;border-radius:12px;padding:32px 24px;text-align:center;">'
+    + '<div style="font-size:24px;font-weight:bold;color:#1b5e20;">Rozgar Pakistan</div>'
+    + '<div style="margin:8px 0 20px;font-size:15px;color:#555555;">Aap ka verification code</div>'
+    + '<div style="font-size:40px;font-weight:bold;letter-spacing:8px;color:#111111;background:#f0f7f0;border:1px dashed #1b5e20;border-radius:10px;padding:14px 8px;">' + code + '</div>'
+    + '<div style="margin:20px 0 8px;font-size:15px;color:#333333;">Ye code 20 minute tak valid hai.</div>'
+    + '<div style="font-size:13px;color:#888888;">Agar aap ne ye code nahi manga to is email ko ignore karein.</div>'
+    + '</div></div></body></html>';
+}
+async function sendEmailHttps(to, subject, text, html) {
   const payload = JSON.stringify({ to, subject, text });
   const key = process.env.BREVO_API_KEY;
   if (key) {
-    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ sender: { name: 'Rozgar Pakistan', email: db.settings.appEmail }, to: [{ email: to }], subject, textContent: text }) });
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ sender: { name: 'Rozgar Pakistan', email: db.settings.appEmail }, to: [{ email: to }], subject, textContent: text }, html ? { htmlContent: html } : {})) });
     return r.ok;
   }
   if (process.env.RESEND_API_KEY) {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Rozgar Pakistan <' + db.settings.appEmail + '>', to: [to], subject, text }) });
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ from: 'Rozgar Pakistan <' + db.settings.appEmail + '>', to: [to], subject, text }, html ? { html } : {})) });
     return r.ok;
   }
   // SendGrid (free 100/day): Gmail ko Single Sender ke tor par verify karein — domain nahi chahiye.
   if (process.env.SENDGRID_API_KEY) {
-    const r = await fetch('https://api.sendgrid.com/v3/mail/send', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.SENDGRID_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ personalizations: [{ to: [{ email: to }] }], from: { email: db.settings.appEmail, name: 'Rozgar Pakistan' }, subject, content: [{ type: 'text/plain', value: text }] }) });
+    const r = await fetch('https://api.sendgrid.com/v3/mail/send', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.SENDGRID_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ personalizations: [{ to: [{ email: to }] }], from: { email: db.settings.appEmail, name: 'Rozgar Pakistan' }, subject, content: html ? [{ type: 'text/plain', value: text }, { type: 'text/html', value: html }] : [{ type: 'text/plain', value: text }] }) });
     return r.ok;
   }
-  if (process.env.SMTP_PASS) return await sendEmailSmtp(to, subject, text);
+  if (process.env.SMTP_PASS) return await sendEmailSmtp(to, subject, text, html);
   return false;
 }
 
@@ -645,7 +660,7 @@ const routes = {
     const code = String(Math.floor(100000 + Math.random() * 900000));
     db.otps = db.otps.filter(o => o.email !== email);
     db.otps.push({ email, code: sha(code), expiresAt: now() + OTP_MINUTES * 60 * 1000 }); saveDb();
-    const sent = await sendEmailHttps(email, 'Rozgar Pakistan verification code', 'Aap ka Rozgar Pakistan verification code: ' + code + '\nYe code 20 minute tak valid hai.');
+    const sent = await sendEmailHttps(email, 'Rozgar Pakistan verification code', 'Aap ka Rozgar Pakistan verification code: ' + code + '\nYe code 20 minute tak valid hai.', otpEmailHtml(code));
     if (!sent) {
       if (ALLOW_TEST_OTP) { console.log('[TEST OTP] ' + email + ' -> ' + code + ' (sirf local test mode mein log mein; production mein kabhi client ko nahi bheja jata)'); return { ok: true, sent: false, note: 'Email provider set nahi — code server log mein hai (test mode).' }; }
       return { ok: false, error: 'Email bhejne wala provider set nahi hai (Brevo/Resend/SendGrid API key ya Gmail App Password). Owner se kahein ke wo key lagayein.' };

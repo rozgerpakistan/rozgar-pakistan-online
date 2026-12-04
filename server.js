@@ -824,7 +824,13 @@ const routes = {
     const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
     // Owner se chat: blocked/suspended banda Owner ko message kar sakta hai (Help Centre/chat), aur Owner blocked/suspended bande ko jawaab de sakta hai. Baaki sab ke liye block/suspend band hai.
     const _ownerChat = isOwnerAccount(me) || isOwnerAccount(to);
-    const _s1 = blockSuspended(me); if (_s1 && !_ownerChat) return { ok: false, error: _s1 };
+    const _s1 = blockSuspended(me);
+    // MODE-AWARE SEND GATE (4 Dec 2026): block/suspend sirf WORKER side par hai.
+    // Customer mode mein blocked/suspended banda verified worker ko message kar sakta hai
+    // (uski customer side poori tarah chalti rehti hai); Worker mode mein message band rehta hai.
+    // Delete hua account kabhi nahi — us par customer-mode chhoot nahi.
+    const _custGate = _s1 && !_ownerChat && !me.deletedAt && curMode(me) === 'customer';
+    if (_s1 && !_ownerChat && !_custGate) return { ok: false, error: _s1 };
     if (isSuspended(to) && !isOwnerAccount(me)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
     if (to.blocked && !isOwnerAccount(me)) return { ok: false, error: 'Woh account block hai.' };
     if (to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
@@ -1149,6 +1155,8 @@ const routes = {
     db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: _person, targetId: _tgt ? _tgt.id : '', targetName: _tgt ? _tgt.fullName : '', text: String(b.text || ''), createdAt: now() });
     saveDb(); return { ok: true };
   },
+  // HELP CENTRE (4 Dec 2026): read-only, no PIN — lets the user-side app learn the Owner's profile id so a help chat (text + photo) can be sent through the existing chat stack. Exposes nothing sensitive: the Owner's name is already public in worker lists and the id is opaque.
+  'GET /api/ownerid': () => { const o=(db.profiles||[]).find(p=>isOwnerAccount(p)); if(!o) return { ok:false, error:'Owner nahi mila.' }; return { ok:true, ownerId:o.id, ownerName:o.fullName||'' }; },
   // ---------- owner (PIN: env OWNER_PIN, or the in-app PIN stored hashed in db.settings) ----------
   'GET /api/ownerstatus': () => ({ ok: true, pinSet: ownerPinSet() }),
   'POST /api/ownerpinlogin': (b) => {

@@ -864,6 +864,14 @@ const routes = {
     const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, listened: 0, status: 'sent', createdAt: now() };
     m.fromRole = _meEff; m.toRole = _toEff; // ROLE TAG: is thread ka role (recipient ke liye)
     db.messages.push(m); saveDb();
+    // HELP CENTRE (4 Dec 2026): pehli help message par Owner ke liye report row banao —
+    // pehle ye sirf client karta tha (helpFirstMsgReport), is liye offline bheji gayi pehli
+    // message ki report kabhi nahi banti thi aur thread Owner panel ki Help Centre list mein
+    // kabhi nahi aata tha. Server yahan ek dafa banata hai (sender ke liye sirf ek).
+    if (isOwnerAccount(to) && !(db.reports || []).some(r => r.by === me.id && !(r.person || '').trim() && !r.targetId)) {
+      const _prior = db.messages.some(x => x.id !== m.id && ((x.fromId === me.id && x.toId === to.id) || (x.fromId === to.id && x.toId === me.id)));
+      if (!_prior) { if (!db.reports) db.reports = []; db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: '', targetId: '', targetName: '', text: String(m.text || ''), createdAt: now() }); saveDb(); }
+    }
     // DOUBLE TICK (3 Dec 2026): notification (FCM ya web push) deliver hote hi message 'delivered' —
     // warna band app wale bande ko notification milne par bhi sender ko single tick dikhta tha
     // (pehle push ka result phenk diya jata tha; 'delivered' sirf /api/unread par banta tha,
@@ -1162,6 +1170,10 @@ const routes = {
     if (!db.reports) db.reports = [];
     const _person = String(b.person || '').trim();
     const _tgt = b.targetId ? (db.profiles.find(p => p.id === b.targetId) || null) : (_person ? db.profiles.find(p => p.fullName.toLowerCase() === _person.toLowerCase() || p.email.toLowerCase() === _person.toLowerCase() || (p.mobile && normPhone(p.mobile) === normPhone(_person))) : null);
+    // HELP CENTRE DEDUPE (4 Dec 2026): ek sender ki help report sirf ek — server bhi pehli
+    // help message par report banata hai (upar sendinboxmessage), is liye client ki dobara
+    // post yahan ruk jati hai. Normal reports (person/target wali) par koi asar nahi.
+    if (!_person && !_tgt && (db.reports || []).some(r => r.by === me.id && !(r.person || '').trim() && !r.targetId)) return { ok: true };
     db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: _person, targetId: _tgt ? _tgt.id : '', targetName: _tgt ? _tgt.fullName : '', text: String(b.text || ''), createdAt: now() });
     saveDb(); return { ok: true };
   },
@@ -1230,6 +1242,32 @@ const routes = {
     return { ok: true, pending, bad, reports, users: db.profiles.filter(p => !p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }), deleted: db.profiles.filter(p => p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
   },
   'GET /api/adminthread': (b, q) => { if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; const _a = String(q.a || ''), _c = String(q.b || ''); if (!_a || !_c) return { ok: false, error: 'IDs chahiye.' }; const msgs = (db.messages || []).filter(m => ((m.fromId === _a && m.toId === _c) || (m.fromId === _c && m.toId === _a))).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).map(m => ({ id: m.id, fromId: m.fromId, toId: m.toId, kind: m.kind, text: m.text || '', duration: m.duration || 0, createdAt: m.createdAt })); return { ok: true, messages: msgs }; },
+  // HELP CENTRE THREADS (4 Dec 2026): Owner panel ki 🎧 list. Help thread = /api/report row
+  // jisme person:'' aur koi target nahi (pehli help message). PIN-gated; sirf Owner ko
+  // sender ka mobile dikhta hai (adminpanel jaisa). unread = sender se Owner ko aaye
+  // na-parhe messages (read flag — thread kholte hi listinbox read mark karta hai).
+  'GET /api/adminhelpthreads': (b, q) => {
+    if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const owner = findOwner(); if (!owner) return { ok: false, error: 'Owner nahi mila.' };
+    const firstAt = {};
+    (db.reports || []).forEach(r => { if (!r.targetId && !(r.person || '').trim() && r.by && r.by !== owner.id) { if (!firstAt[r.by] || (r.createdAt || 0) < firstAt[r.by]) firstAt[r.by] = r.createdAt || 0; } });
+    const threads = Object.keys(firstAt).map(id => {
+      const p = db.profiles.find(x => x.id === id);
+      if (!p || p.deletedAt) return null;
+      const msgs = (db.messages || []).filter(m => (m.fromId === id && m.toId === owner.id) || (m.fromId === owner.id && m.toId === id)).sort((a, c2) => (a.createdAt || 0) - (c2.createdAt || 0));
+      if (!msgs.length) return null;
+      const last = msgs[msgs.length - 1];
+      let role = null;
+      for (let i = msgs.length - 1; i >= 0; i--) { if (msgs[i].fromId === id && msgs[i].fromRole) { role = msgs[i].fromRole; break; } }
+      if (!role) role = (p.role === 'worker') ? 'worker' : 'customer';
+      let ownerRole = '';
+      if (last.fromId === id && last.toRole) ownerRole = last.toRole;
+      else if (last.fromId === owner.id && last.fromRole) ownerRole = last.fromRole;
+      return { senderId: id, name: p.fullName || '', role, mobile: p.mobile || '', facePhoto: p.facePhoto || '', lastText: last.text || '', lastKind: last.kind || 'text', lastAt: last.createdAt || 0, lastFromId: last.fromId || '', unread: msgs.filter(m => m.fromId === id && m.toId === owner.id && !m.read).length, ownerRole, firstAt: firstAt[id] || 0 };
+    }).filter(Boolean);
+    threads.sort((a, c2) => ((c2.lastAt || 0) - (a.lastAt || 0)));
+    return { ok: true, threads };
+  },
   'POST /api/adminreviewverification': (b) => {
     if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };

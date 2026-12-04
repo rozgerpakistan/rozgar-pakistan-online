@@ -1151,7 +1151,7 @@ const routes = {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (!db.reports) db.reports = [];
     const _person = String(b.person || '').trim();
-    const _tgt = _person ? db.profiles.find(p => p.fullName.toLowerCase() === _person.toLowerCase() || p.email.toLowerCase() === _person.toLowerCase() || (p.mobile && normPhone(p.mobile) === normPhone(_person))) : null;
+    const _tgt = b.targetId ? (db.profiles.find(p => p.id === b.targetId) || null) : (_person ? db.profiles.find(p => p.fullName.toLowerCase() === _person.toLowerCase() || p.email.toLowerCase() === _person.toLowerCase() || (p.mobile && normPhone(p.mobile) === normPhone(_person))) : null);
     db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: _person, targetId: _tgt ? _tgt.id : '', targetName: _tgt ? _tgt.fullName : '', text: String(b.text || ''), createdAt: now() });
     saveDb(); return { ok: true };
   },
@@ -1205,6 +1205,7 @@ const routes = {
     const reports = (db.reports || []).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', byEmail: r.byEmail || (db.profiles.find(p => p.id === r.by) || {}).email || '', byMobile: r.byMobile || (db.profiles.find(p => p.id === r.by) || {}).mobile || '' }));
     return { ok: true, pending, bad, reports, users: db.profiles.filter(p => !p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }), deleted: db.profiles.filter(p => p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
   },
+  'GET /api/adminthread': (b, q) => { if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; const _a = String(q.a || ''), _c = String(q.b || ''); if (!_a || !_c) return { ok: false, error: 'IDs chahiye.' }; const msgs = (db.messages || []).filter(m => ((m.fromId === _a && m.toId === _c) || (m.fromId === _c && m.toId === _a))).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).map(m => ({ id: m.id, fromId: m.fromId, toId: m.toId, kind: m.kind, text: m.text || '', duration: m.duration || 0, createdAt: m.createdAt })); return { ok: true, messages: msgs }; },
   'POST /api/adminreviewverification': (b) => {
     if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     const p = db.profiles.find(x => x.id === b.profileId); if (!p) return { ok: false };

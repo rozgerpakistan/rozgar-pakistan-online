@@ -575,8 +575,11 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function tickImg(big){return '<img class="tick" src="blue-tick-v2.png" alt="✓">'}
 /* ---- name status (v3 simple style): naam ke saath EK chhota status, kabhi do nahi ---- */
 function suspLeftText(u){var ms=(u.suspendedUntil||0)-Date.now();if(ms<=0)return '';if(ms>86400000)return 'Suspend · '+Math.floor(ms/86400000)+' days left';var h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return 'Suspend · '+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s left'}
-function nameStatusOnly(p){if(!p)return '';if(p.blocked)return ' <span class="namestatus" style="color:#d92d20">⛔ Block</span>';if(p.suspendedUntil&&p.suspendedUntil>Date.now())return ' <span class="namestatus">⏳ <span data-susuntil="'+p.suspendedUntil+'">'+suspLeftText(p)+'</span></span>';if(curMode(p)==='worker'&&p.verified)return ' '+tickImg(true);if(curMode(p)==='worker'&&p.verifyPending)return ' <span class="namestatus">⏳ Pending</span>';if(curMode(p)==='worker')return ' <b style="color:#d92d20">'+t('notVerified')+'</b>';return ''}
-function nameHtml(p){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+nameStatusOnly(p)}
+/* nameStatusOnly(p, modeOv) — modeOv = is thread mein dusri taraf wala kis mode se bol raha
+   hai ('worker'/'customer'). Jab diya ho to tick/Pending/Not-Verified usi mode se tay hota hai,
+   profile ke current mode se nahi — customer-mode sender recipient ko PLAIN customer dikhe. */
+function nameStatusOnly(p,modeOv){if(!p)return '';if(p.blocked)return ' <span class="namestatus" style="color:#d92d20">⛔ Block</span>';if(p.suspendedUntil&&p.suspendedUntil>Date.now())return ' <span class="namestatus">⏳ <span data-susuntil="'+p.suspendedUntil+'">'+suspLeftText(p)+'</span></span>';var _m=(modeOv==='worker'||modeOv==='customer')?modeOv:curMode(p);if(_m==='worker'&&p.verified)return ' '+tickImg(true);if(_m==='worker'&&p.verifyPending)return ' <span class="namestatus">⏳ Pending</span>';if(_m==='worker')return ' <b style="color:#d92d20">'+t('notVerified')+'</b>';return ''}
+function nameHtml(p,modeOv){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+nameStatusOnly(p,modeOv)}
 /* Suspend countdown: har second text update; khatam ho to view dobara render (tick wapas aa jata hai). */
 function tickSuspTimers(){var now=Date.now(),expired=false;var els=document.querySelectorAll('[data-susuntil]');for(var i=0;i<els.length;i++){var until=+els[i].getAttribute('data-susuntil');if(until<=now){expired=true;continue}els[i].textContent=suspLeftText({suspendedUntil:until})}if(expired&&(view==='home'||view==='verify'||view==='profile'))render()}
 function timeAgo(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+(m===1?' minute ago':' minutes ago');const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d+(d===1?' day ago':' days ago')}
@@ -991,6 +994,11 @@ function peerRoleOf(id){
   return null;
 }
 function openWorker(id){
+  /* CUSTOMER-MODE THREAD (4 Dec 2026): chat se khula profile — agar dusri taraf wala is thread
+     mein customer mode se bol raha hai to uska worker profile NA khule (uska tick/trade/
+     experience/number recipient ko dikhna hi nahi chahiye). Customer ke naam par tap = kuch
+     nahi, usi rule se. Trade list / home se khulna waisa ka waisa. */
+  if(view==='chat'){var _pm=threadPeerMode(id);if(_pm==='customer')return;}
   /* CHAT HEADER NAME TAP RULE: sirf WORKER ka profile khulta hai. CUSTOMER ke
      naam/avatar par tap = BILKUL kuch nahi (no view change, no popup, no toast).
      Role unknown ho (misal: inbox se chat khula, profile abhi fetch ho raha hai)
@@ -2115,6 +2123,32 @@ function chatRoleOf(c){
   }
   return curMode(me);
 }
+/* THREAD PEER MODE (4 Dec 2026, customer-mode identity fix): dusri taraf wala is thread mein
+   kis mode se bol raha hai. Server har thread ke saath peerMode bhejta hai (peer ke taaza
+   message ka fromRole/toRole). Purani thread / cached messages ke liye aakhri message ke tag se,
+   warna peer profile ke current mode se. Isko profile ke mode se upar rakha gaya hai kyun ke
+   profile ka mode stale ya ghalat-profile wala ho sakta hai — thread ka tag hi sach hai. */
+function peerModeOf(c){
+  if(!c) return 'customer';
+  if(c.peerMode==='worker'||c.peerMode==='customer') return c.peerMode;
+  var l=c.last||{}; var p=c.peer||{};
+  if(l.fromId&&p.id){ if(l.fromId===p.id&&l.fromRole) return l.fromRole; if(l.toId===p.id&&l.toRole) return l.toRole; }
+  return curMode(p);
+}
+function peerModeFromMsgs(msgs,peerId){
+  if(!Array.isArray(msgs)||!peerId) return null;
+  for(var i=msgs.length-1;i>=0;i--){var m=msgs[i];if(!m)continue;
+    if(m.fromId===peerId&&m.fromRole) return m.fromRole;
+    if(m.toId===peerId&&m.toRole) return m.toRole;}
+  return null;
+}
+function threadPeerMode(peerId){
+  var c=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peerId&&chatRoleOf(x)===chatRole});
+  if(c) return peerModeOf(c);
+  var c2=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peerId});
+  if(c2) return peerModeOf(c2);
+  return null;
+}
 function inboxChatAllowed(c){
   if(!c||!c.peer||!me) return false;
   if(c.peer.id===me.id) return false;
@@ -2157,8 +2191,8 @@ function inboxFiltered(){
     return true});
 }
 function inboxRowHtml(c){
-  const p=c.peer;const _r=chatRoleOf(c);const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);
-  return '<div class="listitem" onclick="openChat(\''+p.id+'\',false,null,\''+_r+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p)+'</div>'+(curMode(p)==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
+  const p=c.peer;const _r=chatRoleOf(c);const _pm=peerModeOf(c);const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);
+  return '<div class="listitem" onclick="openChat(\''+p.id+'\',false,null,\''+_r+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p,_pm)+'</div>'+(_pm==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
 }
 function inboxListHtml(){
   var list=inboxFiltered();
@@ -2235,14 +2269,15 @@ let ownerChatMode=false; /* SHARED Owner text-only chat flag — bad-review / re
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function isOwnerPeer(p){return !!(p&&(p.isOwner===1||p.isOwner===true||(p.email&&String(p.email).toLowerCase()==='rozgerpakistan@gmail.com')))} /* Owner chat: header shows 'Rozgar Pakistan Owner' (server sends isOwner on peer profiles; email fallback covers own-profile objects). Name/tick anywhere else unchanged. */
-function chatHeadHtml(p,online){
+function chatHeadHtml(p,online,modeOv){
   const _op=isOwnerPeer(p);
-  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+(_op?t('ownerChatName'):esc(p.fullName))+(_op?'':(curMode(p)==='worker'&&p.verified?' '+tickImg(true):''))+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
+  var _m=(modeOv==='worker'||modeOv==='customer')?modeOv:curMode(p);
+  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+(_op?t('ownerChatName'):esc(p.fullName))+(_op?'':(_m==='worker'&&p.verified?' '+tickImg(true):''))+'</div><div class="wa-status" id=\"chatPeerStatus\">'+(online?'<span class="onlinedot"></span>':'')+(online?t('online'):t('offline'))+'</div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 /* SHARED Owner text-only composer (bad-review / report / headphone flows): text + Send only — NO mic, NO attach, NO camera, NO location, NO emoji. */
 function ownerTextOnlyComposer(){return '<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.keyCode===13)sendMsg()"></div><button class="micbtn" id="ownerSendBtn" title="'+t('send')+'" onclick="sendMsg()" style="background:#1d7a44;display:flex;align-items:center;justify-content:center">'+WA_SVG.send+'</button></div>'}
-function chatHtmlFull(p,msgs,online){
-  return '<div class="card wa-chatcard">'+chatHeadHtml(p,online)
+function chatHtmlFull(p,msgs,online,modeOv){
+  return '<div class="card wa-chatcard">'+chatHeadHtml(p,online,modeOv)
   +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
   +(ownerChatMode?ownerTextOnlyComposer():'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>')
   +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="Pause" onclick="pauseVoiceRec()"><span class="rp-in">'+WA_SVG.pauseBtn+'<span>Pause</span></span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
@@ -2267,7 +2302,9 @@ async function renderChat(app){
   const msgs0=cached?cached.msgs:[];
   const online0=cached?!!cached.online:false;
   /* 1) INSTANT PAINT — koi await nahi: cached chat ya header+composer+skeleton foran dikhao. */
-  app.innerHTML=chatHtmlFull(p,chatMsgsWithQueued(msgs0),online0);
+  /* thread peer mode: is thread mein dusri taraf wala kis mode se bol raha hai — tick isi se tay hota hai */
+  var _pm0=null;var _tc=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===idAtStart&&chatRoleOf(x)===chatRole});if(_tc)_pm0=peerModeOf(_tc);if(!_pm0)_pm0=peerModeFromMsgs(msgs0,idAtStart);if(!_pm0)_pm0=curMode(p);
+  app.innerHTML=chatHtmlFull(p,chatMsgsWithQueued(msgs0),online0,_pm0);
   const _mn2=document.querySelector('main');if(_mn2)_mn2.classList.add('chatmain');
   document.body.classList.add('chatlocked');
   window.scrollTo(0,0);
@@ -2287,7 +2324,7 @@ async function renderChat(app){
   chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole};saveChatSnap(idAtStart);
   /* 3) PATCH — sirf header + messages; composer/recBar/camera/call overlay chhoo nahi (recording na toote). */
   const head=document.querySelector('.wa-head');
-  if(head)head.outerHTML=chatHeadHtml(p,chatPeerOnline);
+  if(head){var _pm1=peerModeFromMsgs(msgs,idAtStart)||_pm0;head.outerHTML=chatHeadHtml(p,chatPeerOnline,_pm1);}
   window.scrollTo(0,0);
   const box=document.getElementById('chatBox');
   if(box){box.innerHTML=chatHtml(chatMsgsWithQueued(msgs));box.scrollTop=box.scrollHeight;alignVoicePills();}

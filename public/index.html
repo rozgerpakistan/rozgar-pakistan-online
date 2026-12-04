@@ -77,6 +77,8 @@ body.dark .actbtn.on svg{stroke:#7db8ff}
 button{touch-action:manipulation}
 .rolebox{min-height:56px;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 .err{color:var(--red);font-size:13px;font-weight:700;min-height:0;margin:0 0 2px}
+.err.ok{color:#0b7a3e}
+#vOtp:disabled,#eOtp:disabled{background:#eef2ee;color:#6b7280;cursor:not-allowed}
 .btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:13px 14px;font-size:17px;width:100%;margin-top:10px;cursor:pointer;font-weight:700}
 .btn.dark{background:var(--acc2)}
 .btn.orange{background:var(--orange);font-size:18px;padding:15px}
@@ -728,7 +730,7 @@ function isColdStart(){try{if(sessionStorage.getItem('rp_alive'))return false;se
 function setVerifyRole(r){verifyRole=r;try{document.querySelectorAll('.rolebox').forEach(function(b,i){b.classList.toggle('on',(r==='worker')===(i===0))})}catch(e){}render()}
 function setSignupRole(r){saveSignupDraft();signupRole=r;signupStep=2;render()}
 function backSignupStep(){saveSignupDraft();signupStep=1;signupRole='';render()}
-function fieldErr(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||''}
+function fieldErr(id,msg){const e=document.getElementById(id);if(e){e.classList.remove('ok');e.textContent=msg||''}}
 /* Verification form: server ke per-field errors ko usi field par dikhayein — CNIC dup -> CNIC field par 'Already Use', mobile dup -> mobile field par 'Already Account'. Returns true agar map ho gaya. */
 function verifyFieldErr(r){if(!r||r.ok)return false;if(r.field==='cnicNumber'){fieldErr('eVCnicNum',r.error||t('alreadyUse'));fieldErr('eVSubmit','');fieldErr('ePSave','');return true}if(r.field==='mobile'){fieldErr('eVMobile',r.error||'Already Account');fieldErr('eVSubmit','');fieldErr('ePSave','');return true}return false}
 
@@ -801,7 +803,7 @@ function authHtml(){
   if(L||S2)h+='<button class="btn" style="border-radius:28px;padding:15px" onclick="'+(L?'doLogin()':'doSignup()')+'">'+(L?t('login'):t('signup'))+'</button>';
   h+='<p style="text-align:center;margin-top:14px">'+(L?t('noAcc'):t('haveAcc'))+' <span class="link" onclick="saveSignupDraft();authMode=\''+(L?'signup':'login')+'\';signupRole=\'\';signupStep=1;render()">'+(L?t('signup'):t('login'))+'</span></p>';
   h+='<div class="divider"></div><p class="small" style="text-align:center"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p>';
-  h+='<p class="small" style="text-align:center">rozgerpakistan@gmail.com</p></div>';
+  h+='</div>';
   return h;
 }
 async function doSignup(){
@@ -1044,9 +1046,9 @@ function verifyFormHTML(){
   +(isW?'<div class="fieldrow"><label>'+t('bio')+'</label>'+listenBtn('Apne baare mein mukhtasar likhein, zyada se zyada 100 haroof')+'</div>'
     +'<textarea id="vBio" rows="2" maxlength="100" placeholder="'+t('bioPh')+'" oninput="bioCount(this,\'vBioCount\')">'+esc(me.bio||'')+'</textarea><div class="small" style="text-align:right"><span id="vBioCount">'+String((me.bio||'').length)+'/100</span></div>':'')
   +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein, us par code aayega')+'</div>'
-  +'<input id="vEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com"><div class="err" id="eVEmail"></div>'
+  +'<input id="vEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com" oninput="signupEmailChanged()"><div class="err" id="eVEmail"></div>'
   +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
-  +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err" id="eVOtp"></div>'
+  +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"'+(otpVerifiedFlag?' disabled':'')+'><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err'+(otpVerifiedFlag?' ok':'')+'" id="eVOtp">'+(otpVerifiedFlag?'✓ '+t('otpOk'):'')+'</div>'
   +'<p class="small">'+t('otpNote')+'</p>'
   +(isW?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'</div>'
     +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'</div></div>'
@@ -1084,9 +1086,9 @@ function signupFieldsHTML(){
   +(isW?'<div class="fieldrow"><label>'+t('bio')+'</label>'+listenBtn('Apne baare mein mukhtasar likhein, zyada se zyada 100 haroof')+'</div>'
     +'<textarea id="vBio" rows="2" maxlength="100" placeholder="'+t('bioPh')+'" oninput="bioCount(this,\'vBioCount\')">'+esc(sv.bio)+'</textarea><div class="small" style="text-align:right"><span id="vBioCount">'+String((sv.bio||'').length)+'/100</span></div>':'')
   +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein, us par code aayega')+'</div>'
-  +'<input id="vEmail" type="email" value="'+esc(sv.email)+'" placeholder="name@example.com"><div class="err" id="eVEmail"></div>'
+  +'<input id="vEmail" type="email" value="'+esc(sv.email)+'" placeholder="name@example.com" oninput="signupEmailChanged()"><div class="err" id="eVEmail"></div>'
   +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
-  +'<div class="otprow"><input id="vOtp" value="'+esc(sv.otp||'')+'" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err" id="eVOtp"></div>'
+  +'<div class="otprow"><input id="vOtp" value="'+esc(sv.otp||'')+'" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"'+(otpVerifiedFlag?' disabled':'')+'><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err'+(otpVerifiedFlag?' ok':'')+'" id="eVOtp">'+(otpVerifiedFlag?'✓ '+t('otpOk'):'')+'</div>'
   +'<p class="small">'+t('otpNote')+'</p>'
   +'<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
   +'<div class="pwrow"><input id="aPass" type="password" value="'+esc(sv.pass||'')+'" placeholder="'+t('atLeast')+'" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'aPass\',this)">👁️</button></div><div class="err" id="ePass"></div>'
@@ -1313,7 +1315,7 @@ function renderVerifyEdit(app){
   +'<input id="eMohalla" value="'+esc(me.mohalla||'')+'" placeholder="'+t('areaPh')+'" style="display:none;margin-top:8px" oninput="syncMohallaStreetRow(\'e\')">'
   +mohallaStreetRowHTML('e',!!(me.mohalla||''),me.mohallaStreet,false)
   +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label></div><input id="eEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com" oninput="editEmailChanged()"><div class="err" id="eEEmail"></div>'
-  +'<div id="eOtpRow" style="display:none"><div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label></div><div class="otprow"><input id="eOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="editOtpInput(this)"><button class="btn otpbtn" id="eOtpSendBtn" onclick="sendEditOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="eOtpTimerBox" style="display:none"></span></div><div class="err" id="eEOtp"></div><p class="small">'+t('newEmailOtp')+'</p></div>'
+  +'<div id="eOtpRow" style="display:none"><div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label></div><div class="otprow"><input id="eOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="editOtpInput(this)"'+(editOtpOk?' disabled':'')+'><button class="btn otpbtn" id="eOtpSendBtn" onclick="sendEditOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="eOtpTimerBox" style="display:none"></span></div><div class="err'+(editOtpOk?' ok':'')+'" id="eEOtp">'+(editOtpOk?'✓ '+t('otpOk'):'')+'</div><p class="small">'+t('newEmailOtp')+'</p></div>'
   +'<div class="fieldrow"><label>'+t('mobile')+' <span class="req">*</span></label></div><input id="eMobile" value="'+esc(me.mobile||'')+'" placeholder="03XX-XXXXXXX" inputmode="tel"><div class="err" id="eEMobile"></div>'
   +'<div class="err" id="eESubmit"></div>'
   +'<button class="btn" onclick="saveVerifyEdit()">'+t('saveChanges')+'</button>'
@@ -1323,12 +1325,12 @@ function editEmailChanged(){
   const v=(document.getElementById('eEmail')||{}).value||'';
   const changed=v.trim().toLowerCase()!==(me.email||'').trim().toLowerCase();
   const row=document.getElementById('eOtpRow');if(row)row.style.display=changed?'':'none';
-  if(changed){editOtpOk=false;editOtpEmail=''}else{editOtpOk=true}
+  if(changed){editOtpOk=false;editOtpEmail='';const ei=document.getElementById('eOtp');if(ei){ei.disabled=false;ei.value='';}fieldErr('eEOtp','');const b=document.getElementById('eOtpSendBtn'),box=document.getElementById('eOtpTimerBox');if(b){b.style.display='';b.textContent=t('sendOtpShort');b.disabled=false}if(box)box.style.display='none';clearInterval(editOtpTimer);}else{editOtpOk=true}
 }
 async function sendEditOtp(){
   const email=(document.getElementById('eEmail')||{}).value||'';
   if(!email||!email.includes('@')){fieldErr('eEEmail',t('reqEmail'));return}
-  editOtpEmail=email;
+  editOtpEmail=email;editOtpOk=false;const ei=document.getElementById('eOtp');if(ei){ei.disabled=false;ei.value='';}
   const btn=document.getElementById('eOtpSendBtn');if(btn)btn.disabled=true;
   const r=await api('/api/sendotpcode',{email});
   if(btn)btn.disabled=false;
@@ -1352,10 +1354,11 @@ function startEditOtpTimer(){
   },1000);
 }
 async function editOtpInput(inp){
+  if(inp.disabled)return;
   if(inp.value.length===6){
     const email=(document.getElementById('eEmail')||{}).value||'';
     const r=await api('/api/verifyotpcode',{email,code:inp.value});
-    if(r.ok){editOtpOk=true;fieldErr('eEOtp',t('otpOk'))}else{editOtpOk=false;fieldErr('eEOtp',r.error||t('wrongCode'))}
+    if(r.ok){editOtpOk=true;fieldErr('eEOtp','✓ '+t('otpOk'));const ev=document.getElementById('eEOtp');if(ev)ev.classList.add('ok');inp.disabled=true}else{editOtpOk=false;fieldErr('eEOtp',r.error||t('wrongCode'))}
   }
 }
 async function saveVerifyEdit(){
@@ -1393,10 +1396,22 @@ async function uploadFile(file,kind){
 }
 async function uploadCnic(inp,side){const f=inp.files[0];if(!f)return;if(!me){const d=await new Promise(function(res){var fr=new FileReader();fr.onload=function(){res(fr.result)};fr.readAsDataURL(f)});if(side==='F'){cnicFData=d;document.getElementById('cnicFPrev').textContent='✓ '+f.name}else{cnicBData=d;document.getElementById('cnicBPrev').textContent='✓ '+f.name}return}const url=await uploadFile(f,'photo');if(!url)return;if(side==='F'){cnicFUrl=url;document.getElementById('cnicFPrev').textContent='✓ '+f.name}else{cnicBUrl=url;document.getElementById('cnicBPrev').textContent='✓ '+f.name}}
 async function uploadFace(inp){const f=inp.files[0];if(!f)return;const url=await uploadFile(f,'photo');if(!url)return;faceUrl=url;document.getElementById('facePrev').innerHTML='✓ '+t('facePhoto')+' — '+t('withoutMask')}
+// OTP lock is per-email: verified email badalne par box dobara khul jata hai,
+// Send OTP wapis aata hai; naye email ka OTP verify hote hi dobara lock.
+function signupEmailChanged(){
+  if(!otpVerifiedFlag)return;
+  const v=(document.getElementById('vEmail')||{}).value||'';
+  if(v.trim().toLowerCase()===(otpEmail||'').trim().toLowerCase())return;
+  otpVerifiedFlag=false;const vi=document.getElementById('vOtp');if(vi){vi.disabled=false;vi.value='';}
+  fieldErr('eVOtp','');
+  const b=document.getElementById('otpSendBtn'),box=document.getElementById('otpTimerBox');
+  if(b){b.style.display='';b.textContent=t('sendOtpShort');b.disabled=false}
+  if(box)box.style.display='none';clearInterval(otpTimer);
+}
 async function sendOtp(){
   const email=(document.getElementById('vEmail')||{}).value||(me&&me.email)||'';
   if(!email||!email.includes('@')){fieldErr('eVEmail',t('reqEmail'));return}
-  otpEmail=email;
+  otpEmail=email;otpVerifiedFlag=false;const vi=document.getElementById('vOtp');if(vi){vi.disabled=false;vi.value='';}
   const btn=document.getElementById('otpSendBtn');if(btn)btn.disabled=true;
   const r=await api('/api/sendotpcode',{email});
   if(btn)btn.disabled=false;
@@ -1419,7 +1434,7 @@ function startOtpTimer(){
     el.textContent=fmt();
   },1000);
 }
-async function otpInput(inp){if(inp.value.length===6){const r=await api('/api/verifyotpcode',{email:otpEmail||(me&&me.email)||'',code:inp.value});if(r.ok){otpVerifiedFlag=true;fieldErr('eVOtp',t('otpOk'))}else fieldErr('eVOtp',r.error||t('wrongCode'))}}
+async function otpInput(inp){if(inp.disabled)return;if(inp.value.length===6){const r=await api('/api/verifyotpcode',{email:otpEmail||(me&&me.email)||'',code:inp.value});if(r.ok){otpVerifiedFlag=true;fieldErr('eVOtp','✓ '+t('otpOk'));const ev=document.getElementById('eVOtp');if(ev)ev.classList.add('ok');inp.disabled=true}else fieldErr('eVOtp',r.error||t('wrongCode'))}}
 async function submitVerify(){
   const name=document.getElementById('vName').value.trim(), mobile=document.getElementById('vMobile').value.trim();
   const provEl=document.getElementById('vProv'), cityEl=document.getElementById('vCity');

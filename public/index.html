@@ -779,9 +779,15 @@ function authHtml(){
         +(signupRole==='worker'?'<div class="fieldrow"><label>CNIC <span class="req">*</span></label>'+listenBtn('Apna CNIC number likhein, 13 hindse wala')+'</div><input id="vCnicNumber" value="'+esc(sd.cnicNum||'')+'" placeholder="16101-2345678-9" inputmode="numeric" maxlength="15"><div class="err" id="eVCnicNum"></div>':'');
     }
   }
-  if(L||S2){
+  if(L){
+    h+='<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein')+'</div>'
+      +'<input id="aContact" type="email" value="'+esc(sd.contact||'')+'" placeholder="name@example.com" inputmode="email" autocomplete="username"><div class="err" id="eContact"></div>';
+  }
+  if(S2){
     h+='<div class="fieldrow"><label>'+t('emailMob')+' <span class="req">*</span></label>'+listenBtn('Apna email ya mobile number likhein')+'</div>'
       +'<input id="aContact" value="'+esc(sd.contact||'')+'" placeholder="'+t('emailPh')+'" inputmode="email" autocomplete="username"><div class="err" id="eContact"></div>';
+  }
+  if(L||S2){
     h+='<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
       +'<div class="pwrow"><input id="aPass" type="password" value="'+esc(sd.pass||'')+'" placeholder="'+t('atLeast')+'" autocomplete="'+(L?'current-password':'new-password')+'"><button type="button" class="pweye" onclick="togglePwEye(\'aPass\',this)">👁️</button></div><div class="err" id="ePass"></div>';
   }
@@ -837,7 +843,7 @@ async function doSignup(){
 async function doLogin(){
   const contact=document.getElementById('aContact').value.trim(), pass=document.getElementById('aPass').value;
   const remember=document.getElementById('aRemember')?document.getElementById('aRemember').checked:true;
-  if(!contact){fieldErr('eContact',t('reqEmail'));return}
+  if(!contact||contact.indexOf('@')<0){fieldErr('eContact',t('reqEmail'));return}
   if(!pass){fieldErr('ePass',t('atLeast'));return}
   const r=await api('/api/login',{email:contact,password:pass,deviceId,deviceName,gps:lastGps});
   if(!r.ok){fieldErr('ePass',r.error);return}

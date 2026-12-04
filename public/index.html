@@ -1768,7 +1768,7 @@ function renderOwnerBoxView(app,d,newBadN,newRepN,repSorted,badSorted,badRows){
   }else if(ownerBoxView==='bad'){
     h+=(newBadN>0?'<p><span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newBadN+' NEW</span></p>':'')+(badRows||'<p class="small">—</p>');
   }else if(ownerBoxView==='reports'){
-    h+=((d.reports||[]).length?repSorted.map(r=>'<div class="listitem" data-repid="'+r.id+'" onclick="toggleReport(\''+r.id+'\')" style="cursor:pointer'+(repIsSeen(r.id)?'':';background:#fff1f0;border:1px solid #f5c6c2')+'"><div>'+(repIsSeen(r.id)?'':'<span class="rep-new" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ')+'<b>'+esc(String(r.text||'').slice(0,80))+'</b></div><div class="small">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="rep-'+r.id+'" style="display:none;margin-top:8px" onclick="event.stopPropagation()"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div>'+(ownerUser(r.by)?devHtml(ownerUser(r.by)):'')+'<div class="small"><b>'+t('reportedPerson')+':</b> '+esc(r.person||'')+(r.targetId?' — <b>'+esc(ownerName(r.targetId))+'</b>'+(ownerUser(r.targetId)?ownerRoleBadge(ownerUser(r.targetId)):''):'')+'</div>'+(r.targetId&&ownerUser(r.targetId)?devHtml(ownerUser(r.targetId)):'')+'<div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="((!r.targetId&&!(r.person||\'\').trim())?ownerHelpChat:ownerChat)(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button>'+(r.targetId?'<button class="btn small" onclick="ownerChat(\''+r.targetId+'\')">'+t('chatWith')+' — '+esc(ownerName(r.targetId))+'</button><button class="btn small red" onclick="adminBlock(\''+r.targetId+'\',1)">'+t('block')+'</button>'+suspBtns(r.targetId,!!(ownerUser(r.targetId)&&ownerUser(r.targetId).suspendedUntil>Date.now())):'')+'</div><div id="repHist-'+r.id+'" style="margin-top:10px"></div></div></div>').join(''):'<p class="small">—</p>');
+    h+=((d.reports||[]).length?repSorted.map(function(r){var tid=repTargetId(r);var selfRep=(me&&r.by===me.id);var helpRep=!tid&&!(r.person||'').trim();var repBtn=selfRep?'':'<button class="btn small" onclick="'+(helpRep?'ownerHelpChat':'ownerChat')+'(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button>';var tgtBtns=tid?'<button class="btn small" onclick="ownerChat(\''+tid+'\')">'+t('chatWith')+' — '+esc(ownerName(tid))+'</button><button class="btn small red" onclick="adminBlock(\''+tid+'\',1)">'+t('block')+'</button>'+suspBtns(tid,!!(ownerUser(tid)&&ownerUser(tid).suspendedUntil>Date.now())):'';return '<div class="listitem" data-repid="'+r.id+'" onclick="toggleReport(\''+r.id+'\')" style="cursor:pointer'+(repIsSeen(r.id)?'':';background:#fff1f0;border:1px solid #f5c6c2')+'"><div>'+(repIsSeen(r.id)?'':'<span class="rep-new" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ')+'<b>'+esc(String(r.text||'').slice(0,80))+'</b></div><div class="small">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="rep-'+r.id+'" style="display:none;margin-top:8px" onclick="event.stopPropagation()"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div>'+(ownerUser(r.by)?devHtml(ownerUser(r.by)):'')+'<div class="small"><b>'+t('reportedPerson')+':</b> '+esc(r.person||'')+(tid?' — <b>'+esc(ownerName(tid))+'</b>'+(ownerUser(tid)?ownerRoleBadge(ownerUser(tid)):''):'')+'</div>'+(tid&&ownerUser(tid)?devHtml(ownerUser(tid)):'')+'<div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+repBtn+''+tgtBtns+'</div><div id="repHist-'+r.id+'" style="margin-top:10px"></div></div></div>'}).join(''):'<p class="small">—</p>');
   }else if(ownerBoxView==='help'){
     h+='<div id="ownerHelpList">'+(ownerHelpThreads?helpListHtml():'<p class="small">'+t('helpLoading')+'</p>')+'</div>';
   }
@@ -1838,6 +1838,26 @@ function ownerHelpChat(id){
   lockOwner();ownerChatMode=true;peer=id;view='chat';render();
 }
 function ownerUser(id){const d=ownerData||{};return (d.users||[]).find(u=>u.id===id)||null}
+/* Report target resolver (4 Dec 2026): old reports carry NO targetId — only the
+   reported person's NAME (r.person). Resolve that name to an account id from the
+   Owner panel's already-loaded users. Exact full-name match only (normName);
+   the Owner's own id is never a candidate. Exactly one match wins; if several
+   match, a single verified worker (role worker / has a trade) wins; otherwise
+   the report stays unresolved — never invent an id. */
+function repTargetId(r){
+  if(!r)return null;
+  if(r.targetId)return r.targetId;
+  var name=String(r.person||'').trim();if(!name)return null;
+  var d=ownerData||{};var list=d.users||[];
+  var key=normName(name);
+  var matches=list.filter(function(u){return u&&u.id!==(me&&me.id)&&normName(u.fullName)===key});
+  if(matches.length===1)return matches[0].id;
+  if(matches.length>1){
+    var workers=matches.filter(function(u){return u.role==='worker'||u.trade});
+    if(workers.length===1)return workers[0].id;
+  }
+  return null;
+}
 function openOwnerUser(id){ownerPeer=id;view='owneruser';render()}
 function ownerPendingRow(p){
   const tr=tradesList().find(x=>x[0]===p.trade);
@@ -1984,15 +2004,16 @@ async function loadReportHistory(id){
   var box=document.getElementById('repHist-'+id);if(!box)return;
   var d=ownerData||{};var r=null;for(var i=0;i<(d.reports||[]).length;i++){if(d.reports[i].id===id){r=d.reports[i];break}}
   if(!r)return;
-  if(!r.targetId){box.innerHTML='<div class="small">'+t('reportNoTarget')+'</div>';return}
+  var tid=repTargetId(r);
+  if(!tid){box.innerHTML='<div class="small">'+t('reportNoTarget')+'</div>';return}
   box.innerHTML='<div class="small">'+t('reportHistWait')+'</div>';
-  var res=null;try{res=await api('/api/adminthread?pin='+encodeURIComponent(ownerPin)+'&a='+encodeURIComponent(r.by)+'&b='+encodeURIComponent(r.targetId))}catch(e){res=null}
+  var res=null;try{res=await api('/api/adminthread?pin='+encodeURIComponent(ownerPin)+'&a='+encodeURIComponent(r.by)+'&b='+encodeURIComponent(tid))}catch(e){res=null}
   if(!res||!res.ok||!res.messages){box.innerHTML='<div class="small">'+t('reportHistNeed')+'</div>';return}
   var msgs=res.messages||[];
   if(!msgs.length){box.innerHTML='<div class="small">'+t('reportHistNone')+'</div>';return}
-  var byName=r.byName||ownerName(r.by)||'—';var wName=r.targetName||ownerName(r.targetId)||'—';
+  var byName=r.byName||ownerName(r.by)||'—';var wName=r.targetName||ownerName(tid)||'—';
   box.innerHTML='<div class="divider"></div><h4 style="margin:8px 0 6px">'+t('reportChatHist')+' — '+esc(byName)+' ↔ '+esc(wName)+'</h4>'+msgs.map(function(m){
-    var who=m.fromId===r.by?byName:(m.fromId===r.targetId?wName:(ownerName(m.fromId)||'—'));
+    var who=m.fromId===r.by?byName:(m.fromId===tid?wName:(ownerName(m.fromId)||'—'));
     var txt=String(m.text||(m.kind==='voice'?'🎤 Voice message':(m.kind==='photo'?'📷 Photo':(m.kind==='video'?'🎥 Video':'')))||'');
     var flag=repIsAbusive(txt)?' <span style="color:#d92d20;font-weight:700">'+t('reportAbuse')+'</span>':'';
     return '<div class="small" style="margin:4px 0"><b>'+esc(who)+':</b> '+esc(txt)+' <span style="color:#888">'+timeStr(m.createdAt)+'</span>'+flag+'</div>';

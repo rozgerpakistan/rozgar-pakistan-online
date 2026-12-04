@@ -953,10 +953,12 @@ const routes = {
     // SIRF current mode ki threads wapas — doosre role ki thread yahan se kabhi nahi milti.
     const _myMode = curMode(me);
     const threads = {};
-    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k] || m.createdAt >= (threads[k].last.createdAt || 0)) threads[k] = { peerId: other, role: r, last: m }; });
+    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
     // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye (us call ke role mein).
-    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) threads[k] = { peerId: other, role: r, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; });
-    const chats = Object.values(threads).map(t => ({ peer: pubProfile(db.profiles.find(p => p.id === t.peerId)), role: t.role, last: t.last }));
+    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) { const _pm = c.callerId === other ? c.fromRole : c.toRole; threads[k] = { peerId: other, role: r, peerMode: (_pm === 'worker' || _pm === 'customer') ? _pm : null, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; } });
+    /* peerMode (4 Dec 2026): is thread mein peer kis mode se bol raha hai — client inbox row /
+       chat header mein tick+trade isi se tay karta hai, peer profile ke current mode se nahi. */
+    const chats = Object.values(threads).map(t => ({ peer: pubProfile(db.profiles.find(p => p.id === t.peerId)), role: t.role, last: t.last, peerMode: t.peerMode || null }));
     chats.sort((a, c2) => ((c2.last && c2.last.createdAt) || 0) - ((a.last && a.last.createdAt) || 0));
     return { ok: true, chats };
   },

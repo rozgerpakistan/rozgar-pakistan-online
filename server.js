@@ -121,6 +121,17 @@ function isOwnerAccount(p){ if(!p) return false; if(db.settings && db.settings.o
 // bachne ke liye bind set hone par PEHLE us id ko dhoondhte hain; email match sirf bind
 // se pehle fallback hai. (profiles.find pehle email match ko pakadta — bind ke baghair
 // galat banda Owner ban jata hai.)
+// HELP CENTRE (4 Dec 2026): mark every existing message between a sender and the
+// Owner as a help message. Runs when a help thread is registered (first flagged help
+// message, or a help /api/report post) so pre-flag messages — e.g. Fawad's "Hi" +
+// "Mera sat is bande ne scam Kiya hai" sent before the flag existed — leave the
+// Owner's normal Inbox too. Messages are NOT deleted; the Help Centre chat still
+// shows them (listinbox?help=1 includes everything).
+function markHelpMessages(senderId, ownerId) {
+  (db.messages || []).forEach(function (x) {
+    if (((x.fromId === senderId && x.toId === ownerId) || (x.fromId === ownerId && x.toId === senderId)) && !x.help) x.help = 1;
+  });
+}
 function findOwner(){ if(db.settings && db.settings.ownerProfileId){ const o=(db.profiles||[]).find(p=>p.id===db.settings.ownerProfileId); if(o) return o; } return (db.profiles||[]).find(p=>isOwnerAccount(p)); }
 const now = () => Date.now();
 // ONLINE WINDOW (getpresence jaisa hi): lastSeen 45 second ke andar = Online.
@@ -863,14 +874,27 @@ const routes = {
     if (b.clientMsgId) { const dup = db.messages.find(x => x.fromId === me.id && x.clientMsgId === b.clientMsgId); if (dup) return { ok: true, message: dup, dup: true }; }
     const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, listened: 0, status: 'sent', createdAt: now() };
     m.fromRole = _meEff; m.toRole = _toEff; // ROLE TAG: is thread ka role (recipient ke liye)
+    // HELP CENTRE FLAG (4 Dec 2026): sirf help chat se bheje gaye messages par lagta hai
+    // (client sendHelpMsg/sendHelpMedia/help:1, ya Owner ka help-chat jawaab). Flag sirf
+    // tab store hota hai jab Owner is baat-cheet ka ek taraf ho — warna koi bhi message
+    // ko Inbox se chhupa sakta tha.
+    if (b.help && (isOwnerAccount(to) || isOwnerAccount(me))) m.help = 1;
     db.messages.push(m); saveDb();
-    // HELP CENTRE (4 Dec 2026): pehli help message par Owner ke liye report row banao —
+    // HELP CENTRE (4 Dec 2026): pehli HELP message par Owner ke liye report row banao —
     // pehle ye sirf client karta tha (helpFirstMsgReport), is liye offline bheji gayi pehli
     // message ki report kabhi nahi banti thi aur thread Owner panel ki Help Centre list mein
     // kabhi nahi aata tha. Server yahan ek dafa banata hai (sender ke liye sirf ek).
-    if (isOwnerAccount(to) && !(db.reports || []).some(r => r.by === me.id && !(r.person || '').trim() && !r.targetId)) {
-      const _prior = db.messages.some(x => x.id !== m.id && ((x.fromId === me.id && x.toId === to.id) || (x.fromId === to.id && x.toId === me.id)));
-      if (!_prior) { if (!db.reports) db.reports = []; db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: '', targetId: '', targetName: '', text: String(m.text || ''), createdAt: now() }); saveDb(); }
+    // FIX 4 Dec 2026 (routing bug): pehle report sirf tab banti thi jab sender aur Owner ke
+    // beech KOI purani message na ho (_prior check) — Fawad ki "Hi" history ki wajah se uski
+    // help message par report kabhi nahi bani aur panel (0) dikhata raha. Ab report HELP FLAG
+    // par banti hai (b.help), purani history se koi farq nahi — aur purani messages bhi help
+    // mark ho jati hain taaki poora thread Owner ke normal Inbox se nikal jaye. Normal
+    // (non-help) messages Owner ko report NAHI banate — warna Owner se worker-chat karne
+    // wala har banda Help Centre list mein aa jata.
+    if (b.help && isOwnerAccount(to) && !(db.reports || []).some(r => r.by === me.id && !(r.person || '').trim() && !r.targetId)) {
+      markHelpMessages(me.id, to.id);
+      if (!db.reports) db.reports = [];
+      db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: '', targetId: '', targetName: '', text: String(m.text || ''), createdAt: now() }); saveDb();
     }
     // DOUBLE TICK (3 Dec 2026): notification (FCM ya web push) deliver hote hi message 'delivered' —
     // warna band app wale bande ko notification milne par bhi sender ko single tick dikhta tha
@@ -938,7 +962,11 @@ const routes = {
     // ROLE GATE: role di ho to SIRF us role ke messages/calls — doosre role ki chat kabhi is
     // thread mein na dikhe (warna inbox se chhupa message chat kholte hi dikh jaye ga).
     const _role = (q.role === 'worker' || q.role === 'customer') ? q.role : '';
-    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role));
+    // HELP CENTRE (4 Dec 2026): Owner ke NORMAL chat view mein help messages kabhi nahi —
+    // wo sirf Help Centre chat mein dikhte hain (listinbox?help=1). Is liye normal chat
+    // kholne se help NEW badge bhi clear nahi hota (read-marking filtered list par hoti hai).
+    // Sender (non-Owner) par koi filter nahi — uska Help Centre chat waisa ka waisa.
+    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role) && !(isOwnerAccount(me) && m.help && !q.help));
     let _chg = false; msgs.forEach(m => { if (m.toId === me.id && (!m.read || m.status !== 'read')) { m.read = 1; m.status = 'read'; _chg = true; } }); if (_chg) saveDb();
     const calls = db.calls.filter(c => ((c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)) && (!_role || callRoleFor(c, me.id) === _role)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
     return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };
@@ -954,7 +982,7 @@ const routes = {
     // message nahi (wahi confusion jo user ko hui). Mode switch karte hi agla poll use gin le ga.
     const _myMode = curMode(me);
     let _dv = false; if (isOnlineProfile(me)) { db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent' && msgRoleFor(m, me.id) === _myMode) { m.status = 'delivered'; _dv = true; } }); } if (_dv) saveDb();
-    const un = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) === _myMode);
+    const un = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) === _myMode && !(isOwnerAccount(me) && m.help)); // HELP CENTRE: help messages Owner ke Inbox badge mein nahi — sirf panel Help Centre box mein
     const byPeer = {}; un.forEach(m => { const _k = m.fromId + ':' + msgRoleFor(m, me.id); byPeer[_k] = (byPeer[_k] || 0) + 1; });
     const latest = un.length ? un[un.length - 1] : null;
     const lp = latest ? db.profiles.find(p => p.id === latest.fromId) : null;
@@ -967,7 +995,7 @@ const routes = {
     // SIRF current mode ki threads wapas — doosre role ki thread yahan se kabhi nahi milti.
     const _myMode = curMode(me);
     const threads = {};
-    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
+    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; if (m.help && isOwnerAccount(me)) return; /* HELP CENTRE: help message Owner ke normal Inbox mein kabhi nahi — sirf panel Help Centre box mein */ const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
     // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye (us call ke role mein).
     db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) { const _pm = c.callerId === other ? c.fromRole : c.toRole; threads[k] = { peerId: other, role: r, peerMode: (_pm === 'worker' || _pm === 'customer') ? _pm : null, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; } });
     /* peerMode (4 Dec 2026): is thread mein peer kis mode se bol raha hai — client inbox row /
@@ -1173,7 +1201,11 @@ const routes = {
     // HELP CENTRE DEDUPE (4 Dec 2026): ek sender ki help report sirf ek — server bhi pehli
     // help message par report banata hai (upar sendinboxmessage), is liye client ki dobara
     // post yahan ruk jati hai. Normal reports (person/target wali) par koi asar nahi.
-    if (!_person && !_tgt && (db.reports || []).some(r => r.by === me.id && !(r.person || '').trim() && !r.targetId)) return { ok: true };
+    // FIX 4 Dec 2026: help chat dobara kholne par client purani thread dobara register karta
+    // hai (Fawad wala case) — chahe report pehle se ho ya abhi bane, us sender ki purani
+    // messages help mark ho jati hain taaki thread Owner ke normal Inbox se nikal jaye.
+    if (!_person && !_tgt && (db.reports || []).some(r => r.by === me.id && !(r.person || '').trim() && !r.targetId)) { const _o = findOwner(); if (_o) { markHelpMessages(me.id, _o.id); saveDb(); } return { ok: true }; }
+    if (!_person && !_tgt) { const _o = findOwner(); if (_o) markHelpMessages(me.id, _o.id); }
     db.reports.push({ id: uid(), by: me.id, byName: me.fullName, byEmail: me.email || '', byMobile: me.mobile || '', person: _person, targetId: _tgt ? _tgt.id : '', targetName: _tgt ? _tgt.fullName : '', text: String(b.text || ''), createdAt: now() });
     saveDb(); return { ok: true };
   },
@@ -1251,6 +1283,9 @@ const routes = {
     const owner = findOwner(); if (!owner) return { ok: false, error: 'Owner nahi mila.' };
     const firstAt = {};
     (db.reports || []).forEach(r => { if (!r.targetId && !(r.person || '').trim() && r.by && r.by !== owner.id) { if (!firstAt[r.by] || (r.createdAt || 0) < firstAt[r.by]) firstAt[r.by] = r.createdAt || 0; } });
+    // FIX 4 Dec 2026: thread sirf report row se nahi — help-flagged messages se bhi.
+    // Report row gum ho (purani history ki wajah se kabhi bani hi nahi) to bhi thread dikhe.
+    (db.messages || []).forEach(m => { if (m.help && m.toId === owner.id && m.fromId && m.fromId !== owner.id) { if (!firstAt[m.fromId] || (m.createdAt || 0) < firstAt[m.fromId]) firstAt[m.fromId] = m.createdAt || 0; } });
     const threads = Object.keys(firstAt).map(id => {
       const p = db.profiles.find(x => x.id === id);
       if (!p || p.deletedAt) return null;

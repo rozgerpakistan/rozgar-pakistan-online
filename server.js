@@ -188,7 +188,11 @@ async function sendEmailSmtp(to, subject, text, html) {
   } catch (e) { console.log('[SMTP fail]', e && e.message); return false; }
 }
 // OTP email ka HTML hissa — sirf inline CSS, koi bahar ki tasveer/link nahi.
-// Plain-text hissa bilkul waisa hi rehta hai jaisa pehle tha.
+// Plain-text hissa HTML jaisa hi hai (multipart: text + html dono jate hain) —
+// kuch spam filter HTML-only mail ko zyada shak se dekhte hain, is liye text part poora hai.
+function otpEmailText(code) {
+  return 'Rozgar Pakistan\nAap ka verification code\n\n' + code + '\n\nYe code 20 minute tak valid hai.\nAgar aap ne ye code nahi manga to is email ko ignore karein.';
+}
 function otpEmailHtml(code) {
   return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">'
     + '<div style="max-width:480px;margin:0 auto;padding:24px 16px;">'
@@ -660,7 +664,7 @@ const routes = {
     const code = String(Math.floor(100000 + Math.random() * 900000));
     db.otps = db.otps.filter(o => o.email !== email);
     db.otps.push({ email, code: sha(code), expiresAt: now() + OTP_MINUTES * 60 * 1000 }); saveDb();
-    const sent = await sendEmailHttps(email, 'Rozgar Pakistan verification code', 'Aap ka Rozgar Pakistan verification code: ' + code + '\nYe code 20 minute tak valid hai.', otpEmailHtml(code));
+    const sent = await sendEmailHttps(email, 'Rozgar Pakistan code: ' + code, otpEmailText(code), otpEmailHtml(code));
     if (!sent) {
       if (ALLOW_TEST_OTP) { console.log('[TEST OTP] ' + email + ' -> ' + code + ' (sirf local test mode mein log mein; production mein kabhi client ko nahi bheja jata)'); return { ok: true, sent: false, note: 'Email provider set nahi — code server log mein hai (test mode).' }; }
       return { ok: false, error: 'Email bhejne wala provider set nahi hai (Brevo/Resend/SendGrid API key ya Gmail App Password). Owner se kahein ke wo key lagayein.' };

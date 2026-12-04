@@ -540,15 +540,19 @@ if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toS
    Hiding is UI-only: /api/adminpanel etc. still require the Owner PIN, so no
    owner data ever leaks to an APK client. */
 var IS_APK=false;
+var IS_OWNER=false; /* Owner app (?app=owner): same APK shell (AndroidVoice/wv => IS_APK true), but the Owner panel IS allowed — gates below use (IS_APK && !IS_OWNER) */
 try{
   var _appQ=new URLSearchParams(location.search).get('app');
   if(_appQ==='apk'){sessionStorage.setItem('rp_app','apk')}
+  else if(_appQ==='owner'){sessionStorage.setItem('rp_app','owner')}
   else if(_appQ==='link'||_appQ==='web'){sessionStorage.removeItem('rp_app')}
   IS_APK=sessionStorage.getItem('rp_app')==='apk'
     ||/RozgarPakistanAPK/.test(navigator.userAgent||'')
     ||(typeof window.AndroidVoice!=='undefined')
     ||/;\s*wv\)|Version\/4\.0 Chrome\//.test(navigator.userAgent||'');
-}catch(e){IS_APK=/RozgarPakistanAPK/.test(navigator.userAgent||'')||(typeof window.AndroidVoice!=='undefined')}
+  IS_OWNER=sessionStorage.getItem('rp_app')==='owner';
+}catch(e){IS_APK=/RozgarPakistanAPK/.test(navigator.userAgent||'')||(typeof window.AndroidVoice!=='undefined');IS_OWNER=false}
+if(IS_OWNER)view='profile'; /* Owner app cold start: open on Profile (profile + Owner Panel button) */
 // Device name: phone model from the browser (real IMEI is not readable from a web page —
 // the app uses this per-device ID instead, like the Android ID in the APK).
 function guessDeviceName(){var ua=navigator.userAgent||'';if(/iPhone/.test(ua))return 'iPhone';if(/iPad/.test(ua))return 'iPad';var m=ua.match(/\(([^)]+)\)/);if(m){var parts=m[1].split(';').map(function(s){return s.trim()});var last=parts[parts.length-1];if(last&&!/^(Linux|Android|U;)/.test(last))return last}try{if(navigator.userAgentData&&navigator.userAgentData.platform)return navigator.userAgentData.platform}catch(e){}return navigator.platform||''}
@@ -759,7 +763,7 @@ async function render(){
   if(view==='verifyedit')return renderVerifyEdit(app);
   if(view==='worker')return renderWorker(app);
   if(view==='workerreviews')return renderWorkerReviews(app);
-  if(view==='owner'){if(IS_APK){view='profile';return renderProfile(app)}return renderOwner(app)}
+  if(view==='owner'){if(IS_APK&&!IS_OWNER){view='profile';return renderProfile(app)}return renderOwner(app)}
   if(view==='owneruser')return renderOwnerUser(app);
   if(view==='ownercheck')return renderOwnerCheck(app);
   if(view==='edit')return renderEdit(app);
@@ -844,7 +848,7 @@ async function doLogin(){
   if(!pass){fieldErr('ePass',t('atLeast'));return}
   const r=await api('/api/login',{email:contact,password:pass,deviceId,deviceName,gps:lastGps});
   if(!r.ok){fieldErr('ePass',r.error);return}
-  storeToken(r.token,remember);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';view='home';startLoops();render();
+  storeToken(r.token,remember);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';view=IS_OWNER?'profile':'home';startLoops();render();
 }
 function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;signupDraft={worker:{},customer:{}};cnicFData='';cnicBData='';faceData='';clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);lockOwner();authMode='login';view='home';render()}
 async function selfDeleteAccount(){
@@ -1497,7 +1501,7 @@ async function renderProfile(app){
   +'<label>Write your problem</label><textarea id="hText" rows="3" placeholder="'+t('reportProb')+'"></textarea>'
   +'<div class="err" id="eHelp"></div>'
   +'<button class="btn orange" onclick="sendHelpRequest()">Send Help Request</button></div>'
-  +(IS_APK?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
+  +((IS_APK&&!IS_OWNER)?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
   /* Log Out — ab sirf Profile par (3 Dec 2026); Verification se hata diya gaya */
   +'<button class="btn red" style="margin-top:16px" onclick="logout()">'+t('logout')+'</button>'
   +'<p class="statline">'+statsLine(st)+'</p>';
@@ -1634,8 +1638,8 @@ function ownerRowSuspend(id){
 }
 function ownerRowBlock(id){if(!confirm('Ye worker block karein?'))return;adminBlock(id,1)}
 function renderOwner(app){
-  /* APK mode: Owner never renders, even if view='owner' is forced — back to Profile. */
-  if(IS_APK){view='profile';return renderProfile(app)}
+  /* APK mode (NOT the Owner app): Owner never renders, even if view='owner' is forced — back to Profile. */
+  if(IS_APK&&!IS_OWNER){view='profile';return renderProfile(app)}
   if(!ownerPin){
     if(ownerPinSetKnown===null){
       app.innerHTML='<div class="card"><button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button><h2>👑 '+t('ownerAdmin')+'</h2><p class="small">'+t('sending')+'</p></div>';
@@ -1684,7 +1688,7 @@ function renderOwnerCheck(app){
   /* Full check page: big face on top (ONE face photo only), CNIC Front, CNIC Back, details,
      Reports, Approve/Reject. Photos open the full-screen viewer with zoom.
      NOT renderOwnerUser — that view shows no CNIC photos, no name-vs-CNIC comparison, no Approve/Reject. */
-  if(IS_APK){view='profile';return renderProfile(app)}
+  if(IS_APK&&!IS_OWNER){view='profile';return renderProfile(app)}
   if(!ownerPin||!ownerData){view='owner';return renderOwner(app)}
   const p=(ownerData.pending||[]).find(x=>x.id===ownerCheckId);
   if(!p){view='owner';return renderOwner(app)}
@@ -1748,7 +1752,7 @@ function pvApply(){const img=document.getElementById('pvImg');if(!img)return;img
 function renderOwnerUser(app){
   /* Owner-panel INSIDE profile: tap a user row in the Owner list -> this detail view.
      Worker: suspend/block buttons + Device Details card. Customer: profile only, no buttons, no device card. */
-  if(IS_APK){view='profile';return renderProfile(app)}
+  if(IS_APK&&!IS_OWNER){view='profile';return renderProfile(app)}
   if(!ownerPin||!ownerData){view='owner';return renderOwner(app)}
   const u=ownerUser(ownerPeer);
   if(!u){view='owner';return renderOwner(app)}

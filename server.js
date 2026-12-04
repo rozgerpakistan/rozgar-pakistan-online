@@ -116,6 +116,12 @@ function ownerPinOk(pin) {
 // (4 Dec 2026) trim + lowercase dono taraf — live DB mein email mein space/typo ho
 // sakti hai; aur /api/bindowner se set ki gayi ownerProfileId bhi match karti hai.
 function isOwnerAccount(p){ if(!p) return false; if(db.settings && db.settings.ownerProfileId && p.id===db.settings.ownerProfileId) return true; return !!(p.email && db.settings && db.settings.appEmail && String(p.email).trim().toLowerCase()===String(db.settings.appEmail).trim().toLowerCase()); }
+// OWNER LOOKUP (4 Dec 2026): ownerProfileId bind authoritative hai — Fawad jaisi email
+// collision (kisi aur profile ki email bhi trim karke appEmail se match karti hai) se
+// bachne ke liye bind set hone par PEHLE us id ko dhoondhte hain; email match sirf bind
+// se pehle fallback hai. (profiles.find pehle email match ko pakadta — bind ke baghair
+// galat banda Owner ban jata hai.)
+function findOwner(){ if(db.settings && db.settings.ownerProfileId){ const o=(db.profiles||[]).find(p=>p.id===db.settings.ownerProfileId); if(o) return o; } return (db.profiles||[]).find(p=>isOwnerAccount(p)); }
 const now = () => Date.now();
 // ONLINE WINDOW (getpresence jaisa hi): lastSeen 45 second ke andar = Online.
 // Double tick isi par mabni hai — offline bande ko notification ka FCM 200 bhi
@@ -1160,7 +1166,7 @@ const routes = {
     saveDb(); return { ok: true };
   },
   // HELP CENTRE (4 Dec 2026): read-only, no PIN — lets the user-side app learn the Owner's profile id so a help chat (text + photo) can be sent through the existing chat stack. Exposes nothing sensitive: the Owner's name is already public in worker lists and the id is opaque.
-  'GET /api/ownerid': () => { const o=(db.profiles||[]).find(p=>isOwnerAccount(p)); if(!o) return { ok:false, error:'Owner nahi mila.' }; return { ok:true, ownerId:o.id, ownerName:o.fullName||'' }; },
+  'GET /api/ownerid': () => { const o=findOwner(); if(!o) return { ok:false, error:'Owner nahi mila.' }; return { ok:true, ownerId:o.id, ownerName:o.fullName||'' }; },
   // ---------- owner (PIN: env OWNER_PIN, or the in-app PIN stored hashed in db.settings) ----------
   'GET /api/ownerstatus': () => ({ ok: true, pinSet: ownerPinSet() }),
   'POST /api/ownerpinlogin': (b) => {
@@ -1170,7 +1176,7 @@ const routes = {
     // 'Login karein.'. Same privilege the PIN already grants (full adminpanel) — nothing new is
     // exposed, and no new PIN is invented. Token is session-only on the client (no Remember Me).
     if (!ownerPinOk(b.pin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
-    const owner = db.profiles.find(p => isOwnerAccount(p));
+    const owner = findOwner();
     if (!owner) return { ok: false, error: 'Owner account nahi mila.' };
     if (owner.deletedAt) return { ok: false, error: 'Owner account delete hai.' };
     const token = uid(); db.sessions[token] = { profileId: owner.id, createdAt: now() }; saveDb();

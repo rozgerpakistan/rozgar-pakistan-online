@@ -132,6 +132,18 @@ function markHelpMessages(senderId, ownerId) {
     if (((x.fromId === senderId && x.toId === ownerId) || (x.fromId === ownerId && x.toId === senderId)) && !x.help) x.help = 1;
   });
 }
+// OWNER CHAT REGISTER (4 Dec 2026): purani (unflagged) Owner<->peer thread ko panel
+// chat banao — saari non-help messages par owner:1 lagao, taaki thread Owner ke
+// normal Inbox / unread se nikal kar panel Chats list mein aa jaye. Help messages
+// ko haath nahi — wo Help Centre ki hain. Messages kabhi delete/move nahi hote;
+// sirf flag lagta hai. Returns: kitni messages flag hui.
+function markOwnerMessages(aId, bId) {
+  let n = 0;
+  (db.messages || []).forEach(function (x) {
+    if (((x.fromId === aId && x.toId === bId) || (x.fromId === bId && x.toId === aId)) && !x.help && !x.owner) { x.owner = 1; n++; }
+  });
+  return n;
+}
 function findOwner(){ if(db.settings && db.settings.ownerProfileId){ const o=(db.profiles||[]).find(p=>p.id===db.settings.ownerProfileId); if(o) return o; } return (db.profiles||[]).find(p=>isOwnerAccount(p)); }
 const now = () => Date.now();
 // ONLINE WINDOW (getpresence jaisa hi): lastSeen 45 second ke andar = Online.
@@ -879,6 +891,12 @@ const routes = {
     // tab store hota hai jab Owner is baat-cheet ka ek taraf ho — warna koi bhi message
     // ko Inbox se chhupa sakta tha.
     if (b.help && (isOwnerAccount(to) || isOwnerAccount(me))) m.help = 1;
+    // OWNER CHAT FLAG (4 Dec 2026): sirf panel chat (ownerChat) se bheje gaye
+    // messages par lagta hai (client sendMsg, ownerChatMode && !ownerHelpMode).
+    // Help chat ke jawaab par nahi — wo help:1 rehta hai. Flag sirf tab store
+    // hota hai jab Owner is baat-cheet ka ek taraf ho — warna koi bhi message
+    // ko Inbox se chhupa sakta tha.
+    if (b.owner && (isOwnerAccount(to) || isOwnerAccount(me))) m.owner = 1;
     db.messages.push(m); saveDb();
     // HELP CENTRE (4 Dec 2026): pehli HELP message par Owner ke liye report row banao —
     // pehle ye sirf client karta tha (helpFirstMsgReport), is liye offline bheji gayi pehli
@@ -966,7 +984,12 @@ const routes = {
     // wo sirf Help Centre chat mein dikhte hain (listinbox?help=1). Is liye normal chat
     // kholne se help NEW badge bhi clear nahi hota (read-marking filtered list par hoti hai).
     // Sender (non-Owner) par koi filter nahi — uska Help Centre chat waisa ka waisa.
-    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role) && !(isOwnerAccount(me) && m.help && !q.help));
+    // OWNER CHAT (4 Dec 2026): Owner ke normal view mein owner-thread wale peer
+    // ki KOI message nahi — na flagged, na uska unflagged jawaab. Warna normal
+    // view mein sirf jawaab dikhta (Owner ka "H" nahi) aur NEW badge ghalat clear
+    // ho jata. Thread sirf panel view (?owner=1) ya Help Centre (?help=1) mein.
+    const _ownerPeers = new Set(); if (isOwnerAccount(me)) { db.messages.forEach(m => { if (m.owner && (m.fromId === me.id || m.toId === me.id)) _ownerPeers.add(m.fromId === me.id ? m.toId : m.fromId); }); }
+    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role) && !(isOwnerAccount(me) && m.help && !q.help) && !(isOwnerAccount(me) && m.owner && !q.owner && !q.help) && !(isOwnerAccount(me) && _ownerPeers.has(peerId) && !q.owner && !q.help));
     let _chg = false; msgs.forEach(m => { if (m.toId === me.id && (!m.read || m.status !== 'read')) { m.read = 1; m.status = 'read'; _chg = true; } }); if (_chg) saveDb();
     const calls = db.calls.filter(c => ((c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)) && (!_role || callRoleFor(c, me.id) === _role)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
     return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };
@@ -982,7 +1005,10 @@ const routes = {
     // message nahi (wahi confusion jo user ko hui). Mode switch karte hi agla poll use gin le ga.
     const _myMode = curMode(me);
     let _dv = false; if (isOnlineProfile(me)) { db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent' && msgRoleFor(m, me.id) === _myMode) { m.status = 'delivered'; _dv = true; } }); } if (_dv) saveDb();
-    const un = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) === _myMode && !(isOwnerAccount(me) && m.help)); // HELP CENTRE: help messages Owner ke Inbox badge mein nahi — sirf panel Help Centre box mein
+    // OWNER CHAT (4 Dec 2026): Owner ke owner-thread wale peers — unki koi bhi
+    // message (owner-flagged ya unflagged jawaab) Owner ke unread mein nahi.
+    const _ownerPeers = new Set(); if (isOwnerAccount(me)) { db.messages.forEach(m => { if (m.owner && (m.fromId === me.id || m.toId === me.id)) _ownerPeers.add(m.fromId === me.id ? m.toId : m.fromId); }); }
+    const un = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) === _myMode && !(isOwnerAccount(me) && m.help) && !(isOwnerAccount(me) && _ownerPeers.has(m.fromId))); // HELP CENTRE: help messages Owner ke Inbox badge mein nahi — sirf panel Help Centre box mein; OWNER CHAT: panel-chat peers ki messages sirf panel Chats list mein
     const byPeer = {}; un.forEach(m => { const _k = m.fromId + ':' + msgRoleFor(m, me.id); byPeer[_k] = (byPeer[_k] || 0) + 1; });
     const latest = un.length ? un[un.length - 1] : null;
     const lp = latest ? db.profiles.find(p => p.id === latest.fromId) : null;
@@ -994,10 +1020,13 @@ const routes = {
     // alag threads ho sakti hain (dual-role peer) — is liye peer se group nahi, peer+role se.
     // SIRF current mode ki threads wapas — doosre role ki thread yahan se kabhi nahi milti.
     const _myMode = curMode(me);
+    // OWNER CHAT (4 Dec 2026): Owner ke owner-thread wale peers — poori thread
+    // (kisi bhi role ki) normal Inbox se bahar; sirf panel Chats list mein.
+    const _ownerPeers = new Set(); if (isOwnerAccount(me)) { db.messages.forEach(m => { if (m.owner && (m.fromId === me.id || m.toId === me.id)) _ownerPeers.add(m.fromId === me.id ? m.toId : m.fromId); }); }
     const threads = {};
-    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; if (m.help && isOwnerAccount(me)) return; /* HELP CENTRE: help message Owner ke normal Inbox mein kabhi nahi — sirf panel Help Centre box mein */ const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
+    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; if (m.help && isOwnerAccount(me)) return; /* HELP CENTRE: help message Owner ke normal Inbox mein kabhi nahi — sirf panel Help Centre box mein */ const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
     // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye (us call ke role mein).
-    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) { const _pm = c.callerId === other ? c.fromRole : c.toRole; threads[k] = { peerId: other, role: r, peerMode: (_pm === 'worker' || _pm === 'customer') ? _pm : null, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; } });
+    db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) { const _pm = c.callerId === other ? c.fromRole : c.toRole; threads[k] = { peerId: other, role: r, peerMode: (_pm === 'worker' || _pm === 'customer') ? _pm : null, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; } });
     /* peerMode (4 Dec 2026): is thread mein peer kis mode se bol raha hai — client inbox row /
        chat header mein tick+trade isi se tay karta hai, peer profile ke current mode se nahi. */
     const chats = Object.values(threads).map(t => ({ peer: pubProfile(db.profiles.find(p => p.id === t.peerId)), role: t.role, last: t.last, peerMode: t.peerMode || null }));
@@ -1302,6 +1331,46 @@ const routes = {
     }).filter(Boolean);
     threads.sort((a, c2) => ((c2.lastAt || 0) - (a.lastAt || 0)));
     return { ok: true, threads };
+  },
+  // OWNER CHATS (4 Dec 2026): Owner panel ki Chats list. Owner thread = Owner se
+  // panel chat (ownerChat) — message par owner:1 flag, ya register se purani
+  // messages par flag. PIN-gated; unread = peer se Owner ko aaye na-parhe
+  // (non-help) messages (read flag — thread kholte hi listinbox?owner=1 read
+  // mark karta hai). Help messages is list mein nahi — wo Help Centre ki hain.
+  'GET /api/adminownerthreads': (b, q) => {
+    if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const owner = findOwner(); if (!owner) return { ok: false, error: 'Owner nahi mila.' };
+    const firstAt = {};
+    (db.messages || []).forEach(m => { if (m.owner && !m.help && ((m.fromId === owner.id && m.toId) || (m.toId === owner.id && m.fromId))) { const other = m.fromId === owner.id ? m.toId : m.fromId; if (other && other !== owner.id) { if (!firstAt[other] || (m.createdAt || 0) < firstAt[other]) firstAt[other] = m.createdAt || 0; } } });
+    const threads = Object.keys(firstAt).map(id => {
+      const p = db.profiles.find(x => x.id === id);
+      if (!p || p.deletedAt) return null;
+      const msgs = (db.messages || []).filter(m => !m.help && ((m.fromId === id && m.toId === owner.id) || (m.fromId === owner.id && m.toId === id))).sort((a, c2) => (a.createdAt || 0) - (c2.createdAt || 0));
+      if (!msgs.length) return null;
+      const last = msgs[msgs.length - 1];
+      let role = null;
+      for (let i = msgs.length - 1; i >= 0; i--) { if (msgs[i].fromId === id && msgs[i].fromRole) { role = msgs[i].fromRole; break; } }
+      if (!role) role = (p.role === 'worker') ? 'worker' : 'customer';
+      let ownerRole = '';
+      if (last.fromId === id && last.toRole) ownerRole = last.toRole;
+      else if (last.fromId === owner.id && last.fromRole) ownerRole = last.fromRole;
+      return { senderId: id, name: p.fullName || '', role, mobile: p.mobile || '', facePhoto: p.facePhoto || '', lastText: last.text || '', lastKind: last.kind || 'text', lastAt: last.createdAt || 0, lastFromId: last.fromId || '', unread: msgs.filter(m => m.fromId === id && m.toId === owner.id && !m.read).length, ownerRole, firstAt: firstAt[id] || 0 };
+    }).filter(Boolean);
+    threads.sort((a, c2) => ((c2.lastAt || 0) - (a.lastAt || 0)));
+    return { ok: true, threads };
+  },
+  // OWNER CHAT REGISTER (4 Dec 2026): purani (unflagged) Owner<->peer thread ko
+  // panel chat banao — markOwnerMessages saari non-help messages par owner:1
+  // lagata hai. Session se Owner check (PIN nahi — ownerChat ke lockOwner() ne
+  // panel PIN pehle hi clear kar diya hota hai). Messages kabhi delete/move
+  // nahi hote.
+  'POST /api/adminownerregister': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (!isOwnerAccount(me)) return { ok: false, error: 'Sirf Owner.' };
+    const peer = db.profiles.find(p => p.id === b.peerId); if (!peer || peer.deletedAt) return { ok: false, error: 'Woh banda nahi mila.' };
+    const n = markOwnerMessages(peer.id, me.id);
+    if (n) saveDb();
+    return { ok: true, marked: n };
   },
   'POST /api/adminreviewverification': (b) => {
     if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };

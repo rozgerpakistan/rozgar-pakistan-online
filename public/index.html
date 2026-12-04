@@ -1662,6 +1662,47 @@ function ownerRowSuspend(id){
   m.innerHTML='<div class="sheetback" onclick="if(event.target===this)closePicker()"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+esc(t('suspend'))+'</b><button class="pillbtn" onclick="closePicker()">✕</button></div><button class="btn" style="background:#f57c00" onclick="closePicker();adminSuspend(\''+id+'\',24)">'+esc(t('suspend24'))+'</button><button class="btn" style="background:#e65100" onclick="closePicker();adminSuspend(\''+id+'\',168)">'+esc(t('suspend7'))+'</button></div></div>';
 }
 function ownerRowBlock(id){if(!confirm('Ye worker block karein?'))return;adminBlock(id,1)}
+/* ============ Owner panel: FOUR BOXES (4 Dec 2026) ============
+   Panel ke upar, Workers list se pehle — isi line mein, is order mein:
+   (1) Pending verifications, (2) Bad reviews, (3) Reports, (4) Help Centre.
+   Har box Profile box jaisa card hai (Drive Backup box wali style: halki border,
+   radius 10, halka background) aur tap karne par seedha uska interface khulta hai
+   (pending list / bad-review list / reports list / help chat list).
+   ownerBoxLayout: 'stacked' (default) | 'grid' | 'rows' | 'accent' — demo ke liye
+   chaaron design isi code se bante hain; user jo design pasand kare wahi default
+   ban jaye ga (ek line). */
+let ownerBoxLayout='grid';
+function ownerBoxGo(k){
+  var map={pending:'ownerSecPending',bad:'ownerSecBad',reports:'ownerSecReports',help:'ownerSecHelp'};
+  if(k==='bad'&&!ownerBadOpen)toggleOwnerBad();
+  if(k==='help'&&!ownerHelpOpen)toggleOwnerHelp();
+  var el=document.getElementById(map[k]||'');
+  if(el&&el.scrollIntoView)el.scrollIntoView();
+}
+function ownerBoxesHtml(d,newBadN,newRepN){
+  var pendN=(d.pending||[]).length, badN=(d.bad||[]).length, repN=(d.reports||[]).length;
+  var helpN=(ownerHelpThreads==null)?null:ownerHelpThreads.length, helpNew=helpUnreadTotal();
+  var newBadge=function(n){return n>0?'<span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+n+' NEW</span>':'';};
+  var helpNewBadge='<span id="ownerBoxHelpNew" style="'+(helpNew>0?'background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700':'display:none')+'">'+(helpNew>0?'🔴 '+helpNew+' NEW':'')+'</span>';
+  var helpCount='<span id="ownerBoxHelpCount">'+(helpN==null?'…':helpN)+'</span>';
+  var B=[
+    {key:'pending',icon:'⏳',title:t('pendingVerify'),count:String(pendN),badge:'',accent:'#b7791f'},
+    {key:'bad',icon:'⭐',title:t('badReviews'),count:String(badN),badge:newBadge(newBadN),accent:'#d92d20'},
+    {key:'reports',icon:'🚩',title:t('reports'),count:String(repN),badge:newBadge(newRepN),accent:'#1565c0'},
+    {key:'help',icon:'🎧',title:t('helpList'),count:helpCount,badge:helpNewBadge,accent:'#1b7a43'}
+  ];
+  if(ownerBoxLayout==='grid'){
+    return '<div id="ownerBoxes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">'
+      +B.map(function(b){return '<div onclick="ownerBoxGo(\''+b.key+'\')" style="position:relative;padding:16px 10px 12px;text-align:center;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7;cursor:pointer"><span style="position:absolute;top:8px;right:8px">'+b.badge+'</span><div style="font-size:30px;line-height:1">'+b.icon+'</div><div style="font-weight:700;font-size:15px;margin-top:8px">'+esc(b.title)+'</div><div style="font-size:26px;font-weight:800;color:#14532d;margin-top:4px">'+b.count+'</div></div>'}).join('')+'</div>';
+  }
+  if(ownerBoxLayout==='rows'){
+    return '<div id="ownerBoxes" style="margin:10px 0;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7;overflow:hidden">'
+      +B.map(function(b,i){return '<div onclick="ownerBoxGo(\''+b.key+'\')" style="display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer'+(i<B.length-1?';border-bottom:1px solid #e5e8eb':'')+'"><span style="font-size:24px">'+b.icon+'</span><span style="flex:1;font-weight:700;font-size:16px">'+esc(b.title)+'</span>'+b.badge+'<span style="font-size:20px;font-weight:800;color:#14532d">'+b.count+'</span><span style="color:#999;font-size:22px;font-weight:700">›</span></div>'}).join('')+'</div>';
+  }
+  var accent=(ownerBoxLayout==='accent');
+  return '<div id="ownerBoxes">'
+    +B.map(function(b){return '<div onclick="ownerBoxGo(\''+b.key+'\')" style="margin:10px 0;padding:12px;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7;cursor:pointer;display:flex;align-items:center;gap:12px'+(accent?';border-left:5px solid '+b.accent:'')+'"><span style="font-size:28px;line-height:1">'+b.icon+'</span><span style="flex:1;min-width:0"><b style="font-size:17px">'+esc(b.title)+'</b>'+(b.badge?' <span>'+b.badge+'</span>':'')+'</span><span style="font-size:24px;font-weight:800;color:#14532d">'+b.count+'</span><span style="color:#999;font-size:24px;font-weight:700">›</span></div>'}).join('')+'</div>';
+}
 function renderOwner(app){
   /* APK mode (NOT the Owner app): Owner never renders, even if view='owner' is forced — back to Profile. */
   if(IS_APK&&!IS_OWNER){view='profile';return renderProfile(app)}
@@ -1695,13 +1736,14 @@ function renderOwner(app){
   +'<details><summary class="small">'+t('changePin')+'</summary><label>'+t('oldPin')+'</label><input id="cOld" type="password" inputmode="numeric"><label>'+t('newPin')+'</label><input id="cNew" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmNewPin')+'</label><input id="cNew2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eCPin"></div><button class="btn small" id="cPinBtn" onclick="ownerChangePin()">'+t('changePin')+'</button></details>'
   +'<div style="margin:10px 0"><button class="btn small" onclick="downloadBackup()">'+t('downloadBackup')+'</button></div>'
   +'<div style="margin:10px 0;padding:10px;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7"><b>☁️ '+t('driveBackup')+'</b><div class="small" id="driveBackupStatus" style="margin-top:6px">'+t('sending')+'</div><div style="margin-top:8px"><button class="btn small" onclick="uploadDriveBackupNow()">'+t('driveBackupUploadNow')+'</button></div></div>'
-  +'<h3>⏳ '+t('pendingVerify')+' <span class="pendcount">('+(d.pending||[]).length+')</span></h3>'
+  +ownerBoxesHtml(d,newBadN,newRepN)
+  +'<h3 id="ownerSecPending">⏳ '+t('pendingVerify')+' <span class="pendcount">('+(d.pending||[]).length+')</span></h3>'
   +((d.pending||[]).length?(d.pending||[]).map(ownerPendingRow).join(''):'<p class="small">—</p>')
-  +'<h3 onclick="toggleOwnerBad()" style="cursor:pointer">'+t('badReviews')+' ('+(d.bad||[]).length+')'+(newBadN>0?' <span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newBadN+' NEW</span>':'')+' <span id="badArrow">'+(ownerBadOpen?'▾':'▸')+'</span></h3>'
+  +'<h3 id="ownerSecBad" onclick="toggleOwnerBad()" style="cursor:pointer">'+t('badReviews')+' ('+(d.bad||[]).length+')'+(newBadN>0?' <span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newBadN+' NEW</span>':'')+' <span id="badArrow">'+(ownerBadOpen?'▾':'▸')+'</span></h3>'
   +'<div id="ownerBadList" style="display:'+(ownerBadOpen?'block':'none')+'">'+(badRows||'<p class="small">—</p>')+'</div>'
-  +'<h3>'+t('reports')+' ('+(d.reports||[]).length+')'+(newRepN>0?' <span id="repNewBadge" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newRepN+' NEW</span>':'')+'</h3>'
+  +'<h3 id="ownerSecReports">'+t('reports')+' ('+(d.reports||[]).length+')'+(newRepN>0?' <span id="repNewBadge" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newRepN+' NEW</span>':'')+'</h3>'
   +((d.reports||[]).length?repSorted.map(r=>'<div class="listitem" data-repid="'+r.id+'" onclick="toggleReport(\''+r.id+'\')" style="cursor:pointer'+(repIsSeen(r.id)?'':';background:#fff1f0;border:1px solid #f5c6c2')+'"><div>'+(repIsSeen(r.id)?'':'<span class="rep-new" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ')+'<b>'+esc(String(r.text||'').slice(0,80))+'</b></div><div class="small">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="rep-'+r.id+'" style="display:none;margin-top:8px" onclick="event.stopPropagation()"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div>'+(ownerUser(r.by)?devHtml(ownerUser(r.by)):'')+'<div class="small"><b>'+t('reportedPerson')+':</b> '+esc(r.person||'')+(r.targetId?' — <b>'+esc(ownerName(r.targetId))+'</b>'+(ownerUser(r.targetId)?ownerRoleBadge(ownerUser(r.targetId)):''):'')+'</div>'+(r.targetId&&ownerUser(r.targetId)?devHtml(ownerUser(r.targetId)):'')+'<div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="((!r.targetId&&!(r.person||\'\').trim())?ownerHelpChat:ownerChat)(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button>'+(r.targetId?'<button class="btn small" onclick="ownerChat(\''+r.targetId+'\')">'+t('chatWith')+' — '+esc(ownerName(r.targetId))+'</button><button class="btn small red" onclick="adminBlock(\''+r.targetId+'\',1)">'+t('block')+'</button>'+suspBtns(r.targetId,!!(ownerUser(r.targetId)&&ownerUser(r.targetId).suspendedUntil>Date.now())):'')+'</div><div id="repHist-'+r.id+'" style="margin-top:10px"></div></div></div>').join(''):'<p class="small">—</p>')
-  +'<h3 onclick="toggleOwnerHelp()" style="cursor:pointer">🎧 '+t('helpList')+' <span id="helpCount"></span>'+(helpUnreadTotal()>0?' <span id="helpNewBadge" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+helpUnreadTotal()+' NEW</span>':'<span id="helpNewBadge"></span>')+' <span id="helpArrow">'+(ownerHelpOpen?'▾':'▸')+'</span></h3>'
+  +'<h3 id="ownerSecHelp" onclick="toggleOwnerHelp()" style="cursor:pointer">🎧 '+t('helpList')+' <span id="helpCount"></span>'+(helpUnreadTotal()>0?' <span id="helpNewBadge" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+helpUnreadTotal()+' NEW</span>':'<span id="helpNewBadge"></span>')+' <span id="helpArrow">'+(ownerHelpOpen?'▾':'▸')+'</span></h3>'
   +'<div id="ownerHelpList" style="display:'+(ownerHelpOpen?'block':'none')+'">'+(ownerHelpOpen?helpListHtml():'')+'</div>'
   +'<h3>👷 '+t('workersList')+' ('+(d.users||[]).filter(u=>u.role==='worker').length+')</h3>'
   +((d.users||[]).filter(u=>u.role==='worker').map(function(u){return ownerUserRow(u,'worker')}).join('')||'<p class="small">—</p>')
@@ -1765,6 +1807,8 @@ function helpRefreshBadge(){
   if(b){if(n>0){b.textContent='🔴 '+n+' NEW';b.style.cssText='background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700';}else{b.textContent='';b.style.cssText='';}}
   var c=document.getElementById('helpCount');
   if(c)c.textContent='('+(ownerHelpThreads||[]).length+')';
+  var hc=document.getElementById('ownerBoxHelpCount');if(hc)hc.textContent=String((ownerHelpThreads||[]).length);
+  var hb=document.getElementById('ownerBoxHelpNew');if(hb){if(n>0){hb.textContent='🔴 '+n+' NEW';hb.style.display='';hb.style.background='#d92d20';hb.style.color='#fff';hb.style.borderRadius='10px';hb.style.padding='2px 8px';hb.style.fontSize='12px';hb.style.fontWeight='700';}else{hb.textContent='';hb.style.display='none';}}
 }
 function ownerHelpChat(id){
   if(!id||(me&&id===me.id))return;
@@ -2222,6 +2266,7 @@ function inboxChatAllowed(c){
   if(!c||!c.peer||!me) return false;
   if(c.peer.id===me.id) return false;
   if(helpOwnerId&&c.peer.id===helpOwnerId) return false; // HELP CENTRE THREAD: kabhi Inbox list mein nahi
+  if(isOwnerViewer()&&c.last&&c.last.help) return false; // HELP CENTRE (4 Dec 2026): help thread Owner ke normal Inbox mein kabhi nahi — server bhi rokta hai, ye doosri deewar hai
   if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com') return true;
   return chatRoleOf(c)===curMode(me);
 }
@@ -2386,13 +2431,14 @@ async function renderHelpChat(app){
   clearInterval(pollTimer);pollTimer=setInterval(refreshHelpChatBox,3000);clearInterval(typingPollIv);typingPollIv=setInterval(pollTypingState,2000);pollTypingState();
   const profP=(!peerProfile||peerProfile.id!==idAtStart)?api('/api/getprofile?id='+idAtStart).catch(()=>null):Promise.resolve(null);
   const presP=api('/api/getpresence?ids='+idAtStart).catch(()=>({presence:[]}));
-  const inboxP=api('/api/listinbox?peerId='+idAtStart+'&role='+chatRole).catch(()=>({messages:[]}));
+  const inboxP=api('/api/listinbox?peerId='+idAtStart+'&role='+chatRole+'&help=1').catch(()=>({messages:[]}));
   const _r=await Promise.all([profP,presP,inboxP]);
   if(view!=='helpchat'||peer!==idAtStart)return;
   if(_r[0]&&_r[0].profile){peerProfile=_r[0].profile;p=_r[0].profile;}
   chatPeerOnline=!!(_r[1]&&_r[1].presence&&_r[1].presence[0]&&_r[1].presence[0].online);
   const msgs=(_r[2]&&_r[2].messages)||[];
   if(!helpReported){helpThreadEmpty=msgs.length===0;helpReported=!helpThreadEmpty;}
+  helpRegisterThread(msgs);
   chatOpenedAt=Date.now();lastChatSig=chatSig(chatMsgsWithQueued(msgs));
   chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole};saveChatSnap(idAtStart);
   const head=document.querySelector('.wa-head');
@@ -2401,13 +2447,26 @@ async function renderHelpChat(app){
   const box=document.getElementById('chatBox');
   if(box){box.innerHTML=chatHtml(chatMsgsWithQueued(msgs));box.scrollTop=box.scrollHeight;alignVoicePills();}
 }
-async function refreshHelpChatBox(){if(view!=='helpchat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me)))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();}
-async function sendHelpMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';helpComposerInput();if(isOffline){queueHelpOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt})}catch(e){r=null}if(!r){queueHelpOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{helpFirstMsgReport(txt);lastChatSig='';refreshHelpChatBox()}}
-async function sendHelpMedia(inp){const f=inp.files[0];if(!f)return;if(f.type.startsWith('video')){alert(t('helpPhotoOnly'));inp.value='';return}if(f.size>50*1024*1024){alert(t('photoTooBig'));return}const url=await uploadFile(f,'photo');if(!url)return;const r=await api('/api/sendinboxmessage',{toId:peer,kind:'photo',text:'Photo: '+f.name,media:url,size:f.size});if(r.ok){helpFirstMsgReport('Photo: '+f.name);lastChatSig='';refreshHelpChatBox()}else alert(r.error||'')}
+async function refreshHelpChatBox(){if(view!=='helpchat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+'&help=1')}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();}
+async function sendHelpMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';helpComposerInput();if(isOffline){queueHelpOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,help:1})}catch(e){r=null}if(!r){queueHelpOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{helpFirstMsgReport(txt);lastChatSig='';refreshHelpChatBox()}}
+async function sendHelpMedia(inp){const f=inp.files[0];if(!f)return;if(f.type.startsWith('video')){alert(t('helpPhotoOnly'));inp.value='';return}if(f.size>50*1024*1024){alert(t('photoTooBig'));return}const url=await uploadFile(f,'photo');if(!url)return;const r=await api('/api/sendinboxmessage',{toId:peer,kind:'photo',text:'Photo: '+f.name,media:url,size:f.size,help:1});if(r.ok){helpFirstMsgReport('Photo: '+f.name);lastChatSig='';refreshHelpChatBox()}else alert(r.error||'')}
 function helpFirstMsgReport(txt){if(helpReported||!helpThreadEmpty)return;helpReported=true;api('/api/report',{text:txt,person:''}).catch(()=>{})}
+let helpRegisteredFor='';
+function helpRegisterThread(msgs){
+  /* FIX 4 Dec 2026 (Fawad legacy thread): purani help thread — jismein flag/report nahi
+     (flag se pehle bheji gayi "Hi" / "Mera sat is bande ne scam Kiya hai") — panel mein
+     lane ke liye help chat kholte hi thread dobara register karo. Server /api/report par
+     dedupe karta hai (ek sender ki ek help report), is liye dobara kholne par duplicate
+     nahi banta. Sirf ek dafa per peer per session; naya message bhejne ki zaroorat nahi. */
+  if(!msgs||!msgs.length||!me||helpRegisteredFor===peer)return;
+  var lastMine=null;for(var i=msgs.length-1;i>=0;i--){if(msgs[i].fromId===me.id){lastMine=msgs[i];break}}
+  if(!lastMine)return;
+  helpRegisteredFor=peer;
+  api('/api/report',{text:lastMine.text||'',person:''}).catch(()=>{});
+}
 function queueHelpOfflineMsg(txt){
   var qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  var item={qid:qid,peerId:peer,kind:'text',text:txt,createdAt:Date.now()};
+  var item={qid:qid,peerId:peer,kind:'text',text:txt,createdAt:Date.now(),help:1};
   var q=loadOutbox();
   if(q.length>=50){showToast('Offline queue full — pehle internet aane dein • Queue is full');return}
   q.push(item);saveOutbox(q);
@@ -2495,7 +2554,7 @@ async function renderChat(app){
   /* 2) BACKGROUND FETCH — teeno parallel (ek doosre par depend nahi karte). */
   const profP=(!peerProfile||peerProfile.id!==idAtStart)?api('/api/getprofile?id='+idAtStart).catch(()=>null):Promise.resolve(null);
   const presP=api('/api/getpresence?ids='+idAtStart).catch(()=>({presence:[]}));
-  const inboxP=api('/api/listinbox?peerId='+idAtStart+'&role='+chatRole).catch(()=>({messages:[]}));
+  const inboxP=api('/api/listinbox?peerId='+idAtStart+'&role='+chatRole+(ownerHelpMode?'&help=1':'')).catch(()=>({messages:[]}));
   const _r=await Promise.all([profP,presP,inboxP]);
   if(view!=='chat'||peer!==idAtStart)return;
   if(_r[0]&&_r[0].profile){peerProfile=_r[0].profile;p=_r[0].profile;}
@@ -2515,7 +2574,7 @@ function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth(
 function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
-async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me)))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration,fromId:last.fromId,toId:last.toId,fromRole:last.fromRole,toRole:last.toRole})}
+async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+(ownerHelpMode?'&help=1':''))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id&&!ownerHelpMode)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration,fromId:last.fromId,toId:last.toId,fromRole:last.fromRole,toRole:last.toRole})}
 function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function waveBars(p,allOn){return (p||[]).map(v=>'<i'+(allOn?' class="on"':'')+' style="height:'+Math.max(3,Math.round(v*22))+'px"></i>').join('')}
 function genericPeaks(id,n){let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;const out=[];let x=h||1;for(let i=0;i<n;i++){x=(x*1103515245+12345)>>>0;out.push(0.25+((x>>8)%70)/100)}return out}
@@ -2679,7 +2738,7 @@ function msgHtml(m){
   if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}
   return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+esc(m.text||'')+tm+rch+'</div>';
 }
-async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});lastChatSig='';refreshChatBox()}}
+async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,help:ownerHelpMode?1:undefined})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{if(!ownerHelpMode)touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});lastChatSig='';refreshChatBox()}}
 async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');
   // Limits (user-confirmed 2 Dec 2026): photo max 50 MB; video max 60 sec + max 80 MB. Size pehle check hoti hai (upload se pehle), phir video ki duration.
   if(!isVid&&f.size>50*1024*1024){alert(t('photoTooBig'));return}
@@ -3509,7 +3568,7 @@ async function flushOutbox(){
     var q=loadOutbox();
     while(q.length){
       var item=q[0],r=null;
-      try{r=await withTimeout(api('/api/sendinboxmessage',{toId:item.peerId,kind:'text',text:item.text,clientMsgId:item.qid}),15000)}catch(e){r=null}
+      try{r=await withTimeout(api('/api/sendinboxmessage',{toId:item.peerId,kind:'text',text:item.text,clientMsgId:item.qid,help:item.help?1:undefined}),15000)}catch(e){r=null}
       q=loadOutbox();
       if(r&&r.ok){q=q.filter(function(x){return x.qid!==item.qid});saveOutbox(q)}
       else if(r&&!r.ok){showToast(r.error||'Message nahi bheja ja saka');break}

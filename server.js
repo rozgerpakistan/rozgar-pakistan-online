@@ -4,7 +4,7 @@
 // getincomingcall, endcallsignal, logcall, sendotpcode, verifyotpcode,
 // touchpresence, getpresence, listprofiles, verifyprofile, adminreviewverification,
 // adminsetblocked, listfriends, sendfriendrequest, respondfriendrequest,
-// addreview, listreviews, adminlistbadreviews, createjob, listjobs, gethomestats.
+// addreview, listreviews, adminlistbadreviews, admindeletereview, createjob, listjobs, gethomestats.
 // Data: one shared JSON file (data/db.json). On Render FREE there is NO persistent
 // disk, so data is lost on restart/redeploy — fine for the 2-4 person test, NOT
 // for production. Free Postgres on Render expires after ~30 days (see README).
@@ -1267,6 +1267,7 @@ const routes = {
   },
   'GET /api/adminlistbadreviews': (b, q) => { if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; return { ok: true, bad: db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' })) }; },
   'POST /api/markbadreviewsseen': (b) => { if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; let n = 0; db.reviews.forEach(r => { if (r.stars <= 2 && r.seenByOwner === 0) { r.seenByOwner = 1; n++; } }); if (n) saveDb(); return { ok: true, marked: n }; },
+  'POST /api/admindeletereview': (b) => { if (!ownerPinOk(b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; const before = (db.reviews || []).length; db.reviews = (db.reviews || []).filter(r => r.id !== b.reviewId); if (db.reviews.length === before) return { ok: false, error: 'Review nahi mila.' }; saveDb(); return { ok: true }; },
   // ---------- web push ----------
   'POST /api/push-subscribe': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };

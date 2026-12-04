@@ -507,7 +507,7 @@ let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=
 let signupRole='';
 let signupStep=1; // two-step sign-up: 1 = role choice only, 2 = full form for the chosen role
 let signupDraft={worker:{},customer:{}}; // sirf MEMORY mein: Back se wapas aane par likha hua bacha rahe; app poori band hone par khud mit jata hai — koi localStorage/sessionStorage nahi
-function saveSignupDraft(){if(signupStep!==2||!signupRole)return;var d={};var g=function(id){var e=document.getElementById(id);return e?e.value:''};d.name=g('aName');d.contact=g('aContact');d.pass=g('aPass');d.pass2=g('aPass2');d.cnicNum=g('vCnicNumber');d.mobile=g('vMobile');d.trade=g('vTrade');d.province=g('vProv');d.city=g('vCity');d.mohallaSel=g('vMohallaSel');d.mohalla=g('vMohalla');d.mohallaStreet=g('vMohallaStreet');d.exp=g('vExp');d.bio=g('vBio');d.email=g('vEmail');d.otp=g('vOtp');signupDraft[signupRole]=d}
+function saveSignupDraft(){if(signupStep!==2||!signupRole)return;var d={};var g=function(id){var e=document.getElementById(id);return e?e.value:''};d.name=g('aName');d.contact=g('aContact')||g('vEmail');d.pass=g('aPass');d.pass2=g('aPass2');d.cnicNum=g('vCnicNumber');d.mobile=g('vMobile');d.trade=g('vTrade');d.province=g('vProv');d.city=g('vCity');d.mohallaSel=g('vMohallaSel');d.mohalla=g('vMohalla');d.mohallaStreet=g('vMohallaStreet');d.exp=g('vExp');d.bio=g('vBio');d.email=g('vEmail');d.otp=g('vOtp');signupDraft[signupRole]=d}
 let homeStatsCache={users:0,workers:0}; // Home counters: painted instantly from cache, patched in background
 /* CALLS OFF 3 Dec 2026 (user order) — calls band, code LOCKED rakha hai.
    Restore: CALLS_ENABLED=true + server.js mein CALLS_ENABLED=true. */
@@ -783,18 +783,13 @@ function authHtml(){
     h+='<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein')+'</div>'
       +'<input id="aContact" type="email" value="'+esc(sd.contact||'')+'" placeholder="name@example.com" inputmode="email" autocomplete="username"><div class="err" id="eContact"></div>';
   }
-  if(S2){
-    h+='<div class="fieldrow"><label>'+t('emailMob')+' <span class="req">*</span></label>'+listenBtn('Apna email ya mobile number likhein')+'</div>'
-      +'<input id="aContact" value="'+esc(sd.contact||'')+'" placeholder="'+t('emailPh')+'" inputmode="email" autocomplete="username"><div class="err" id="eContact"></div>';
-  }
-  if(L||S2){
+
+  if(L){
     h+='<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
       +'<div class="pwrow"><input id="aPass" type="password" value="'+esc(sd.pass||'')+'" placeholder="'+t('atLeast')+'" autocomplete="'+(L?'current-password':'new-password')+'"><button type="button" class="pweye" onclick="togglePwEye(\'aPass\',this)">👁️</button></div><div class="err" id="ePass"></div>';
   }
   if(S2){
-    h+='<div class="fieldrow"><label>'+t('confirmPass')+' <span class="req">*</span></label>'+listenBtn('Password dobara likhein')+'</div>'
-      +'<div class="pwrow"><input id="aPass2" type="password" value="'+esc(sd.pass2||'')+'" placeholder="'+t('confirmPass')+'" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'aPass2\',this)">👁️</button></div><div class="err" id="ePass2"></div>';
-    h+='<div class="divider"></div>'+signupFieldsHTML();
+    h+=signupFieldsHTML(); // poora naya order: Mobile -> address -> trade/exp/bio -> Email -> OTP -> Password -> Confirm Password -> photos
   }
   if(L){
     h+='<p style="text-align:right;margin:4px 0 0"><span class="link" onclick="openForgotPass()">'+t('forgotPass')+'</span></p>';
@@ -810,12 +805,12 @@ function authHtml(){
   return h;
 }
 async function doSignup(){
-  const name=document.getElementById('aName').value.trim(), contact=document.getElementById('aContact').value.trim();
+  const name=document.getElementById('aName').value.trim(), contact=((document.getElementById('vEmail')||{}).value||'').trim();
   const pass=document.getElementById('aPass').value, pass2=document.getElementById('aPass2').value;
   let ok=true;
   if(!signupRole){fieldErr('eRole',t('reqRole'));ok=false}else fieldErr('eRole','');
   if(!name){fieldErr('eName',t('reqName'));ok=false}else fieldErr('eName','');
-  if(!contact){fieldErr('eContact',t('reqEmail'));ok=false}else fieldErr('eContact','');
+  if(!contact||contact.indexOf('@')<0){fieldErr('eVEmail',t('reqEmail'));ok=false}else fieldErr('eVEmail','');
   if(pass.length<6){fieldErr('ePass',t('atLeast'));ok=false}else fieldErr('ePass','');
   if(pass!==pass2){fieldErr('ePass2',t('confirmPass'));ok=false}else fieldErr('ePass2','');
   if(!ok)return;
@@ -823,7 +818,7 @@ async function doSignup(){
   const f=readSignupDetail();
   if(!validateSignupDetail(f))return;
   const r=await api('/api/signup',{fullName:name,email:contact,password:pass,role:signupRole,deviceId,deviceName,gps:lastGps});
-  if(!r.ok){if(r.field==='contact')fieldErr('eContact',r.error||t('alreadyUse'));else fieldErr('eContact',r.error);return}
+  if(!r.ok){fieldErr('eVEmail',r.error||t('alreadyUse'));return}
   storeToken(r.token,true);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';startLoops();
   signupDraft[signupRole]={}; // sign-up ho gaya — draft ab nahi chahiye (dobara sign-up par purana data na aaye)
   /* Signup ke baad: pehle chuni gayi photo upload karein (ab login hai), phir detail save karein. */
@@ -1067,15 +1062,13 @@ function verifyFormHTML(){
 /* Signup se pehle chuni gayi photo ka data (upload signup ke baad hota hai, kyunke upload ko login chahiye) */
 let cnicFData='', cnicBData='', faceData='';
 function signupContactVal(){var el=document.getElementById('aContact');return el?el.value.trim():''}
-function signupPrefillVals(){var c=signupContactVal();var d=(signupRole&&signupDraft[signupRole])||{};var ownArea=!d.mohallaSel&&!!d.mohalla;return {cnicNumber:d.cnicNum||'',mobile:d.mobile||(c&&c.indexOf('@')<0?c:''),trade:d.trade||'',province:d.province||'',city:d.city||'',mohalla:d.mohallaSel||d.mohalla||'',mohallaOwn:ownArea,mohallaStreet:d.mohallaStreet||'',experience:d.exp||'',bio:d.bio||'',email:d.email||(c&&c.indexOf('@')>=0?c:''),otp:d.otp||'',cnicFront:cnicFData||cnicFUrl||'',cnicBack:cnicBData||cnicBUrl||'',facePhoto:faceData||faceUrl||''}}
+function signupPrefillVals(){var d=(signupRole&&signupDraft[signupRole])||{};var ownArea=!d.mohallaSel&&!!d.mohalla;return {cnicNumber:d.cnicNum||'',mobile:d.mobile||'',trade:d.trade||'',province:d.province||'',city:d.city||'',mohalla:d.mohallaSel||d.mohalla||'',mohallaOwn:ownArea,mohallaStreet:d.mohallaStreet||'',experience:d.exp||'',bio:d.bio||'',email:d.email||'',otp:d.otp||'',cnicFront:cnicFData||cnicFUrl||'',cnicBack:cnicBData||cnicBUrl||'',facePhoto:faceData||faceUrl||'',pass:d.pass||'',pass2:d.pass2||''}}
 function signupFieldsHTML(){
   const sv=signupPrefillVals();
   const isW=signupRole==='worker';
   return ''
   +'<div class="fieldrow"><label>'+t('mobile')+' <span class="req">*</span></label>'+listenBtn('Apna mobile number likhein')+'</div>'
   +'<input id="vMobile" value="'+esc(sv.mobile)+'" placeholder="03XX-XXXXXXX" inputmode="tel"><div class="err" id="eVMobile"></div>'
-  +(isW?'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div>'
-    +''+pickBtnHTML('vTrade',sv.trade,"openTradePicker('v')")+'<div class="err" id="eVTrade"></div>':'')
   +'<div class="fieldrow"><label>'+t('province')+' <span class="req">*</span></label>'+listenBtn('Aap apna address add karein. Province ko Urdu mein Sooba kehte hain, apna sooba chunein')+'</div>'
   +''+pickBtnHTML('vProv',sv.province,"openProvPicker('v')")+'<div class="err" id="eVProv"></div>'
   +'<div class="fieldrow"><label>'+t('city')+' <span class="req">*</span></label>'+listenBtn('City ko Urdu mein Sheher kehte hain, apna sheher chunein')+'</div>'
@@ -1084,6 +1077,8 @@ function signupFieldsHTML(){
   +''+pickBtnHTML('vMohallaSel',sv.mohallaOwn?'':sv.mohalla,"openMohallaPicker('v')",sv.mohallaOwn?t('typeOwn'):undefined)+'<div class="err" id="eVMohalla"></div>'
   +'<input id="vMohalla" value="'+esc(sv.mohalla||'')+'" placeholder="'+t('areaPh')+'" style="display:'+(sv.mohallaOwn?'block':'none')+';margin-top:8px" oninput="syncMohallaStreetRow(\'v\')">'
   +mohallaStreetRowHTML('v',!!(sv.mohalla||''),sv.mohallaStreet,true,!isW)
+  +(isW?'<div class="fieldrow"><label>'+t('skill')+' <span class="req">*</span></label>'+listenBtn('Aap kya kaam karte hain, select karein')+'</div>'
+    +''+pickBtnHTML('vTrade',sv.trade,"openTradePicker('v')")+'<div class="err" id="eVTrade"></div>':'')
   +(isW?'<div class="fieldrow"><label>'+t('experience')+'</label>'+listenBtn('Aap ko kitne saal ka tajurba hai, chunein')+'</div>'
     +''+pickBtnHTML('vExp',sv.experience?String(sv.experience):'',"openExpPicker()",sv.experience?(sv.experience+' '+t('years')):'')+'':'')
   +(isW?'<div class="fieldrow"><label>'+t('bio')+'</label>'+listenBtn('Apne baare mein mukhtasar likhein, zyada se zyada 100 haroof')+'</div>'
@@ -1093,16 +1088,18 @@ function signupFieldsHTML(){
   +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
   +'<div class="otprow"><input id="vOtp" value="'+esc(sv.otp||'')+'" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err" id="eVOtp"></div>'
   +'<p class="small">'+t('otpNote')+'</p>'
+  +'<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
+  +'<div class="pwrow"><input id="aPass" type="password" value="'+esc(sv.pass||'')+'" placeholder="'+t('atLeast')+'" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'aPass\',this)">👁️</button></div><div class="err" id="ePass"></div>'
+  +'<div class="fieldrow"><label>'+t('confirmPass')+' <span class="req">*</span></label>'+listenBtn('Password dobara likhein')+'</div>'
+  +'<div class="pwrow"><input id="aPass2" type="password" value="'+esc(sv.pass2||'')+'" placeholder="'+t('confirmPass')+'" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'aPass2\',this)">👁️</button></div><div class="err" id="ePass2"></div>'
   +(isW?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(sv.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'</div>'
     +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(sv.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'</div></div>'
     +'<p class="small">'+t('cnicNote')+'</p>'
     +'<label>'+t('facePhoto')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fFace\').click()"><span id="facePrev">'+(sv.facePhoto?'✓ '+t('facePhoto')+' — '+t('withoutMask'):'<span style="font-size:38px;line-height:1.3">📷</span><br>'+t('chooseFile')+'<br><span class="small">'+t('facePhoto')+' — '+t('withoutMask')+'</span>')+'</span><input type="file" id="fFace" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'+wideListenBtn(FACE_SPEAK)+'':'')
   +'<div class="err" id="eVSubmit"></div>';
-}
-function readSignupDetail(){
-  var contact=signupContactVal();
-  var email=((document.getElementById('vEmail')||{}).value||'').trim()||(contact.indexOf('@')>=0?contact:'');
-  var mobile=((document.getElementById('vMobile')||{}).value||'').trim()||(contact.indexOf('@')<0?contact:'');
+}function readSignupDetail(){
+  var email=((document.getElementById('vEmail')||{}).value||'').trim();
+  var mobile=((document.getElementById('vMobile')||{}).value||'').trim();
   var provEl=document.getElementById('vProv'), cityEl=document.getElementById('vCity');
   var cnicNumEl=document.getElementById('vCnicNumber');
   return {email:email,mobile:mobile,prov:provEl?provEl.value:'',city:cityEl?cityEl.value:'',mohalla:areaVal('v'),mohallaStreet:((document.getElementById('vMohallaStreet')||{}).value||'').trim(),trade:(document.getElementById('vTrade')||{value:''}).value,exp:(document.getElementById('vExp')||{value:''}).value,bio:((document.getElementById('vBio')||{}).value||'').trim().slice(0,100),cnicNum:cnicNumEl?cnicNumEl.value.replace(/\D/g,''):'',isW:signupRole==='worker'};
@@ -1397,7 +1394,7 @@ async function uploadFile(file,kind){
 async function uploadCnic(inp,side){const f=inp.files[0];if(!f)return;if(!me){const d=await new Promise(function(res){var fr=new FileReader();fr.onload=function(){res(fr.result)};fr.readAsDataURL(f)});if(side==='F'){cnicFData=d;document.getElementById('cnicFPrev').textContent='✓ '+f.name}else{cnicBData=d;document.getElementById('cnicBPrev').textContent='✓ '+f.name}return}const url=await uploadFile(f,'photo');if(!url)return;if(side==='F'){cnicFUrl=url;document.getElementById('cnicFPrev').textContent='✓ '+f.name}else{cnicBUrl=url;document.getElementById('cnicBPrev').textContent='✓ '+f.name}}
 async function uploadFace(inp){const f=inp.files[0];if(!f)return;const url=await uploadFile(f,'photo');if(!url)return;faceUrl=url;document.getElementById('facePrev').innerHTML='✓ '+t('facePhoto')+' — '+t('withoutMask')}
 async function sendOtp(){
-  const email=(document.getElementById('vEmail')||{}).value||(me&&me.email)||(signupContactVal().indexOf('@')>=0?signupContactVal():'');
+  const email=(document.getElementById('vEmail')||{}).value||(me&&me.email)||'';
   if(!email||!email.includes('@')){fieldErr('eVEmail',t('reqEmail'));return}
   otpEmail=email;
   const btn=document.getElementById('otpSendBtn');if(btn)btn.disabled=true;
@@ -1422,7 +1419,7 @@ function startOtpTimer(){
     el.textContent=fmt();
   },1000);
 }
-async function otpInput(inp){if(inp.value.length===6){const r=await api('/api/verifyotpcode',{email:otpEmail||(me&&me.email)||(signupContactVal().indexOf('@')>=0?signupContactVal():''),code:inp.value});if(r.ok){otpVerifiedFlag=true;fieldErr('eVOtp',t('otpOk'))}else fieldErr('eVOtp',r.error||t('wrongCode'))}}
+async function otpInput(inp){if(inp.value.length===6){const r=await api('/api/verifyotpcode',{email:otpEmail||(me&&me.email)||'',code:inp.value});if(r.ok){otpVerifiedFlag=true;fieldErr('eVOtp',t('otpOk'))}else fieldErr('eVOtp',r.error||t('wrongCode'))}}
 async function submitVerify(){
   const name=document.getElementById('vName').value.trim(), mobile=document.getElementById('vMobile').value.trim();
   const provEl=document.getElementById('vProv'), cityEl=document.getElementById('vCity');

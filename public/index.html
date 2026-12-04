@@ -1242,7 +1242,7 @@ function openChangePass(){
   +'<button class="pillbtn" style="position:absolute;top:10px;right:10px" onclick="closeChangePass()">✕</button>'
   +'<div class="cp-lock">🔒</div>'
   +'<h2 style="margin:8px 0 14px">'+t('changePass')+'</h2>'
-  +'<div style="text-align:left"><label>'+t('currentPass')+' *</label><div class="pwrow"><input id="cpCur" type="password" placeholder="••••••"><button type="button" class="pweye" onclick="togglePwEye(\'cpCur\',this)">👁️</button></div>'
+  +'<div style="text-align:left"><label>'+t('currentPass')+' *</label><div class="pwrow"><input id="cpCur" type="password" placeholder="••••••"><button type="button" class="pweye" onclick="togglePwEye(\'cpCur\',this)">👁️</button></div>'+'<p style="text-align:right;margin:4px 0 0"><span class="link" style="color:#1d7a44" onclick="openForgotPass()">'+t('forgotPass')+'</span></p>'
   +'<label>'+t('newPass')+' *</label><div class="pwrow"><input id="cpNew" type="password" placeholder="••••••" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'cpNew\',this)">👁️</button></div>'
   +'<label>'+t('confirmNewPass')+' *</label><div class="pwrow"><input id="cpNew2" type="password" placeholder="••••••" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'cpNew2\',this)">👁️</button></div></div>'
   +'<div class="err" id="eCpErr" style="margin-top:8px"></div>'
@@ -1280,17 +1280,17 @@ function openForgotPass(){
   setTimeout(()=>{const el=document.getElementById('fpEmail');if(el)el.focus()},60);
 }
 function closeForgotPass(){var m=document.getElementById('modal');if(m)m.innerHTML=''}
-async function sendForgotCode(){
+let fpCdIv=null,fpCdLeft=0;async function sendForgotCode(){if(fpCdIv)return;
   const email=(document.getElementById('fpEmail')||{}).value||'';
   if(!email||!email.includes('@')){fieldErr('eFpErr',t('reqEmail'));return}
   const r=await api('/api/forgotpassword',{email});
   if(!r.ok){fieldErr('eFpErr',r.error||'');return}
   var el=document.getElementById('eFpErr');if(el){el.style.color='#0b7a3e';el.textContent=t('fpCodeSent')}
   var s2=document.getElementById('fpStep2');if(s2)s2.style.display='';
-  var sb=document.getElementById('fpSendBtn');if(sb)sb.style.display='none';
+  startFpCodeTimer();
   var rb=document.getElementById('fpResetBtn');if(rb)rb.style.display='';
 }
-async function doResetPass(){
+function startFpCodeTimer(){fpCdLeft=60;clearInterval(fpCdIv);const btn=document.getElementById('fpSendBtn');if(!btn)return;btn.disabled=true;btn.style.background='#666';btn.textContent='✓ Code Sent (60)';fpCdIv=setInterval(()=>{const b=document.getElementById('fpSendBtn');if(!b){clearInterval(fpCdIv);fpCdIv=null;return}fpCdLeft--;if(fpCdLeft<=0){clearInterval(fpCdIv);fpCdIv=null;b.disabled=false;b.style.background='';b.textContent='Resend Code';return}b.disabled=true;b.style.background='#666';b.textContent='✓ Code Sent ('+fpCdLeft+')'},1000)}async function doResetPass(){
   const email=(document.getElementById('fpEmail')||{}).value||'';
   const code=(document.getElementById('fpCode')||{}).value||'';
   const nw=(document.getElementById('fpNew')||{}).value||'',nw2=(document.getElementById('fpNew2')||{}).value||'';

@@ -113,7 +113,9 @@ function ownerPinOk(pin) {
 }
 // Owner ka apna account (rozgerpakistan@gmail.com) contact pabandiyon se bahar hai —
 // woh kisi se bhi rabta kar sakta hai, chahe uska account worker ho.
-function isOwnerAccount(p){ return !!(p && p.email && db.settings && db.settings.appEmail && String(p.email).toLowerCase()===String(db.settings.appEmail).toLowerCase()); }
+// (4 Dec 2026) trim + lowercase dono taraf — live DB mein email mein space/typo ho
+// sakti hai; aur /api/bindowner se set ki gayi ownerProfileId bhi match karti hai.
+function isOwnerAccount(p){ if(!p) return false; if(db.settings && db.settings.ownerProfileId && p.id===db.settings.ownerProfileId) return true; return !!(p.email && db.settings && db.settings.appEmail && String(p.email).trim().toLowerCase()===String(db.settings.appEmail).trim().toLowerCase()); }
 const now = () => Date.now();
 // ONLINE WINDOW (getpresence jaisa hi): lastSeen 45 second ke andar = Online.
 // Double tick isi par mabni hai — offline bande ko notification ka FCM 200 bhi
@@ -1171,6 +1173,20 @@ const routes = {
     if (owner.deletedAt) return { ok: false, error: 'Owner account delete hai.' };
     const token = uid(); db.sessions[token] = { profileId: owner.id, createdAt: now() }; saveDb();
     return { ok: true, token, profile: pubOwnProfile(owner) };
+  },
+  // OWNER BIND (4 Dec 2026): live DB mein Owner profile ki email appEmail se exact
+  // match nahi karti (space/typo) — is liye Owner khud apni ID bind karta hai, ek dafa.
+  // Sirf wohi kar sakta hai jo PIN janta hai AUR login hai — wahi privilege jo PIN se
+  // adminpanel kholta hai, kuch naya nahi. Bind ke baad ownerid + ownerpinlogin (Owner
+  // APK v2 ka PIN step) chalte hain.
+  'POST /api/bindowner': (b) => {
+    if (!ownerPinOk(b.ownerPin || b.pin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
+    const me = auth(null, b);
+    if (!me) return { ok: false, error: 'Login karein.' };
+    if (me.deletedAt) return { ok: false, error: 'Account delete hai.' };
+    if (!db.settings) db.settings = {};
+    db.settings.ownerProfileId = me.id; saveDb();
+    return { ok: true, ownerId: me.id, ownerName: me.fullName || '' };
   },
   'POST /api/setownerpin': (b) => {
     if (ownerPinSet()) return { ok: false, error: 'Owner PIN pehle se set hai — panel se Change PIN use karein.' };

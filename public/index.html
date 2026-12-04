@@ -699,7 +699,7 @@ function toggleLang(){saveSignupDraft();lang=lang==='ur'?'en':'ur';localStorage.
 function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.body.classList.toggle('dark',theme==='dark');document.body.classList.toggle('light',theme!=='dark');
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
-function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();if(v!=='verify'&&v!=='verifyedit')verifyRoleOverride='';if(v!=='chat'&&v!=='worker'&&v!=='workerreviews')navClear();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){ownerChatMode=false;ownerHelpMode=false;ownerHelpPeer=null;clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
+function show(v){if(isOwnerView(view)&&!isOwnerView(v))lockOwner();if(v!=='owner'&&v!=='owneruser'&&v!=='ownercheck')ownerBoxView=null;if(v!=='verify'&&v!=='verifyedit')verifyRoleOverride='';if(v!=='chat'&&v!=='worker'&&v!=='workerreviews')navClear();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){ownerChatMode=false;ownerHelpMode=false;ownerHelpPeer=null;clearTypingState();clearInterval(typingPollIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
 function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit','bioedit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
 function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','reportworker','owner','owneruser','ownercheck','edit','bioedit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 /* ============ chat-back history + cold-start (2 Dec 2026) ============
@@ -1672,13 +1672,17 @@ function ownerRowBlock(id){if(!confirm('Ye worker block karein?'))return;adminBl
    chaaron design isi code se bante hain; user jo design pasand kare wahi default
    ban jaye ga (ek line). */
 let ownerBoxLayout='grid';
+/* Dedicated box view (4 Dec 2026): box tap kholta hai uska apna screen; null = main panel (sirf boxes).
+   Chaaron sections main panel mein inline NAHI — sirf boxes + Workers/Customers/Deleted. */
+let ownerBoxView=null;
 function ownerBoxGo(k){
-  var map={pending:'ownerSecPending',bad:'ownerSecBad',reports:'ownerSecReports',help:'ownerSecHelp'};
-  if(k==='bad'&&!ownerBadOpen)toggleOwnerBad();
-  if(k==='help'&&!ownerHelpOpen)toggleOwnerHelp();
-  var el=document.getElementById(map[k]||'');
-  if(el&&el.scrollIntoView)el.scrollIntoView();
+  ownerBoxView=k;
+  if(k==='help'){ownerHelpOpen=true;render();loadOwnerHelpThreads(true);return;}
+  render();
+  if(k==='bad')markBadReviewsSeen();
 }
+function ownerBoxBack(){ownerBoxView=null;ownerHelpOpen=false;render();}
+async function markBadReviewsSeen(){try{const r=await api('/api/markbadreviewsseen',{ownerPin});if(r&&r.ok){(ownerData.bad||[]).forEach(function(x){if(x.stars<=2)x.seenByOwner=1});render()}}catch(e){}}
 function ownerBoxesHtml(d,newBadN,newRepN){
   var pendN=(d.pending||[]).length, badN=(d.bad||[]).length, repN=(d.reports||[]).length;
   var helpN=(ownerHelpThreads==null)?null:ownerHelpThreads.length, helpNew=helpUnreadTotal();
@@ -1732,19 +1736,12 @@ function renderOwner(app){
   const repSorted=(d.reports||[]).slice().sort((a,b)=>((repIsSeen(a.id)?0:1)-(repIsSeen(b.id)?0:1))||((b.createdAt||0)-(a.createdAt||0)));
   const badSorted=(d.bad||[]).slice().sort((a,b)=>((b.seenByOwner===0?1:0)-(a.seenByOwner===0?1:0))||((b.createdAt||0)-(a.createdAt||0)));
   const badRows=badSorted.map(r=>'<div class="listitem" onclick="openOwnerUser(\''+r.by+'\')" style="cursor:pointer'+(r.seenByOwner===0?';background:#fff1f0;border:1px solid #f5c6c2':'')+'"><div><span style="float:right;font-size:22px;color:#999;line-height:1">›</span>'+(r.seenByOwner===0?'<span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ':'')+'⭐ '+r.stars+' — '+esc(r.text||'')+'</div><div class="small">'+t('reviewBy')+': <b>'+esc(r.byName||ownerName(r.by)||'—')+'</b>'+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+t('reviewAgainst')+': <b>'+esc(r.workerName||ownerName(r.workerId)||'—')+'</b>'+(ownerUser(r.workerId)?ownerRoleBadge(ownerUser(r.workerId)):'')+' • '+timeStr(r.createdAt)+'</div>'+(ownerUser(r.workerId)?'<span onclick="event.stopPropagation()">'+devHtml(ownerUser(r.workerId))+'</span>':'')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" onclick="event.stopPropagation()"><button class="btn small red" onclick="adminDeleteReview(\''+r.id+'\')">'+t('delReview')+'</button><button class="btn small red" onclick="adminBlock(\''+r.workerId+'\',1)">'+t('block')+'</button></div>'+'<span onclick="event.stopPropagation()">'+suspBtns(r.workerId,!!(ownerUser(r.workerId)&&ownerUser(r.workerId).suspendedUntil>Date.now()))+'</span></div>').join('');
+  if(ownerBoxView)return renderOwnerBoxView(app,d,newBadN,newRepN,repSorted,badSorted,badRows);
   app.innerHTML='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2>'+'<div id="ownerBindBox"></div>'
   +'<details><summary class="small">'+t('changePin')+'</summary><label>'+t('oldPin')+'</label><input id="cOld" type="password" inputmode="numeric"><label>'+t('newPin')+'</label><input id="cNew" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmNewPin')+'</label><input id="cNew2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eCPin"></div><button class="btn small" id="cPinBtn" onclick="ownerChangePin()">'+t('changePin')+'</button></details>'
   +'<div style="margin:10px 0"><button class="btn small" onclick="downloadBackup()">'+t('downloadBackup')+'</button></div>'
   +'<div style="margin:10px 0;padding:10px;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7"><b>☁️ '+t('driveBackup')+'</b><div class="small" id="driveBackupStatus" style="margin-top:6px">'+t('sending')+'</div><div style="margin-top:8px"><button class="btn small" onclick="uploadDriveBackupNow()">'+t('driveBackupUploadNow')+'</button></div></div>'
   +ownerBoxesHtml(d,newBadN,newRepN)
-  +'<h3 id="ownerSecPending">⏳ '+t('pendingVerify')+' <span class="pendcount">('+(d.pending||[]).length+')</span></h3>'
-  +((d.pending||[]).length?(d.pending||[]).map(ownerPendingRow).join(''):'<p class="small">—</p>')
-  +'<h3 id="ownerSecBad" onclick="toggleOwnerBad()" style="cursor:pointer">'+t('badReviews')+' ('+(d.bad||[]).length+')'+(newBadN>0?' <span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newBadN+' NEW</span>':'')+' <span id="badArrow">'+(ownerBadOpen?'▾':'▸')+'</span></h3>'
-  +'<div id="ownerBadList" style="display:'+(ownerBadOpen?'block':'none')+'">'+(badRows||'<p class="small">—</p>')+'</div>'
-  +'<h3 id="ownerSecReports">'+t('reports')+' ('+(d.reports||[]).length+')'+(newRepN>0?' <span id="repNewBadge" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newRepN+' NEW</span>':'')+'</h3>'
-  +((d.reports||[]).length?repSorted.map(r=>'<div class="listitem" data-repid="'+r.id+'" onclick="toggleReport(\''+r.id+'\')" style="cursor:pointer'+(repIsSeen(r.id)?'':';background:#fff1f0;border:1px solid #f5c6c2')+'"><div>'+(repIsSeen(r.id)?'':'<span class="rep-new" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ')+'<b>'+esc(String(r.text||'').slice(0,80))+'</b></div><div class="small">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="rep-'+r.id+'" style="display:none;margin-top:8px" onclick="event.stopPropagation()"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div>'+(ownerUser(r.by)?devHtml(ownerUser(r.by)):'')+'<div class="small"><b>'+t('reportedPerson')+':</b> '+esc(r.person||'')+(r.targetId?' — <b>'+esc(ownerName(r.targetId))+'</b>'+(ownerUser(r.targetId)?ownerRoleBadge(ownerUser(r.targetId)):''):'')+'</div>'+(r.targetId&&ownerUser(r.targetId)?devHtml(ownerUser(r.targetId)):'')+'<div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="((!r.targetId&&!(r.person||\'\').trim())?ownerHelpChat:ownerChat)(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button>'+(r.targetId?'<button class="btn small" onclick="ownerChat(\''+r.targetId+'\')">'+t('chatWith')+' — '+esc(ownerName(r.targetId))+'</button><button class="btn small red" onclick="adminBlock(\''+r.targetId+'\',1)">'+t('block')+'</button>'+suspBtns(r.targetId,!!(ownerUser(r.targetId)&&ownerUser(r.targetId).suspendedUntil>Date.now())):'')+'</div><div id="repHist-'+r.id+'" style="margin-top:10px"></div></div></div>').join(''):'<p class="small">—</p>')
-  +'<h3 id="ownerSecHelp" onclick="toggleOwnerHelp()" style="cursor:pointer">🎧 '+t('helpList')+' <span id="helpCount"></span>'+(helpUnreadTotal()>0?' <span id="helpNewBadge" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+helpUnreadTotal()+' NEW</span>':'<span id="helpNewBadge"></span>')+' <span id="helpArrow">'+(ownerHelpOpen?'▾':'▸')+'</span></h3>'
-  +'<div id="ownerHelpList" style="display:'+(ownerHelpOpen?'block':'none')+'">'+(ownerHelpOpen?helpListHtml():'')+'</div>'
   +'<h3>👷 '+t('workersList')+' ('+(d.users||[]).filter(u=>u.role==='worker').length+')</h3>'
   +((d.users||[]).filter(u=>u.role==='worker').map(function(u){return ownerUserRow(u,'worker')}).join('')||'<p class="small">—</p>')
   +'<h3>🙋 '+t('customersList')+' ('+(d.users||[]).filter(u=>curMode(u)==='customer'||u.role==='worker').length+')</h3>'
@@ -1755,6 +1752,28 @@ function renderOwner(app){
   loadDriveBackupStatus();
   loadOwnerHelpThreads();
   checkOwnerBind();
+}
+/* ============ Owner panel: box dedicated views (4 Dec 2026) ============
+   Chaaron sections ab main panel mein inline NAHI — sirf boxes dikhte hain.
+   Box tap -> uska apna screen (Back = boxes par wapas). Andar ka content wahi
+   purana code hai (pending rows / bad rows / report rows / help list) — sirf
+   jagah badli hai, flow nahi. Review/chat khulne par wapas aane par section
+   view hi dikhta hai (drill-down); panel se bahar jaane par show() reset karta hai. */
+function renderOwnerBoxView(app,d,newBadN,newRepN,repSorted,badSorted,badRows){
+  var titles={pending:'⏳ '+t('pendingVerify'),bad:'⭐ '+t('badReviews'),reports:'🚩 '+t('reports'),help:'🎧 '+t('helpList')};
+  var counts={pending:(d.pending||[]).length,bad:(d.bad||[]).length,reports:(d.reports||[]).length,help:(ownerHelpThreads==null?'…':ownerHelpThreads.length)};
+  var h='<div class="card"><button class="btn small grey" onclick="ownerBoxBack()">← '+t('back')+'</button><h2>'+titles[ownerBoxView]+' ('+counts[ownerBoxView]+')</h2>';
+  if(ownerBoxView==='pending'){
+    h+=((d.pending||[]).length?(d.pending||[]).map(ownerPendingRow).join(''):'<p class="small">—</p>');
+  }else if(ownerBoxView==='bad'){
+    h+=(newBadN>0?'<p><span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+newBadN+' NEW</span></p>':'')+(badRows||'<p class="small">—</p>');
+  }else if(ownerBoxView==='reports'){
+    h+=((d.reports||[]).length?repSorted.map(r=>'<div class="listitem" data-repid="'+r.id+'" onclick="toggleReport(\''+r.id+'\')" style="cursor:pointer'+(repIsSeen(r.id)?'':';background:#fff1f0;border:1px solid #f5c6c2')+'"><div>'+(repIsSeen(r.id)?'':'<span class="rep-new" style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ')+'<b>'+esc(String(r.text||'').slice(0,80))+'</b></div><div class="small">'+t('reportedBy')+': '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+timeStr(r.createdAt)+' • '+t('tapToOpen')+'</div><div id="rep-'+r.id+'" style="display:none;margin-top:8px" onclick="event.stopPropagation()"><div class="small"><b>'+t('reportedBy')+':</b> '+esc(r.byName||ownerName(r.by)||'—')+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' — '+esc(r.byEmail||'')+' '+esc(r.byMobile||'')+'</div>'+(ownerUser(r.by)?devHtml(ownerUser(r.by)):'')+'<div class="small"><b>'+t('reportedPerson')+':</b> '+esc(r.person||'')+(r.targetId?' — <b>'+esc(ownerName(r.targetId))+'</b>'+(ownerUser(r.targetId)?ownerRoleBadge(ownerUser(r.targetId)):''):'')+'</div>'+(r.targetId&&ownerUser(r.targetId)?devHtml(ownerUser(r.targetId)):'')+'<div class="small"><b>Masla:</b> '+esc(r.text||'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" onclick="((!r.targetId&&!(r.person||\'\').trim())?ownerHelpChat:ownerChat)(\''+r.by+'\')">'+t('chatWith')+' — '+esc(r.byName||ownerName(r.by)||'')+'</button>'+(r.targetId?'<button class="btn small" onclick="ownerChat(\''+r.targetId+'\')">'+t('chatWith')+' — '+esc(ownerName(r.targetId))+'</button><button class="btn small red" onclick="adminBlock(\''+r.targetId+'\',1)">'+t('block')+'</button>'+suspBtns(r.targetId,!!(ownerUser(r.targetId)&&ownerUser(r.targetId).suspendedUntil>Date.now())):'')+'</div><div id="repHist-'+r.id+'" style="margin-top:10px"></div></div></div>').join(''):'<p class="small">—</p>');
+  }else if(ownerBoxView==='help'){
+    h+='<div id="ownerHelpList">'+(ownerHelpThreads?helpListHtml():'<p class="small">'+t('helpLoading')+'</p>')+'</div>';
+  }
+  h+='</div>';
+  app.innerHTML=h;
 }
 async function toggleOwnerBad(){ownerBadOpen=!ownerBadOpen;const l=document.getElementById('ownerBadList');const a=document.getElementById('badArrow');if(l)l.style.display=ownerBadOpen?'block':'none';if(a)a.textContent=ownerBadOpen?'▾':'▸';if(ownerBadOpen){try{const r=await api('/api/markbadreviewsseen',{ownerPin});if(r&&r.ok){(ownerData.bad||[]).forEach(x=>{if(x.stars<=2)x.seenByOwner=1});render()}}catch(e){}}}
 /* ============ Owner panel: 🎧 Help Centre list (4 Dec 2026) ============

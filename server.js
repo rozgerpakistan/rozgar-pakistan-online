@@ -775,8 +775,12 @@ const routes = {
     // ONE CNIC = ONE verification: kisi doosre account ka verified/pending CNIC dobara save nahi ho sakta (dashes hon ya na hon — digits compare hote hain). Apna CNIC dobara save karna allowed hai.
     if (b.cnicNumber !== undefined) { const cn = String(b.cnicNumber || '').replace(/\D/g, ''); if (cn && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === cn && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Use', field: 'cnicNumber' }; }
     if (b.bio !== undefined) b.bio = String(b.bio || '').slice(0, 100); // bio max 100 haroof — server side clamp
-    ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'bio', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
-    if (b.role) me.role = b.role; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
+    // MODE-SEPARATION (6 Dec 2026): khaali trade kabhi maujooda trade ko overwrite nahi karta.
+    ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'bio', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) { if (k === 'trade' && String(b.trade || '').trim() === '' && me.trade) return; me[k] = b[k]; } });
+    // MODE-SEPARATION (6 Dec 2026): role identity hai — worker ki role is endpoint se kabhi
+    // 'customer' mein nahi badal sakti (sirf explicit Owner action se, baad mein). Customer->worker
+    // (verification flow) pehle jaisa allowed hai.
+    if (b.role && !(me.role === 'worker' && b.role === 'customer')) me.role = b.role; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
   },
   // ---------- DUAL ROLE: mode switch (Worker <-> Customer) ----------
   // Sirf mode badalta hai — role, verification, blue tick, sab waisa ka waisa.
@@ -867,7 +871,13 @@ const routes = {
     if (to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
     // DUAL ROLE: pabandi hamesha CURRENT MODE par — role par nahi.
     // Worker mode mein worker, Customer mode mein customer (chahe base role worker hi kyun na ho).
-    const _meEff = curMode(me), _toEff = curMode(to);
+    const _meEff = curMode(me);
+    // MODE-SEPARATION (6 Dec 2026): contact ke liye recipient ki ROLE dekho, live mode nahi —
+    // customer-mode worker ko bhi customer message kar sakta hai (worker side reachable rehti hai).
+    // Message hamesha WORKER thread mein save hota hai (toRole='worker'), taaki worker mode par
+    // wapas aate hi uske worker inbox mein dikhe; customer mode mein na notification aaye, na dikhe.
+    // Owner chat ka toRole pehle jaisa (mode-based) rehta hai — panel threads untouched.
+    const _toEff = (!_ownerChat && to.role === 'worker') ? 'worker' : curMode(to);
     // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
     if (_meEff === 'customer' && _toEff === 'customer' && !_ownerChat) return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
     // Worker kabhi doosre worker se rabta nahi kar sakta — sirf customer se.

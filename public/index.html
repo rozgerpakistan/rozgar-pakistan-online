@@ -597,7 +597,7 @@ function tradeBadge(p){if(!p)return'';if(curMode(p)==='worker'){if(!p.trade)retu
 // mode '' = default (worker account -> worker, customer account -> customer).
 // mode sirf maujooda mode batata hai; role verification wahi rehti hai.
 function curMode(p){if(!p)return 'customer';if(p.mode==='worker')return 'worker';if(p.mode==='customer')return 'customer';return p.role==='worker'?'worker':'customer'}
-function custAddrOf(p){if(!p)return{province:'',city:'',mohalla:'',mohallaStreet:''};if(p.custProvince||p.custCity||p.custMohalla||p.custMohallaStreet)return{province:p.custProvince||'',city:p.custCity||'',mohalla:p.custMohalla||'',mohallaStreet:p.custMohallaStreet||''};return{province:p.province||'',city:p.city||'',mohalla:p.mohalla||'',mohallaStreet:p.mohallaStreet||''}}
+function custAddrOf(p){if(!p)return{province:'',city:'',mohalla:'',mohallaStreet:''};return{province:p.custProvince||p.province||'',city:p.custCity||p.city||'',mohalla:p.custMohalla||p.mohalla||'',mohallaStreet:p.custMohallaStreet||p.mohallaStreet||''}}
 function addrLineOf(p){var a=curMode(p)==='customer'?custAddrOf(p):{province:p.province||'',city:p.city||'',mohalla:p.mohalla||'',mohallaStreet:p.mohallaStreet||''};return [a.province,a.city,a.mohalla,a.mohallaStreet].filter(Boolean).join(' → ')}
 function custAddrMissing(p){var a=custAddrOf(p);return !(a.province&&a.city&&a.mohalla&&a.mohallaStreet)}
 let verifyRoleOverride='';
@@ -647,7 +647,7 @@ async function saveCustAddr(){
   if(!prov||!city||!moh||!street){fieldErr('eCAddr','Poora pata likhein — sooba, sheher, area, mohalla/gali lazmi hain.');return}
   const r=await api('/api/setmode',{mode:'customer',custProvince:prov,custCity:city,custMohalla:moh,custMohallaStreet:street});
   if(!r.ok){fieldErr('eCAddr',r.error||'');return}
-  me=r.profile;saveCachedMe();closeCustAddrForm();onModeSwitched();render();
+  me=r.profile;saveCachedMe();closeCustAddrForm();onModeSwitched();render();custGateReturnToChat();
 }
 function cProvChange(){setPickVal('cCity','');cCityChange()}
 function cCityChange(){refreshMohalla('cCity','cMohallaSel');var mo=document.getElementById('cMohalla');if(mo&&document.getElementById('cMohallaSel'))mo.value='';syncMohallaStreetRow('c')}
@@ -1179,7 +1179,7 @@ async function saveCustomerEdit(){
   if(!ok)return;
   const up=await api('/api/updateprofile',{fullName:name,mobile,email,province:prov,city,mohalla,address:mohalla,mohallaStreet,requireEmailOtp:1});
   if(!up.ok){if(up.error==='Already Use'){fieldErr('eVEmail',t('alreadyUse'))}else if(!verifyFieldErr(up))fieldErr('eVSubmit',up.error||'');return}
-  me=up.profile;custEdit=false;alert(t('detailsSaved'));view='verify';render();
+  me=up.profile;custEdit=false;alert(t('detailsSaved'));if(custGateReturnToChat())return;view='verify';render();
 }
 function renderPendingCard(app){
   const sub=me.verifySubmittedAt?fmtSubmitTime(me.verifySubmittedAt):'';
@@ -1487,7 +1487,7 @@ async function submitVerify(){
   const up=await api('/api/updateprofile',{fullName:name,mobile,email,province:prov,city,mohalla,address,mohallaStreet,trade,experience:exp,bio:isW?bio:undefined,role:verifyRole,facePhoto:faceUrl||undefined,cnicFront:cnicFUrl||undefined,cnicBack:cnicBUrl||undefined,cnicNumber:cnicNum||undefined,cnicName:name,requireEmailOtp:1});
   if(!up.ok){if(!verifyFieldErr(up))fieldErr('eVSubmit',up.error||'');return}
   me=up.profile;
-  if(!isW){alert(t('custVerified'));custEdit=false;verifyRoleOverride='';view='verify';render();return}
+  if(!isW){alert(t('custVerified'));custEdit=false;verifyRoleOverride='';if(custGateReturnToChat())return;view='verify';render();return}
   if(isW&&(!cnicFUrl&&!me.cnicFront||!cnicBUrl&&!me.cnicBack||!faceUrl&&!me.facePhoto)){fieldErr('eVSubmit',t('reqCnic'));return}
   const r=await api('/api/verifyprofile',{cnicFront:cnicFUrl||me.cnicFront||'',cnicBack:cnicBUrl||me.cnicBack||'',facePhoto:faceUrl||me.facePhoto||'',cnicNumber:cnicNum,cnicName:name});
   if(!r.ok){if(!verifyFieldErr(r))fieldErr('eVSubmit',r.error||'');return}
@@ -2794,7 +2794,7 @@ function bindMsgReactions(){const box=document.getElementById('chatBox');if(!box
 /* ---- forward / delete (top selection bar, long-press ke baad) ---- */
 async function openFwdSheet(){if(!selMid)return;closeReactPopup();const list=document.getElementById('fwdList');if(!list)return;const b=document.getElementById('fwdBack');if(b)b.style.display='flex';list.innerHTML='<div class="fwdnone">'+t('sending')+'</div>';let all=(inboxChats||[]).map(function(c){return c.peer}).filter(Boolean);const seenFwd={};all=all.filter(function(x){if(!x||!x.id||seenFwd[x.id])return false;seenFwd[x.id]=true;return true});let ppl=all.filter(function(x){return x&&x.id&&x.id!==peer&&inboxPeerAllowed(x)&&(me.role==='customer'?x.verified===1:true)});ppl.sort(function(a,b){return ((b.role==='worker')?1:0)-((a.role==='worker')?1:0)});list.innerHTML=ppl.length?ppl.map(function(x){const sub=(x.role==='worker'?(tradeLabel(x.trade||'')||t('worker')):t('customer'))+(x.city?' • '+esc(x.city):'');const tk=(x.role==='worker'&&x.verified)?' '+tickImg(true):'';return '<button class="fwdrow" onclick="forwardMessageTo(\''+x.id+'\')">'+photoHtml(x)+'<span style="text-align:left"><span>'+esc(x.fullName||'')+'</span>'+tk+'<div class="fsub">'+sub+'</div></span></button>'}).join(''):'<div class="fwdnone">'+t('fwdNoWorkers')+'</div>'}
 function closeFwdSheet(){const b=document.getElementById('fwdBack');if(b)b.style.display='none'}
-async function forwardMessageTo(toId){const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(function(x){return x.id===selMid});closeFwdSheet();if(!m){clearSelection();return}clearSelection();let r=null;try{r=await api('/api/sendinboxmessage',{toId:toId,kind:m.kind,text:m.text||'',media:m.media||'',duration:m.duration||0,peaks:m.peaks||null,size:m.size||0,forwarded:1})}catch(e){r=null}if(r&&r.ok){touchInboxChat(toId,{kind:m.kind,text:m.text||'',createdAt:Date.now()});showToast('Forwarded')}else alert((r&&r.error)||'Forward nahi ho saka.')}
+async function forwardMessageTo(toId){const msgs=(chatCache[peer]&&chatCache[peer].msgs)||[];const m=msgs.find(function(x){return x.id===selMid});closeFwdSheet();if(!m){clearSelection();return}clearSelection();let r=null;try{r=await api('/api/sendinboxmessage',{toId:toId,kind:m.kind,text:m.text||'',media:m.media||'',duration:m.duration||0,peaks:m.peaks||null,size:m.size||0,forwarded:1})}catch(e){r=null}if(r&&r.ok){touchInboxChat(toId,{kind:m.kind,text:m.text||'',createdAt:Date.now()});showToast('Forwarded')}else if(!(r&&handleCustGateError(r)))alert((r&&r.error)||'Forward nahi ho saka.')}
 function deleteSelMessage(){if(!selMid)return;closeReactPopup();const m=document.getElementById('modal');if(!m)return;m.innerHTML='<div class="overlay" onclick="if(event.target===this)closeDelMsgPopup()"><div class="box" style="text-align:center;overflow:visible;position:relative"><button class="pillbtn" style="position:absolute;top:10px;right:10px" onclick="closeDelMsgPopup()">✕</button><div style="font-size:40px">🗑</div><h2 style="margin:8px 0 6px">'+t('delMsgTitle')+'</h2><p class="small" style="margin:0">'+t('delMsgText')+'</p><div style="display:flex;gap:10px;margin-top:16px"><button class="btn grey" style="flex:1" onclick="closeDelMsgPopup()">'+t('cancel')+'</button><button class="btn red" style="flex:1" onclick="confirmDelMsg()">'+t('delOk')+'</button></div></div></div>'}
 function closeDelMsgPopup(){var m=document.getElementById('modal');if(m)m.innerHTML=''}
 function confirmDelMsg(){if(!selMid){closeDelMsgPopup();return}hideMessageLocal(selMid);closeDelMsgPopup();clearSelection();lastChatSig='';refreshChatBox()}
@@ -2824,7 +2824,24 @@ function msgHtml(m){
   if(m.kind==='location'){const lp=locParts(m.text);const mapUrl=lp?('https://staticmap.openstreetmap.de/staticmap.php?center='+lp.lat+','+lp.lng+'&zoom=15&size=224x176&maptype=mapnik&markers='+lp.lat+','+lp.lng+',red-pushpin'):'';const place=locPlace(m.text);return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+'<a href="'+esc(locUrl(m.text))+'" target="_blank" style="text-decoration:none;color:inherit"><div class="locmsg">'+(mapUrl?'<img class="locmap" src="'+mapUrl+'">':'<span style="display:flex;align-items:center;justify-content:center;width:112px;height:88px">'+WA_SVG.pin+'</span>')+'<div><div class="loctitle">My Location</div><div class="locsub">'+(place?esc(place):t('viewMap'))+'</div></div></div></a>'+tm+'</div>';}
   return '<div class="bubble '+(mine?'me':'them')+hasR+'" data-mid="'+m.id+'">'+fwd+esc(m.text||'')+tm+rch+'</div>';
 }
-async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,help:ownerHelpMode?1:undefined,owner:(ownerChatMode&&!ownerHelpMode)?1:undefined})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{if(!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});lastChatSig='';refreshChatBox()}}
+/* ---- customer message gate (6 Dec 2026): server batata hai kaunsa hissa missing hai — alert ki jagah wahi form kholo, phir wapas usi chat mein ---- */
+var _custGatePeer=null;
+function handleCustGateError(r){
+  if(!r||r.ok||!r.code)return false;
+  if(r.code!=='customer-otp-needed'&&r.code!=='customer-name-needed'&&r.code!=='customer-mobile-needed'&&r.code!=='customer-address-needed')return false;
+  _custGatePeer=peer;
+  if(r.code==='customer-address-needed'){openCustAddrForm();}
+  else if(r.code==='customer-otp-needed'){verifyRoleOverride='customer';custEdit=false;view='verify';render();}
+  else{verifyRoleOverride='customer';custEdit=true;view='verify';render();}
+  return true;
+}
+function custGateReturnToChat(){
+  if(!_custGatePeer)return false;
+  var p=_custGatePeer;_custGatePeer=null;peer=p;view='chat';render();
+  showToast('Ab aap message bhej sakte hain ✅');
+  return true;
+}
+async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,help:ownerHelpMode?1:undefined,owner:(ownerChatMode&&!ownerHelpMode)?1:undefined})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok){if(!handleCustGateError(r))alert(r.error||'');}else{if(!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});lastChatSig='';refreshChatBox()}}
 async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');
   // Limits (user-confirmed 2 Dec 2026): photo max 50 MB; video max 60 sec + max 80 MB. Size pehle check hoti hai (upload se pehle), phir video ki duration.
   if(!isVid&&f.size>50*1024*1024){alert(t('photoTooBig'));return}
@@ -2832,7 +2849,7 @@ async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.ty
   if(isVid){const dur=await new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0);v.src=URL.createObjectURL(f)});if(dur>60){alert(t('videoLimit'));return}}
   const url=await uploadFile(f,isVid?'video':'photo');if(!url)return;
   const r=await api('/api/sendinboxmessage',{toId:peer,kind:isVid?'video':'photo',text:(isVid?'Video':'Photo')+': '+f.name,media:url,size:f.size});
-  if(r.ok)touchInboxChat(peer,{kind:isVid?'video':'photo',text:(isVid?'Video':'Photo')+': '+f.name,createdAt:Date.now()});else alert(r.error||'')}
+  if(r.ok)touchInboxChat(peer,{kind:isVid?'video':'photo',text:(isVid?'Video':'Photo')+': '+f.name,createdAt:Date.now()});else if(!handleCustGateError(r))alert(r.error||'')}
 async function sendLocation(){
   if(!navigator.geolocation){alert(t('location'));return}
   navigator.geolocation.getCurrentPosition(async p=>{
@@ -2847,7 +2864,7 @@ async function sendLocation(){
     }catch(e){place=''}
     if(place)url+='#place='+encodeURIComponent(place);
     const r=await api('/api/sendinboxmessage',{toId:peer,kind:'location',text:url});
-    if(r.ok){touchInboxChat(peer,{kind:'location',text:url,createdAt:Date.now()});alert(t('locSent'))}else alert(r.error||'');
+    if(r.ok){touchInboxChat(peer,{kind:'location',text:url,createdAt:Date.now()});alert(t('locSent'))}else if(!handleCustGateError(r))alert(r.error||'');
   },()=>alert(t('location')),{timeout:8000});
 }
 /* ---- voice messages: WhatsApp-style — hold/tap mic to record, waveform, play button ---- */
@@ -2982,13 +2999,13 @@ async function stopVoiceSend(){
   const f=new File([blob],mt.indexOf('mp4')>=0?'voice.mp4':'voice.webm',{type:mt});
   const url=await uploadFile(f,'voice');if(!url)return;
   const r=await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:url,duration:secs,peaks:peaks});
-  if(r.ok){touchInboxChat(peer,{kind:'voice',text:'🎤 '+t('voiceMsg'),createdAt:Date.now()});lastChatSig='';refreshChatBox()}else alert(r.error||'');
+  if(r.ok){touchInboxChat(peer,{kind:'voice',text:'🎤 '+t('voiceMsg'),createdAt:Date.now()});lastChatSig='';refreshChatBox()}else if(!handleCustGateError(r))alert(r.error||'');
 }
 window.__onVoiceRecorded=async(dataUrl)=>{
   const wasCancel=nativeCancel;nativeCancel=false;nativeRec=false;clearInterval(vRecTimer);hideRecBar();
   if(wasCancel||!dataUrl||!peer)return;
   const r=await api('/api/uploadmedia',{kind:'voice',name:'voice.m4a',data:dataUrl});
-  if(r.ok){await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:r.url});touchInboxChat(peer,{kind:'voice',text:'🎤 '+t('voiceMsg'),createdAt:Date.now()});lastChatSig='';refreshChatBox()}
+  if(r.ok){var sr=await api('/api/sendinboxmessage',{toId:peer,kind:'voice',text:'🎤 '+t('voiceMsg'),media:r.url});if(sr&&sr.ok){touchInboxChat(peer,{kind:'voice',text:'🎤 '+t('voiceMsg'),createdAt:Date.now()});lastChatSig='';refreshChatBox()}else if(sr)handleCustGateError(sr)}
 };
 window.__onVoiceError=()=>{nativeRec=false;nativeCancel=false;clearInterval(vRecTimer);hideRecBar()};
 /* ---- in-app camera: photo / video, fallback to file picker ---- */

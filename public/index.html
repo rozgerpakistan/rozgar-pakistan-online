@@ -124,6 +124,17 @@ body.dark .sheet .opt{border-color:#2c4a3a}
 .rolepill.blue{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
 .modesw{display:inline-block;background:#fff;color:#0b3d2e;border:1.5px solid #9db8a8;border-radius:20px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer;margin:0 3px}
 .modesw.on{background:#0b7a3e;color:#fff;border-color:#0b7a3e}
+/* WORKER VISIBILITY (7 Dec 2026): segmented Public/Private control — user's own demo, same-to-same. Selected half green (app green #0b7a3e), unselected half white. */
+.visseg-wrap{background:#fff;color:#111;border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.visseg{display:flex;background:#eef1ee;border-radius:999px;padding:4px;gap:4px}
+.visseg-half{flex:1;border:0;background:transparent;color:#0b3d2e;font-size:16px;font-weight:700;padding:12px 0;border-radius:999px;cursor:pointer;font-family:inherit}
+.visseg-half.on{background:#0b7a3e;color:#fff}
+.visseg.saving{opacity:.55;pointer-events:none}
+/* SECURITY SPACING (7 Dec 2026 — user: page sat too high; green margin above + below the Security card). STRIP-READY: delete this rule + the verify-page wrapper in renderVerify to revert. */
+.verify-page{padding:18px 0 28px}
+/* LOCKED CHAT COMPOSER (7 Dec 2026): old chat with a Private worker — composer replaced by a lock notice. */
+.wa-composer.locked{justify-content:center}
+.composer-locked{flex:1;text-align:center;color:#5f6b62;font-weight:700;font-size:15px;padding:6px 4px}
 .youpill{display:inline-block;background:#0b7a3e;color:#fff;border-radius:12px;padding:1px 10px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
 .wa-roleline{font-size:11px;color:#d7efe0;opacity:.9}
 body.dark .rolepill{background:#1d4a34;color:#eef6f1}
@@ -1207,11 +1218,31 @@ function fmtSubmitTime(ts){if(!ts)return'';const d=new Date(ts);const M=['Jan','
 function renderVerify(app){
   if(verifyRoleOverride){verifyRole=verifyRoleOverride}else{verifyRole=me.role||verifyRole;}
   const isW=verifyRole==='worker';
-  if(isW&&me.verified)return renderVerifiedCard(app);
-  if(isW&&me.verifyPending)return renderPendingCard(app);
-  if(isW&&me.rejectReason)return renderRejectedCard(app);
-  if(!isW&&!custEdit&&me.otpVerified&&me.fullName&&me.mobile&&me.mohalla)return renderCustomerCard(app);
-  app.innerHTML=verifyFormHTML();
+  if(isW&&me.verified)renderVerifiedCard(app);
+  else if(isW&&me.verifyPending)renderPendingCard(app);
+  else if(isW&&me.rejectReason)renderRejectedCard(app);
+  else if(!isW&&!custEdit&&me.otpVerified&&me.fullName&&me.mobile&&me.mohalla)renderCustomerCard(app);
+  else app.innerHTML=verifyFormHTML();
+  /* WORKER VISIBILITY (7 Dec 2026): segmented Public/Private — user's own demo, same-to-same. Only verified workers; customers never see it. */
+  if(me&&me.role==='worker'&&me.verified)app.innerHTML=visibilityToggleHTML()+app.innerHTML;
+  /* SECURITY SPACING (7 Dec 2026): green margin above + below the Security card. STRIP-READY: delete this wrapper line + the .verify-page CSS rule to revert. */
+  app.innerHTML='<div class="verify-page">'+app.innerHTML+'</div>';
+}
+/* WORKER VISIBILITY (7 Dec 2026): segmented Public/Private toggle — user's own demo screenshot, same-to-same: selected half green (app green), unselected half white with dark text. */
+function visibilityToggleHTML(){
+  const priv=!!(me&&me.isPrivate);
+  return '<div class="visseg-wrap"><div class="visseg" id="visSeg"><button type="button" class="visseg-half'+(priv?'':' on')+'" onclick="setVisibility(false)">🌐 Public</button><button type="button" class="visseg-half'+(priv?' on':'')+'" onclick="setVisibility(true)">🔒 Private</button></div></div>';
+}
+let visSaving=false;
+async function setVisibility(isPrivate){
+  if(!me||me.role!=='worker'||!me.verified)return;
+  if(visSaving)return;
+  if(!!me.isPrivate===!!isPrivate)return;
+  visSaving=true;var seg=document.getElementById('visSeg');if(seg)seg.classList.add('saving');
+  let r=null;try{r=await api('/api/setvisibility',{isPrivate:isPrivate?1:0});}catch(e){r=null;}
+  visSaving=false;
+  if(r&&r.ok){me=r.profile;saveCachedMe();render();showToast(isPrivate?'ID Private kar di — ab koi nahi dekh sakega.':'ID Public kar di — ab sab ko dikhega.');}
+  else{render();showToast((r&&r.error)||'Save nahi ho saka — dobara try karein.');}
 }
 /* ================= verified worker card + edit (approved design #1) ================= */
 function maskCnic(n){n=String(n||'').replace(/\D/g,'');if(n.length!==13)return '—';return n.slice(0,5)+'-*******-'+n.slice(12)}
@@ -1641,6 +1672,11 @@ async function downloadBackup(){try{const r=await fetch('/api/adminbackup?pin='+
 async function loadDriveBackupStatus(){const el=document.getElementById('driveBackupStatus');if(!el)return;try{const r=await api('/api/drivebackupstatus?pin='+encodeURIComponent(ownerPin));if(!r||!r.ok){el.textContent='—';return}let h='';if(!r.configured){h=esc(t('driveBackupNotSet'))}else{h=esc(t('driveBackupShareWith'))+' <b>'+esc(r.serviceAccountEmail||'')+'</b><br>'+(r.lastOkAt?esc(t('driveBackupLastOk'))+' <b>'+new Date(r.lastOkAt).toLocaleString()+'</b>'+(r.lastFileName?' ('+esc(r.lastFileName)+')':''):'<span style="color:#b26a00">'+esc(t('driveBackupNever'))+'</span>')+'<br>'+esc(t('driveBackupNext'))+' '+(r.nextRunAt?new Date(r.nextRunAt).toLocaleString():'—');if(r.lastError)h+='<br><span style="color:#d92d20;font-weight:700">'+esc(t('driveBackupError'))+esc(r.lastError)+'</span>'}el.innerHTML=h}catch(e){el.textContent='—'}}
 async function uploadDriveBackupNow(){const el=document.getElementById('driveBackupStatus');if(el)el.textContent=t('driveBackupUploading');try{const r=await api('/api/drivebackupnow',{ownerPin});if(r&&r.ok){alert(t('driveBackupDone'))}else{alert(t('driveBackupFail')+(r&&r.error?r.error:''))}loadDriveBackupStatus()}catch(e){alert(t('driveBackupFail'));loadDriveBackupStatus()}}
 function ownerRoleBadge(u,listCtx){if(!u)return'';/* DUAL-LIST v2 (4 Dec 2026, restored 6 Dec): badge LIST se — Workers list mein Worker, Customers list mein Customer (dual-role worker bhi). listCtx na ho (bad reviews/reports/deleted/help/detail) to ROLE se, jaise pehle. */var m=(listCtx==='worker'||listCtx==='customer')?listCtx:(u.role==='worker'?'worker':'customer');if(m==='worker')return ' <span class="rolepill">👷 '+t('worker')+'</span>';return ' <span class="rolepill blue">🙋 '+t('customer')+'</span>'}
+/* WORKER VISIBILITY (7 Dec 2026): Owner panel mein sirf Private worker par label — Public par kuch nahi. Customers par kabhi nahi. listW = Workers list ki row. */
+function visLabelHtml(u,listW){
+  if(!u||u.role!=='worker'||!listW||!u.isPrivate)return '';
+  return ' <span style="display:inline-block;background:#ececec;color:#555;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap">🔒 Private</span>';
+}
 function ownerUserRow(u,listCtx){
   /* Approved list mockup, same-to-same: photo | name+badge, trade • mobile, email | Block/Suspend buttons (Worker mode only, right side). Row tap opens the inside profile; buttons stopPropagation so they never open it. listCtx = 'worker'/'customer' = WHICH LIST this row is rendered in (dual listing): badge + trade + BUTTONS + TICK follow the LIST (Workers row: tick if verified + Block/Suspend always; Customers row: never tick/buttons). */
   const isW=curMode(u)==='worker';
@@ -1654,7 +1690,7 @@ function ownerUserRow(u,listCtx){
       btns='<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button class="btn small" style="background:#fdeceb;color:#d92d20" onclick="event.stopPropagation();ownerRowBlock(\''+u.id+'\')">'+t('block')+'</button>'+(susp?'<button class="btn small" onclick="event.stopPropagation();adminSuspend(\''+u.id+'\',0)">'+t('unsuspend')+'</button>':'<button class="btn small red" onclick="event.stopPropagation();ownerRowSuspend(\''+u.id+'\')">'+t('suspend')+'</button>')+'</div>';
     }
   }
-  return '<div class="listitem" onclick="openOwnerUser(\''+u.id+'\')" style="cursor:pointer"><div class="row">'+photoHtml(u)+'<div class="grow"><div>'+nameHtml(u,undefined,listW?'worker':'customer')+ownerRoleBadge(u,listCtx)+'</div><div class="small">'+(listW&&u.role==='worker'&&u.trade?esc(tradeLabel(u.trade))+' • ':'')+esc(u.mobile||'')+'</div><div class="small">'+esc(u.email||'')+'</div>'+(curMode(u)!==u.role?'<div class="small">Maujooda mode: '+(curMode(u)==='worker'?t('worker'):t('customer'))+'</div>':'')+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div>'+btns+'</div></div>';
+  return '<div class="listitem" onclick="openOwnerUser(\''+u.id+'\')" style="cursor:pointer"><div class="row">'+photoHtml(u)+'<div class="grow"><div>'+nameHtml(u,undefined,listW?'worker':'customer')+ownerRoleBadge(u,listCtx)+visLabelHtml(u,listW)+'</div><div class="small">'+(listW&&u.role==='worker'&&u.trade?esc(tradeLabel(u.trade))+' • ':'')+esc(u.mobile||'')+'</div><div class="small">'+esc(u.email||'')+'</div>'+(curMode(u)!==u.role?'<div class="small">Maujooda mode: '+(curMode(u)==='worker'?t('worker'):t('customer'))+'</div>':'')+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div>'+btns+'</div></div>';
 }
 function ownerRowSuspend(id){
   /* Small chooser over the list: Suspend 24 Hours or Suspend 7 Days (same durations as the inside profile). */
@@ -1972,7 +2008,7 @@ function renderOwnerUser(app){
   const susp=!!(u.suspendedUntil&&u.suspendedUntil>Date.now());
   let h='<div class="card"><button class="btn small grey" onclick="show(\'owner\')">← '+t('backUsers')+'</button><h2>👑 '+t('ownerAdmin')+' — '+t('userProfile')+'</h2>';
   h+='<div style="display:flex;gap:12px;align-items:flex-start"><div>'+photoHtml(u)+'</div><div class="grow"><div style="font-size:19px">'+nameHtml(u,undefined,isW)+ownerRoleBadge(u)+'</div>';
-  if(isW&&u.trade)h+='<div style="margin-top:6px">'+tradeBadge(u,'worker')+'</div>';if(curMode(u)!==u.role)h+='<div class="small" style="margin-top:6px">Maujooda mode: '+(curMode(u)==='worker'?t('worker'):t('customer'))+'</div>';
+  if(isW&&u.trade)h+='<div style="margin-top:6px">'+tradeBadge(u,'worker')+'</div>';var _vl=visLabelHtml(u,true);if(isW&&_vl)h+='<div style="margin-top:6px">'+_vl+'</div>';if(curMode(u)!==u.role)h+='<div class="small" style="margin-top:6px">Maujooda mode: '+(curMode(u)==='worker'?t('worker'):t('customer'))+'</div>';
   h+='<div class="small" style="margin-top:6px">'+esc([u.province,u.city,u.mohalla,u.mohallaStreet].filter(Boolean).join(' → '))+'</div><div class="small">'+esc(u.email||'')+' • '+esc(u.mobile||'')+'</div>'+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div></div>';
   /* Bad-review context + chat (Owner panel): reviewer ki profile se seedha chat — Owner text-only. */
   const _br=(ownerData.bad||[]).filter(function(x){return x.by===u.id}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)})[0];
@@ -2598,17 +2634,32 @@ function chatHeadHtml(p,online,modeOv){
      status line: 'Worker • 0310xxxxxxx' — NO Online, no green dot (4 Dec 2026 (2)).
      SIRF Help Centre chat mein (ownerHelpMode); normal chat mein naam/status bilkul pehle jaisa. */
   var _hn=(_op?t('ownerChatName'):esc(p.fullName))+(_op?'':(_pw?' '+tickImg(true):''));
+  /* WORKER VISIBILITY (7 Dec 2026): Private worker ki old chat mein status line '🔒 Account Private' — Online/Offline ki jagah. Customer side: peer private worker. Worker side: khud private worker ho to apni worker-thread mein wahi line, taaki use pata chale ke wo kaisa dikhta hai. Help Centre mein nahi. */
+  var _privPeer=!_op&&p&&p.role==='worker'&&p.isPrivate&&!(ownerChatMode&&ownerHelpMode);
+  var _mePriv=!ownerChatMode&&!ownerHelpMode&&me&&me.role==='worker'&&me.isPrivate&&chatRole==='worker';
+  var _showPriv=_privPeer||_mePriv;
   var _hs=(online?t('online'):t('offline'));
   if(ownerChatMode&&ownerHelpMode){_hn=esc(p.fullName||'');var _hr=(ownerHelpPeer&&ownerHelpPeer.role)||curMode(p);var _hm=(ownerHelpPeer&&ownerHelpPeer.mobile)||'';_hs=(_hr==='worker'?t('worker'):t('customer'))+(_hm?' • '+_hm:'');}
-  var _st=(ownerChatMode&&ownerHelpMode)?_hs:(online?'<span class="onlinedot"></span>':'')+_hs;
+  if(_showPriv)_hs='🔒 Account Private';
+  var _st=(ownerChatMode&&ownerHelpMode)?_hs:(_showPriv?_hs:(online?'<span class="onlinedot"></span>':'')+_hs);
   return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+_hn+'</div><div class="wa-status" id=\"chatPeerStatus\">'+_st+'</div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 /* SHARED Owner text-only composer (bad-review / report / headphone flows): text + Send only — NO mic, NO attach, NO camera, NO location, NO emoji. */
 function ownerTextOnlyComposer(){return '<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.keyCode===13)sendMsg()"></div><button class="micbtn" id="ownerSendBtn" title="'+t('send')+'" onclick="sendMsg()" style="background:#1d7a44;display:flex;align-items:center;justify-content:center">'+WA_SVG.send+'</button></div>'}
+/* WORKER VISIBILITY (7 Dec 2026): Private worker ki purani chat — customer ke liye LOCKED. Composer ki jagah lock notice; naya message/voice nahi ja sakta. Worker khud (apni taraf) likh sakta hai; Owner (panel chat) ko lock nahi. Public hote hi composer wapas. */
+function isChatLockedForMe(p){
+  if(ownerChatMode||ownerHelpMode)return false;
+  if(!p||p.role!=='worker'||!p.isPrivate)return false;
+  return chatRole==='customer';
+}
+function lockedComposerHtml(){
+  return '<div class="composer wa-composer locked" id="composer"><div class="composer-locked">🔒 Is worker ki ID private hai — message nahi bhej sakte</div></div>';
+}
+function chatComposerHtml(){return '<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>';}
 function chatHtmlFull(p,msgs,online,modeOv){
   return '<div class="card wa-chatcard">'+chatHeadHtml(p,online,modeOv)
   +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
-  +(ownerChatMode?ownerTextOnlyComposer():'<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="sendLocation()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>')
+  +(ownerChatMode?ownerTextOnlyComposer():(isChatLockedForMe(p)?lockedComposerHtml():chatComposerHtml()))
   +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="Pause" onclick="pauseVoiceRec()"><span class="rp-in">'+WA_SVG.pauseBtn+'<span>Pause</span></span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
   +'<div class="emojipop" id="emojiPop" style="display:none"></div>'
   +'<div class="sheetback" id="attachBack" style="display:none" onclick="if(event.target===this)closeAttach()"><div class="sheet"><button class="opt" onclick="closeAttach();document.getElementById(\'chatFile\').click()">'+WA_SVG.image+' '+t('gallery')+'</button><button class="opt" onclick="closeAttach();openCamera()">'+WA_SVG.camera+' '+t('camera')+'</button><button class="opt" onclick="closeAttach();sendLocation()">'+WA_SVG.pin+' '+t('location')+'</button></div></div>'
@@ -2654,6 +2705,14 @@ async function renderChat(app){
   /* 3) PATCH — sirf header + messages; composer/recBar/camera/call overlay chhoo nahi (recording na toote). */
   const head=document.querySelector('.wa-head');
   if(head){var _pm1=peerModeFromMsgs(msgs,idAtStart)||_pm0;head.outerHTML=chatHeadHtml(p,chatPeerOnline,_pm1);}
+  /* WORKER VISIBILITY (7 Dec 2026): peer ki privacy badli ho (Private <-> Public) to composer bhi badlo — cached paint purana ho sakta hai. */
+  var _comp=document.getElementById('composer');
+  if(_comp&&!ownerChatMode&&!ownerHelpMode){
+    var _lockNow=isChatLockedForMe(p);
+    var _isLocked=_comp.classList.contains('locked');
+    if(_lockNow&&!_isLocked)_comp.outerHTML=lockedComposerHtml();
+    else if(!_lockNow&&_isLocked)_comp.outerHTML=chatComposerHtml();
+  }
   window.scrollTo(0,0);
   const box=document.getElementById('chatBox');
   if(box){box.innerHTML=chatHtml(chatMsgsWithQueued(msgs));box.scrollTop=box.scrollHeight;alignVoicePills();}
@@ -2663,7 +2722,17 @@ function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth(
 function dayLabel(ts){const d=new Date(ts);const t0=new Date();const y=new Date();y.setDate(t0.getDate()-1);const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});if(dayKey(ts)===dayKey(t0.getTime()))return t('today')+', '+ds;if(dayKey(ts)===dayKey(y.getTime()))return t('yesterday')+', '+ds;return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
-async function refreshChatBox(){if(view!=='chat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+(ownerHelpMode?'&help=1':(ownerChatMode?'&owner=1':'')))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id&&!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration,fromId:last.fromId,toId:last.toId,fromRole:last.fromRole,toRole:last.toRole})}
+let chatPrivCheckN=0;
+async function checkChatPeerPrivacy(){
+  if(view!=='chat'||!peer||ownerChatMode||ownerHelpMode)return;
+  let r=null;try{r=await api('/api/getprofile?id='+peer);}catch(e){return;}
+  if(view!=='chat'||!peer)return;
+  if(!r||!r.profile)return;
+  var _was=!!(peerProfile&&peerProfile.role==='worker'&&peerProfile.isPrivate);
+  var _now=!!(r.profile&&r.profile.role==='worker'&&r.profile.isPrivate);
+  if(_was!==_now){peerProfile=r.profile;render();}
+}
+async function refreshChatBox(){if(view!=='chat'||!peer)return;if(++chatPrivCheckN%5===0)checkChatPeerPrivacy();let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+(ownerHelpMode?'&help=1':(ownerChatMode?'&owner=1':'')))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id&&!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration,fromId:last.fromId,toId:last.toId,fromRole:last.fromRole,toRole:last.toRole})}
 function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function waveBars(p,allOn){return (p||[]).map(v=>'<i'+(allOn?' class="on"':'')+' style="height:'+Math.max(3,Math.round(v*22))+'px"></i>').join('')}
 function genericPeaks(id,n){let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;const out=[];let x=h||1;for(let i=0;i<n;i++){x=(x*1103515245+12345)>>>0;out.push(0.25+((x>>8)%70)/100)}return out}
@@ -2805,7 +2874,7 @@ function confirmDelMsg(){if(!selMid){closeDelMsgPopup();return}hideMessageLocal(
 let myTypingState='', myTypingSentAt=0;
 function sendTypingState(st){if(!peer||(view!=='chat'&&view!=='helpchat')||isOffline)return;const now=Date.now();if(st===myTypingState&&(st==='idle'||now-myTypingSentAt<4000))return;myTypingState=st;myTypingSentAt=now;api('/api/typing',{toId:peer,state:st}).catch(()=>{})}
 function clearTypingState(){if(myTypingState&&myTypingState!=='idle'&&peer){const p=peer;myTypingState='idle';api('/api/typing',{toId:p,state:'idle'}).catch(()=>{})}myTypingState='idle'}
-async function pollTypingState(){if((view!=='chat'&&view!=='helpchat')||!peer)return;if(view==='helpchat'||(ownerChatMode&&ownerHelpMode))return;/* Help Centre: koi status system nahi — Online/typing kuch nahi */const el=document.getElementById('chatPeerStatus');if(!el)return;let r=null;try{r=await api('/api/typing?peerId='+peer)}catch(e){return}if(!r||!r.ok)return;if(r.state==='typing'){el.innerHTML='<span class="typingtxt">'+t('typingNow')+'</span>'}else if(r.state==='recording'){el.innerHTML='<span class="typingtxt">'+t('recordingNow')+'</span>'}else{el.innerHTML=(chatPeerOnline?'<span class="onlinedot"></span>':'')+(chatPeerOnline?t('online'):t('offline'))}}
+async function pollTypingState(){if((view!=='chat'&&view!=='helpchat')||!peer)return;if(view==='helpchat'||(ownerChatMode&&ownerHelpMode))return;/* Help Centre: koi status system nahi — Online/typing kuch nahi */const el=document.getElementById('chatPeerStatus');if(!el)return;/* WORKER VISIBILITY (7 Dec 2026): Private worker ki chat mein status line hamesha '🔒 Account Private' — typing/online kabhi overwrite na karein. */var _pp=peerProfile;if((_pp&&_pp.role==='worker'&&_pp.isPrivate)||(me&&me.role==='worker'&&me.isPrivate&&chatRole==='worker')){el.innerHTML='🔒 Account Private';return;}let r=null;try{r=await api('/api/typing?peerId='+peer)}catch(e){return}if(!r||!r.ok)return;if(r.state==='typing'){el.innerHTML='<span class="typingtxt">'+t('typingNow')+'</span>'}else if(r.state==='recording'){el.innerHTML='<span class="typingtxt">'+t('recordingNow')+'</span>'}else{el.innerHTML=(chatPeerOnline?'<span class="onlinedot"></span>':'')+(chatPeerOnline?t('online'):t('offline'))}}
 function msgHtml(m){
   const mine=m.fromId===me.id;
   const st=m.status||(m.read?'read':'sent');
@@ -3643,7 +3712,7 @@ let isOffline=!navigator.onLine;
 function registerOfflineSW(){try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}}catch(e){}}
 function syncTopBars(){try{var t=0;var o=document.getElementById('offBar');if(o&&o.style.display!=='none')t+=o.offsetHeight||0;var u=document.getElementById('updBar');if(u&&u.style.display!=='none')t+=u.offsetHeight||0;document.documentElement.style.setProperty('--topbars',t+'px')}catch(e){}}
 function updateOffBar(){var b=document.getElementById('offBar');if(!b)return;b.style.display=isOffline?'block':'none';syncTopBars()}
-function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({id:me.id,fullName:me.fullName,role:me.role,mode:me.mode||'',photo:me.facePhoto||'',verified:me.verified||0,trade:me.trade||'',email:me.email||'',mobile:me.mobile||'',otpVerified:!!me.otpVerified,savedAt:Date.now()}))}catch(e){}}
+function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({id:me.id,fullName:me.fullName,role:me.role,mode:me.mode||'',photo:me.facePhoto||'',verified:me.verified||0,trade:me.trade||'',email:me.email||'',mobile:me.mobile||'',otpVerified:!!me.otpVerified,isPrivate:me.isPrivate?1:0,savedAt:Date.now()}))}catch(e){}}
 function loadCachedMe(){try{var s=localStorage.getItem('rp_me');if(!s)return null;var d=JSON.parse(s);return d&&d.id?d:null}catch(e){return null}}
 function saveInboxSnap(){try{if(me)localStorage.setItem('rp_inbox_'+me.id,JSON.stringify({chats:inboxChats,html:inboxCache,savedAt:Date.now()}))}catch(e){}}
 function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_'+me.id);if(!s)return;var d=JSON.parse(s);if(d&&d.chats){inboxChats=d.chats;sortInboxChats();if(d.html)inboxCache=d.html;/* purana saved HTML (update se pehle ka) mein naye onerror handler nahi hote — chats se taaza HTML dobara banayein taaki offline DP cache / 👤 placeholder kaam kare */try{inboxCache=inboxHtml()}catch(e){}}}catch(e){}}

@@ -183,7 +183,7 @@ function callRoleFor(c, uid) {
 }
 // Customer mode ka pata: pehle cust* fields (worker ne Customer ban kar bhara ho),
 // warna worker wale main address fields (wahi ghar, wahi banda).
-function custAddrOf(p) { if (!p) return { province: '', city: '', mohalla: '', mohallaStreet: '' }; const c = (p.custProvince || p.custCity || p.custMohalla || p.custMohallaStreet) ? { province: p.custProvince || '', city: p.custCity || '', mohalla: p.custMohalla || '', mohallaStreet: p.custMohallaStreet || '' } : { province: p.province || '', city: p.city || '', mohalla: p.mohalla || '', mohallaStreet: p.mohallaStreet || '' }; return c; }
+function custAddrOf(p) { if (!p) return { province: '', city: '', mohalla: '', mohallaStreet: '' }; return { province: p.custProvince || p.province || '', city: p.custCity || p.city || '', mohalla: p.custMohalla || p.mohalla || '', mohallaStreet: p.custMohallaStreet || p.mohallaStreet || '' }; }
 function custAddrComplete(p) { const a = custAddrOf(p); return !!(a.province && a.city && a.mohalla && a.mohallaStreet); }
 // Server start par 30 din se zyada pehle delete hue accounts hamesha ke liye khatam.
 // (Yahan hai — `now` ke BAAD — warna `now` TDZ mein hota aur server start hi na hota.)
@@ -875,7 +875,7 @@ const routes = {
     // Customer tab tak message nahi kar sakta jab tak uski verification mukammal na ho
     // (poora naam + mobile + mukammal pata + Email OTP). Customer mode mein pata =
     // cust address (ya worker wala main address).
-    if (!_ownerChat && _meEff === 'customer' && (!me.otpVerified || !me.fullName || !me.mobile || !custAddrComplete(me))) return { ok: false, error: 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.' };
+    if (!_ownerChat && _meEff === 'customer' && (!me.otpVerified || !me.fullName || !me.mobile || !custAddrComplete(me))) { const _ge = 'Pehle apni verification mukammal karein — naam, mobile, mukammal pata aur Email OTP — phir message kar sakein ge.'; if (!me.otpVerified) return { ok: false, code: 'customer-otp-needed', error: _ge }; if (!me.fullName) return { ok: false, code: 'customer-name-needed', error: _ge }; if (!me.mobile) return { ok: false, code: 'customer-mobile-needed', error: _ge }; const _a = custAddrOf(me), _miss = ['province', 'city', 'mohalla', 'mohallaStreet'].filter(function (k) { return !_a[k]; }); return { ok: false, code: 'customer-address-needed', missing: _miss, error: _ge }; }
     // Worker tab tak message nahi kar sakta jab tak uski ID verification (Owner approval + blue tick) mukammal na ho.
     if (!_ownerChat && _meEff === 'worker' && me.verified !== 1) return { ok: false, error: 'Pehle apni ID verification mukammal karein — CNIC aur face photo — phir message kar sakein ge.' };
     if (_toEff === 'worker' && to.verified !== 1 && _meEff === 'customer') return { ok: false, error: 'Sirf verified worker se rabta ho sakta hai.' };

@@ -592,7 +592,7 @@ function tradeLabel(name){return name?(esc(name)+(tradeUrdu(name)?' ('+esc(trade
    profile sees at once who the person is and what work they do. Worker: real saved
    trade (English + Urdu) with its trade icon; worker with no trade saved: plain
    "Worker" — never invent a trade. Customer: "Customer" pointer. */
-function tradeBadge(p){if(!p)return'';if(curMode(p)==='worker'){if(!p.trade)return '<span class="rolepill">👷 '+t('worker')+'</span>';const tr=tradesList().find(x=>x[0]===p.trade);return '<span class="rolepill">'+(tr?tr[2]+' ':'')+tradeLabel(p.trade)+'</span>'}return '<span class="rolepill">🙋 '+t('customer')+'</span>'}
+function tradeBadge(p,roleOv){if(!p)return'';/* roleOv: sirf Owner panel ke liye role-based badge (mode se nahi). App mein hamesha curMode. */var _rm=(roleOv==='worker'||roleOv==='customer')?roleOv:curMode(p);if(_rm==='worker'){if(!p.trade)return '<span class="rolepill">👷 '+t('worker')+'</span>';const tr=tradesList().find(x=>x[0]===p.trade);return '<span class="rolepill">'+(tr?tr[2]+' ':'')+tradeLabel(p.trade)+'</span>'}return '<span class="rolepill">🙋 '+t('customer')+'</span>'}
 /* ---- DUAL ROLE (3 Dec 2026): ek account, do mode — Worker / Customer ---- */
 // mode '' = default (worker account -> worker, customer account -> customer).
 // mode sirf maujooda mode batata hai; role verification wahi rehti hai.
@@ -1640,7 +1640,7 @@ async function bindOwnerNow(){const m=document.getElementById('bindOwnerMsg');if
 async function downloadBackup(){try{const r=await fetch('/api/adminbackup?pin='+encodeURIComponent(ownerPin));if(!r.ok){alert('Backup download nahi hua.');return}const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rozgar-pakistan-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){alert('Backup download nahi hua.')}}
 async function loadDriveBackupStatus(){const el=document.getElementById('driveBackupStatus');if(!el)return;try{const r=await api('/api/drivebackupstatus?pin='+encodeURIComponent(ownerPin));if(!r||!r.ok){el.textContent='—';return}let h='';if(!r.configured){h=esc(t('driveBackupNotSet'))}else{h=esc(t('driveBackupShareWith'))+' <b>'+esc(r.serviceAccountEmail||'')+'</b><br>'+(r.lastOkAt?esc(t('driveBackupLastOk'))+' <b>'+new Date(r.lastOkAt).toLocaleString()+'</b>'+(r.lastFileName?' ('+esc(r.lastFileName)+')':''):'<span style="color:#b26a00">'+esc(t('driveBackupNever'))+'</span>')+'<br>'+esc(t('driveBackupNext'))+' '+(r.nextRunAt?new Date(r.nextRunAt).toLocaleString():'—');if(r.lastError)h+='<br><span style="color:#d92d20;font-weight:700">'+esc(t('driveBackupError'))+esc(r.lastError)+'</span>'}el.innerHTML=h}catch(e){el.textContent='—'}}
 async function uploadDriveBackupNow(){const el=document.getElementById('driveBackupStatus');if(el)el.textContent=t('driveBackupUploading');try{const r=await api('/api/drivebackupnow',{ownerPin});if(r&&r.ok){alert(t('driveBackupDone'))}else{alert(t('driveBackupFail')+(r&&r.error?r.error:''))}loadDriveBackupStatus()}catch(e){alert(t('driveBackupFail'));loadDriveBackupStatus()}}
-function ownerRoleBadge(u,listCtx){if(!u)return'';var m=(listCtx==='worker'||listCtx==='customer')?listCtx:curMode(u);if(m==='worker')return ' <span class="rolepill">👷 '+t('worker')+'</span>';return ' <span class="rolepill blue">🙋 '+t('customer')+'</span>'}
+function ownerRoleBadge(u,listCtx){if(!u)return'';/* MODE-SEPARATION (6 Dec 2026): badge hamesha ROLE se — customer-mode worker bhi Owner panel mein Worker dikhe; list/mode se nahi. */var m=u.role==='worker'?'worker':'customer';if(m==='worker')return ' <span class="rolepill">👷 '+t('worker')+'</span>';return ' <span class="rolepill blue">🙋 '+t('customer')+'</span>'}
 function ownerUserRow(u,listCtx){
   /* Approved list mockup, same-to-same: photo | name+badge, trade • mobile, email | Block/Suspend buttons (Worker mode only, right side). Row tap opens the inside profile; buttons stopPropagation so they never open it. listCtx = 'worker'/'customer' = WHICH LIST this row is rendered in (dual listing): badge + trade + BUTTONS + TICK follow the LIST (Workers row: tick if verified + Block/Suspend always; Customers row: never tick/buttons). */
   const isW=curMode(u)==='worker';
@@ -1654,7 +1654,7 @@ function ownerUserRow(u,listCtx){
       btns='<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button class="btn small" style="background:#fdeceb;color:#d92d20" onclick="event.stopPropagation();ownerRowBlock(\''+u.id+'\')">'+t('block')+'</button>'+(susp?'<button class="btn small" onclick="event.stopPropagation();adminSuspend(\''+u.id+'\',0)">'+t('unsuspend')+'</button>':'<button class="btn small red" onclick="event.stopPropagation();ownerRowSuspend(\''+u.id+'\')">'+t('suspend')+'</button>')+'</div>';
     }
   }
-  return '<div class="listitem" onclick="openOwnerUser(\''+u.id+'\')" style="cursor:pointer"><div class="row">'+photoHtml(u)+'<div class="grow"><div>'+nameHtml(u,undefined,listCtx)+ownerRoleBadge(u,listCtx)+'</div><div class="small">'+(listW&&u.trade?esc(tradeLabel(u.trade))+' • ':'')+esc(u.mobile||'')+'</div><div class="small">'+esc(u.email||'')+'</div>'+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div>'+btns+'</div></div>';
+  return '<div class="listitem" onclick="openOwnerUser(\''+u.id+'\')" style="cursor:pointer"><div class="row">'+photoHtml(u)+'<div class="grow"><div>'+nameHtml(u,undefined,u.role==='worker'?'worker':'customer')+ownerRoleBadge(u,listCtx)+'</div><div class="small">'+(u.role==='worker'&&u.trade?esc(tradeLabel(u.trade))+' • ':'')+esc(u.mobile||'')+'</div><div class="small">'+esc(u.email||'')+'</div>'+(curMode(u)!==u.role?'<div class="small">Maujooda mode: '+(curMode(u)==='worker'?t('worker'):t('customer'))+'</div>':'')+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div>'+btns+'</div></div>';
 }
 function ownerRowSuspend(id){
   /* Small chooser over the list: Suspend 24 Hours or Suspend 7 Days (same durations as the inside profile). */
@@ -1972,7 +1972,7 @@ function renderOwnerUser(app){
   const susp=!!(u.suspendedUntil&&u.suspendedUntil>Date.now());
   let h='<div class="card"><button class="btn small grey" onclick="show(\'owner\')">← '+t('backUsers')+'</button><h2>👑 '+t('ownerAdmin')+' — '+t('userProfile')+'</h2>';
   h+='<div style="display:flex;gap:12px;align-items:flex-start"><div>'+photoHtml(u)+'</div><div class="grow"><div style="font-size:19px">'+nameHtml(u,undefined,isW)+ownerRoleBadge(u)+'</div>';
-  if(isW&&u.trade)h+='<div style="margin-top:6px">'+tradeBadge(u)+'</div>';
+  if(isW&&u.trade)h+='<div style="margin-top:6px">'+tradeBadge(u,'worker')+'</div>';if(curMode(u)!==u.role)h+='<div class="small" style="margin-top:6px">Maujooda mode: '+(curMode(u)==='worker'?t('worker'):t('customer'))+'</div>';
   h+='<div class="small" style="margin-top:6px">'+esc([u.province,u.city,u.mohalla,u.mohallaStreet].filter(Boolean).join(' → '))+'</div><div class="small">'+esc(u.email||'')+' • '+esc(u.mobile||'')+'</div>'+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div></div>';
   /* Bad-review context + chat (Owner panel): reviewer ki profile se seedha chat — Owner text-only. */
   const _br=(ownerData.bad||[]).filter(function(x){return x.by===u.id}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)})[0];
@@ -2381,8 +2381,8 @@ function inboxFiltered(){
     return true});
 }
 function inboxRowHtml(c){
-  const p=c.peer;const _r=chatRoleOf(c);const _pm=peerModeOf(c);const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);
-  return '<div class="listitem" data-peer="'+p.id+'" data-role="'+_r+'" onclick="inboxRowTap(event,\''+p.id+'\',\''+_r+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p,_pm)+'</div>'+(_pm==='worker'?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
+  const p=c.peer;const _r=chatRoleOf(c);const _pw=(_r==='customer'&&p.role==='worker');/* MODE-SEPARATION (6 Dec 2026): tick+trade thread-role se — worker thread mein verified worker, live mode se nahi. */const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);
+  return '<div class="listitem" data-peer="'+p.id+'" data-role="'+_r+'" onclick="inboxRowTap(event,\''+p.id+'\',\''+_r+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p,_pw?'worker':'customer')+'</div>'+(_pw?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
 }
 function inboxListHtml(){
   var list=inboxFiltered();
@@ -2588,13 +2588,16 @@ let ownerChatMode=false; /* SHARED Owner text-only chat flag — bad-review / re
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function isOwnerPeer(p){return !!(p&&(p.isOwner===1||p.isOwner===true||(p.email&&String(p.email).toLowerCase()==='rozgerpakistan@gmail.com')))} /* Owner chat: header shows 'Rozgar Pakistan Owner' (server sends isOwner on peer profiles; email fallback covers own-profile objects). Name/tick anywhere else unchanged. */
+/* MODE-SEPARATION (6 Dec 2026): worker-role thread mein customer-mode worker OFFLINE dikhe — chahe device online ho. Owner ko hamesha asal status. */
+function effChatOnline(p,online){if(!online)return false;if(ownerChatMode)return true;if(chatRole==='customer'&&p&&p.role==='worker'&&p.mode==='customer')return false;return true;}
 function chatHeadHtml(p,online,modeOv){
   const _op=isOwnerPeer(p);
-  var _m=(modeOv==='worker'||modeOv==='customer')?modeOv:curMode(p);
+  /* MODE-SEPARATION (6 Dec 2026): tick thread-role se — worker thread (meri role customer) mein verified worker ko tick, chahe uska live mode Customer ho. Worker khud customer ban kar bole (chatRole worker) to tick nahi. Owner chat mein worker ko tick rehta hai. */
+  var _pw=!_op&&p.role==='worker'&&p.verified&&!(chatRole==='worker'&&!ownerChatMode);
   /* HELP CENTRE (Owner side, 4 Dec 2026): header mein bhejne wale ka naam + role + mobile —
      status line: 'Worker • 0310xxxxxxx' — NO Online, no green dot (4 Dec 2026 (2)).
      SIRF Help Centre chat mein (ownerHelpMode); normal chat mein naam/status bilkul pehle jaisa. */
-  var _hn=(_op?t('ownerChatName'):esc(p.fullName))+(_op?'':(_m==='worker'&&p.verified?' '+tickImg(true):''));
+  var _hn=(_op?t('ownerChatName'):esc(p.fullName))+(_op?'':(_pw?' '+tickImg(true):''));
   var _hs=(online?t('online'):t('offline'));
   if(ownerChatMode&&ownerHelpMode){_hn=esc(p.fullName||'');var _hr=(ownerHelpPeer&&ownerHelpPeer.role)||curMode(p);var _hm=(ownerHelpPeer&&ownerHelpPeer.mobile)||'';_hs=(_hr==='worker'?t('worker'):t('customer'))+(_hm?' • '+_hm:'');}
   var _st=(ownerChatMode&&ownerHelpMode)?_hs:(online?'<span class="onlinedot"></span>':'')+_hs;
@@ -2626,7 +2629,7 @@ async function renderChat(app){
   if(!p){const c=(inboxChats||[]).find(x=>x.peer&&x.peer.id===idAtStart);if(c&&c.peer)p=c.peer;}
   if(!p)p={fullName:'',id:idAtStart};
   const msgs0=cached?cached.msgs:[];
-  const online0=cached?!!cached.online:false;
+  const online0=effChatOnline(p,cached?!!cached.online:false);
   /* 1) INSTANT PAINT — koi await nahi: cached chat ya header+composer+skeleton foran dikhao. */
   /* thread peer mode: is thread mein dusri taraf wala kis mode se bol raha hai — tick isi se tay hota hai */
   var _pm0=null;var _tc=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===idAtStart&&chatRoleOf(x)===chatRole});if(_tc)_pm0=peerModeOf(_tc);if(!_pm0)_pm0=peerModeFromMsgs(msgs0,idAtStart);if(!_pm0)_pm0=curMode(p);
@@ -2644,7 +2647,7 @@ async function renderChat(app){
   const _r=await Promise.all([profP,presP,inboxP]);
   if(view!=='chat'||peer!==idAtStart)return;
   if(_r[0]&&_r[0].profile){peerProfile=_r[0].profile;p=_r[0].profile;}
-  chatPeerOnline=!!(_r[1]&&_r[1].presence&&_r[1].presence[0]&&_r[1].presence[0].online);
+  chatPeerOnline=effChatOnline(p,!!(_r[1]&&_r[1].presence&&_r[1].presence[0]&&_r[1].presence[0].online));
   const msgs=(_r[2]&&_r[2].messages)||[];
   chatOpenedAt=Date.now();lastChatSig=chatSig(chatMsgsWithQueued(msgs));
   chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole};saveChatSnap(idAtStart);

@@ -754,7 +754,8 @@ const routes = {
     if (q.city) list = list.filter(p => p.city === q.city);
     // Kisi ko bhi unverified worker nahi dikhta — na customer ko, na worker ko (search + list).
     // Sirf apni khud ki profile aur Owner ko chhoot hai. Blocked/suspended/deleted pehle se filtered hain.
-    if (!me || !isOwnerAccount(me)) list = list.filter(p => (me && p.id === me.id) || (p.role === 'worker' && p.verified === 1 && curMode(p) !== 'customer'));
+    // WORKER VISIBILITY (7 Dec 2026): Private worker public side par kisi ko nahi dikhta — na list, na search. Sirf khud ko aur Owner ko chhoot hai.
+    if (!me || !isOwnerAccount(me)) list = list.filter(p => (me && p.id === me.id) || (p.role === 'worker' && p.verified === 1 && curMode(p) !== 'customer' && !p.isPrivate));
     return { ok: true, profiles: list.map(p => (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p)) };
   },
   'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p || p.deletedAt) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
@@ -798,6 +799,15 @@ const routes = {
       if (!custAddrComplete(me)) return { ok: false, error: 'customer-address-needed' };
     }
     me.mode = m; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
+  },
+  // ---------- WORKER VISIBILITY: Public / Private (7 Dec 2026) ----------
+  // Sirf verified worker apni ID Public/Private kar sakta hai. Private = uski ID
+  // public side par kisi ko nahi dikhti (list/search/new chat band); Owner panel
+  // mein phir bhi dikhta hai (Private label ke saath). Kuch delete nahi hota.
+  'POST /api/setvisibility': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    if (me.role !== 'worker' || me.verified !== 1) return { ok: false, error: 'Sirf verified worker apni ID Public/Private kar sakta hai.' };
+    me.isPrivate = b.isPrivate ? 1 : 0; saveDb(); return { ok: true, profile: pubOwnProfile(me) };
   },
   // Verified worker ki detail edit — naam/CNIC hamesha locked, baaki (trade/address/email/mobile) badal sakte hain; blue tick rehta hai.
   'POST /api/updateverifieddetails': (b) => {
@@ -869,6 +879,8 @@ const routes = {
     if (isSuspended(to) && !isOwnerAccount(me)) return { ok: false, error: 'Woh account suspend hai — us se rabta nahi ho sakta.' };
     if (to.blocked && !isOwnerAccount(me)) return { ok: false, error: 'Woh account block hai.' };
     if (to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
+    // WORKER VISIBILITY (7 Dec 2026): Private worker ko koi naya message nahi — na customer, na worker. Owner ko chhoot hai (panel/help chat). Purani thread ki history padhna is gate se nahi rukta (sirf SEND band hai).
+    if (!_ownerChat && to.role === 'worker' && to.isPrivate) return { ok: false, error: 'Is worker ne apni ID private kar di hai — message nahi bhej sakte.' };
     // DUAL ROLE: pabandi hamesha CURRENT MODE par — role par nahi.
     // Worker mode mein worker, Customer mode mein customer (chahe base role worker hi kyun na ho).
     const _meEff = curMode(me);

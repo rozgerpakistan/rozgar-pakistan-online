@@ -364,7 +364,8 @@ async function sendPushToProfile(profileId, payload) {
       peerId: payload.peerId || (tag.indexOf('chat-') === 0 ? tag.slice(5) : ''),
       peerName: payload.peerName || '',
       role: payload.role || '',
-      callId: payload.callId || (tag.indexOf('call-') === 0 ? tag.slice(5) : '')
+      callId: payload.callId || (tag.indexOf('call-') === 0 ? tag.slice(5) : ''),
+      msgId: payload.msgId || ''
     });
     fcmSent = (fr && fr.sent) || 0; fcmTotal = (fr && fr.total) || 0;
   } catch (e) { console.log('[fcm] push fail:', e && e.message); }
@@ -450,7 +451,7 @@ async function sendFcmToProfile(profileId, data) {
       const res = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(sa.project_id) + '/messages:send', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + at, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: t.token, data: { type: String(data.type || 'message'), title: String(data.title || 'Rozgar Pakistan'), body: String(data.body || ''), peerId: String(data.peerId || ''), peerName: String(data.peerName || ''), role: String(data.role || ''), callId: String(data.callId || '') }, android: { priority: 'high' } } }),
+        body: JSON.stringify({ message: { token: t.token, data: { type: String(data.type || 'message'), title: String(data.title || 'Rozgar Pakistan'), body: String(data.body || ''), peerId: String(data.peerId || ''), peerName: String(data.peerName || ''), role: String(data.role || ''), callId: String(data.callId || ''), msgId: String(data.msgId || '') }, android: { priority: 'high' } } }),
         signal: AbortSignal.timeout(10000)
       });
       const j = await res.json().catch(() => ({}));
@@ -950,8 +951,8 @@ const routes = {
     // Offline ho to message 'sent' hi rahe (single grey); banda online aakar poll
     // kare to /api/unread use 'delivered' bana de ga.
     // ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): push HAMESHA — chahe recipient abhi doosre mode mein ho (6 Dec rule khatam: pehle push sirf same-mode par tha). Notification upar aayega; tap par APK us mode mein switch karke chat khole ga (role payload mein jata hai). HELP message par purana gate rehta hai — Help Centre mein mode switch nahi hota.
-    if (!m.help) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toRole }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
-    else if (m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    if (!m.help) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    else if (m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
@@ -1516,6 +1517,19 @@ const routes = {
     db.fcmTokens.push({ profileId: me.id, token: b.fcmToken, device: b.device || '', createdAt: now() });
     saveDb(); return { ok: true };
   },
+  // MSG-RECEIPT (7 Dec 2026): APK ki delivery receipt — FCM data mein aaya msgId
+  // bhej kar device khud batata hai message mil gaya. Sirf 'sent' -> 'delivered'
+  // hota hai; 'read' ko kabhi wapas nahi kiya jata. Is se band app wale bande ka
+  // tick bhi sahi ho jata hai (pehle delivered sirf tab mark hota tha jab push ke
+  // waqt recipient online hota — band app par hamesha single tick rehta).
+  'POST /api/msgdelivered': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const m = db.messages.find(x => x.id === b.msgId);
+    if (!m || m.toId !== me.id) return { ok: false, error: 'Message nahi mila.' };
+    if (m.status === 'sent') { m.status = 'delivered'; saveDb(); }
+    return { ok: true, status: m.status };
+  },
+
   'GET /api/push-fcm-status': () => ({ ok: true, configured: !!process.env.FCM_SERVICE_ACCOUNT_JSON, note: process.env.FCM_SERVICE_ACCOUNT_JSON ? 'FCM set hai.' : 'FCM abhi set nahi — Firebase project chahiye.' }),
   'POST /api/push-fcm-status': () => ({ ok: true, configured: !!process.env.FCM_SERVICE_ACCOUNT_JSON, note: process.env.FCM_SERVICE_ACCOUNT_JSON ? 'FCM set hai.' : 'FCM abhi set nahi — Firebase project chahiye.' }),
   // ---------- Google Drive daily backup — PIN-gated, Owner only ----------

@@ -156,13 +156,13 @@ function isOnlineProfile(p) { return !!p && p.lastSeen > 0 && now() - p.lastSeen
 // mode '' = default: worker account -> 'worker', customer account -> 'customer'.
 // mode kabhi role nahi badalta — role wahi rehta hai jo sign-up / verification se bana.
 function curMode(p) { if (!p) return 'customer'; if (p.mode === 'worker') return 'worker'; if (p.mode === 'customer') return 'customer'; return p.role === 'worker' ? 'worker' : 'customer'; }
-// INBOX SEPARATION BY ROLE (3 Dec 2026): har message/call par dono taraf ka mode save hota hai —
-// sender ka mode (fromRole) aur recipient ka mode (toRole) bhejte waqt ka. Inbox list, unread
-// badge, in-app banner aur push — sab isi tag + recipient ke CURRENT mode se gate hote hain,
-// taake notification aur inbox kabhi alag na hon (notification dikhe to message bhi dikhe,
-// message chhupa ho to notification bhi na aaye). Tag se pehle ke purane messages ke liye
-// doosri taraf ke base role se andaza lagaya jata hai (customer sirf worker ko, worker sirf
-// customer ko message kar sakta tha).
+// INBOX SEPARATION BY ROLE (3 Dec 2026; banner/push rule 7 Dec 2026 se badla): har message/call par dono taraf ka mode save hota hai —
+// sender ka mode (fromRole) aur recipient ka mode (toRole) bhejte waqt ka. Inbox list aur unread
+// badge isi tag + recipient ke CURRENT mode se gate hote hain (inbox SAKHTI se mode-separated —
+// doosre mode ki thread kabhi nahi dikhti). Notification (in-app banner + push) doosre mode ke
+// message par BHI aata hai — sirf notification mode badalta hai (tap par switch), inbox nahi.
+// Tag se pehle ke purane messages ke liye doosri taraf ke base role se andaza lagaya jata hai
+// (customer sirf worker ko, worker sirf customer ko message kar sakta tha).
 function msgRoleFor(m, uid) {
   if (!m) return 'customer';
   if (m.fromId === uid && m.fromRole) return m.fromRole;
@@ -363,6 +363,7 @@ async function sendPushToProfile(profileId, payload) {
       body: payload.fcmBody || payload.body || '',
       peerId: payload.peerId || (tag.indexOf('chat-') === 0 ? tag.slice(5) : ''),
       peerName: payload.peerName || '',
+      role: payload.role || '',
       callId: payload.callId || (tag.indexOf('call-') === 0 ? tag.slice(5) : '')
     });
     fcmSent = (fr && fr.sent) || 0; fcmTotal = (fr && fr.total) || 0;
@@ -449,7 +450,7 @@ async function sendFcmToProfile(profileId, data) {
       const res = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(sa.project_id) + '/messages:send', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + at, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: t.token, data: { type: String(data.type || 'message'), title: String(data.title || 'Rozgar Pakistan'), body: String(data.body || ''), peerId: String(data.peerId || ''), peerName: String(data.peerName || ''), callId: String(data.callId || '') }, android: { priority: 'high' } } }),
+        body: JSON.stringify({ message: { token: t.token, data: { type: String(data.type || 'message'), title: String(data.title || 'Rozgar Pakistan'), body: String(data.body || ''), peerId: String(data.peerId || ''), peerName: String(data.peerName || ''), role: String(data.role || ''), callId: String(data.callId || '') }, android: { priority: 'high' } } }),
         signal: AbortSignal.timeout(10000)
       });
       const j = await res.json().catch(() => ({}));
@@ -948,9 +949,9 @@ const routes = {
     // par 'delivered' SIRF tab jab banda usi waqt Online ho (lastSeen 45s window).
     // Offline ho to message 'sent' hi rahe (single grey); banda online aakar poll
     // kare to /api/unread use 'delivered' bana de ga.
-    // Push SIRF tab jab recipient abhi usi role mein ho jis mein ye message aaya — warna hold
-    // (message khoyega nahi; sahi mode par switch karte hi inbox + badge mein aa jayega).
-    if (m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    // ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): push HAMESHA — chahe recipient abhi doosre mode mein ho (6 Dec rule khatam: pehle push sirf same-mode par tha). Notification upar aayega; tap par APK us mode mein switch karke chat khole ga (role payload mein jata hai). HELP message par purana gate rehta hai — Help Centre mein mode switch nahi hota.
+    if (!m.help) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toRole }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    else if (m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m) }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
@@ -1023,8 +1024,7 @@ const routes = {
     // sender ko Offline header ke saath double tick dikhta hai. App khulte hi
     // touchpresence foran lastSeen taza karta hai, to agla poll 'delivered' bana de ga.
     // ROLE GATE: 'delivered' + unread + badge + banner — sab SIRF current mode ke messages ke liye.
-    // Doosre role ka message yahan ginna hi nahi — warna notification dikhe ga aur inbox mein
-    // message nahi (wahi confusion jo user ko hui). Mode switch karte hi agla poll use gin le ga.
+    // ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): doosre role ka message total/badge mein kabhi nahi — sirf otherModeLatest mein banner ke liye jata hai. Inbox sakhti se mode-separated rehta hai.
     const _myMode = curMode(me);
     let _dv = false; if (isOnlineProfile(me)) { db.messages.forEach(m => { if (m.toId === me.id && m.status === 'sent' && msgRoleFor(m, me.id) === _myMode) { m.status = 'delivered'; _dv = true; } }); } if (_dv) saveDb();
     // OWNER CHAT (4 Dec 2026): Owner ke owner-thread wale peers — unki koi bhi
@@ -1034,7 +1034,11 @@ const routes = {
     const byPeer = {}; un.forEach(m => { const _k = m.fromId + ':' + msgRoleFor(m, me.id); byPeer[_k] = (byPeer[_k] || 0) + 1; });
     const latest = un.length ? un[un.length - 1] : null;
     const lp = latest ? db.profiles.find(p => p.id === latest.fromId) : null;
-    return { ok: true, total: un.length, byPeer, latest: latest ? { peerId: latest.fromId, peerName: lp ? lp.fullName : '', kind: latest.kind, text: latest.text || '', createdAt: latest.createdAt, role: msgRoleFor(latest, me.id) } : null };
+    // Doosre mode ka sab se naya unread — SIRF banner ke liye (total/badge/inbox mein nahi).
+    const unOther = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) !== _myMode && !(isOwnerAccount(me) && m.help) && !(isOwnerAccount(me) && _ownerPeers.has(m.fromId)));
+    const latestOther = unOther.length ? unOther[unOther.length - 1] : null;
+    const lop = latestOther ? db.profiles.find(p => p.id === latestOther.fromId) : null;
+    return { ok: true, total: un.length, byPeer, latest: latest ? { peerId: latest.fromId, peerName: lp ? lp.fullName : '', kind: latest.kind, text: latest.text || '', createdAt: latest.createdAt, role: msgRoleFor(latest, me.id) } : null, otherModeLatest: latestOther ? { peerId: latestOther.fromId, peerName: lop ? lop.fullName : '', kind: latestOther.kind, text: latestOther.text || '', createdAt: latestOther.createdAt, role: msgRoleFor(latestOther, me.id) } : null };
   },
   'GET /api/inboxlist': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };

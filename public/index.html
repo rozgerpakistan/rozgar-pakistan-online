@@ -94,12 +94,12 @@ body.dark .trade{background:#1d4a34;color:#eef6f1}
 .trade .ur{font-size:12px;color:#555}
 body.dark .trade .ur{color:#a9c4b4}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;gap:6px;z-index:50;border-top:1px solid #e4e6eb;box-shadow:0 -2px 8px rgba(0,0,0,.08);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;background:#f0f2f5;border:0;border-radius:12px;color:#65676b;padding:7px 2px 6px;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button{flex:1;background:#f0f2f5;border:0;outline:none;border-radius:12px;color:#65676b;padding:7px 2px 6px;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button svg{width:26px;height:26px;flex:none}
-nav button.on{background:#e7f3ff;color:#1877f2;font-weight:700}
+nav button.on{background:#e7f3ff;color:#1877f2;font-weight:700;border:0;outline:none;box-shadow:none}
 body.dark nav{background:#242526;border-top-color:#3a3b3c;box-shadow:0 -2px 8px rgba(0,0,0,.4)}
 body.dark nav button{background:#3a3b3c;color:#b0b3b8}
-body.dark nav button.on{background:#263951;color:#2d88ff}
+body.dark nav button.on{background:#263951;color:#2d88ff;border:0;outline:none;box-shadow:none}
 .pickbtn{width:100%;text-align:left;background:#fff;border:1.5px solid #999;border-radius:10px;padding:12px 14px;margin:4px 0;min-height:48px;font-size:16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#111}
 .pickbtn .chev{color:#666;flex:none}
 body.dark .pickbtn{background:#1e3a2d;color:#eef6f1;border-color:#2c4a3a}
@@ -320,7 +320,9 @@ body.dark .emojipop{background:#1d4a34}
 .cammode button{background:none;border:0;color:#ddd;font-weight:700;padding:6px 12px;border-radius:16px;cursor:pointer}
 .cammode button.on{background:#fff;color:#111}
 @keyframes ringpulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.5)}70%{box-shadow:0 0 0 22px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}}
-#bottomnav button{position:relative;-webkit-tap-highlight-color:transparent}
+/* ORANGE BORDER FIX (7 Dec 2026): Android WebView ka default focus outline nav button par orange/gold ring banata tha — kabhi kabhi (focus tap par lagta, kahin aur tap par hat ta). Selected tab par sirf blue + halka neela background; border/outline kabhi nahi, kisi bhi state mein. */
+#bottomnav button{position:relative;-webkit-tap-highlight-color:transparent;outline:none}
+#bottomnav button:focus,#bottomnav button:focus-visible{outline:none;box-shadow:none}
 #inboxBadge{position:absolute;top:2px;right:6px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;z-index:5}
 .msgbanner{position:fixed;top:10px;left:12px;right:12px;z-index:200;background:#0b7a3e;color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer}
 .cnicrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -659,6 +661,7 @@ async function saveCustAddr(){
   const r=await api('/api/setmode',{mode:'customer',custProvince:prov,custCity:city,custMohalla:moh,custMohallaStreet:street});
   if(!r.ok){fieldErr('eCAddr',r.error||'');return}
   me=r.profile;saveCachedMe();closeCustAddrForm();onModeSwitched();render();custGateReturnToChat();
+  if(_bannerPendingChat){var _bp=_bannerPendingChat;_bannerPendingChat=null;openChatInRole(_bp.peerId,_bp.role);}
 }
 function cProvChange(){setPickVal('cCity','');cCityChange()}
 function cCityChange(){refreshMohalla('cCity','cMohallaSel');var mo=document.getElementById('cMohalla');if(mo&&document.getElementById('cMohallaSel'))mo.value='';syncMohallaStreetRow('c')}
@@ -2624,8 +2627,8 @@ let ownerChatMode=false; /* SHARED Owner text-only chat flag — bad-review / re
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
 function isOwnerPeer(p){return !!(p&&(p.isOwner===1||p.isOwner===true||(p.email&&String(p.email).toLowerCase()==='rozgerpakistan@gmail.com')))} /* Owner chat: header shows 'Rozgar Pakistan Owner' (server sends isOwner on peer profiles; email fallback covers own-profile objects). Name/tick anywhere else unchanged. */
-/* MODE-SEPARATION (6 Dec 2026): worker-role thread mein customer-mode worker OFFLINE dikhe — chahe device online ho. Owner ko hamesha asal status. */
-function effChatOnline(p,online){if(!online)return false;if(ownerChatMode)return true;if(chatRole==='customer'&&p&&p.role==='worker'&&p.mode==='customer')return false;return true;}
+/* ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): presence account ki hai, mode ki nahi — customer-mode worker bhi ONLINE dikhe jab uska device online ho. 6 Dec rule (customer-mode worker ko OFFLINE force karna) khatam. */
+function effChatOnline(p,online){return !!online;}
 function chatHeadHtml(p,online,modeOv){
   const _op=isOwnerPeer(p);
   /* MODE-SEPARATION (6 Dec 2026): tick thread-role se — worker thread (meri role customer) mein verified worker ko tick, chahe uska live mode Customer ho. Worker khud customer ban kar bole (chatRole worker) to tick nahi. Owner chat mein worker ko tick rehta hai. */
@@ -3169,15 +3172,28 @@ function notifySound(){
 }
 function msgPreview(kind,text){if(kind==='voice')return '🎤 '+t('voiceMsg');if(kind==='photo')return '📷 '+t('photo');if(kind==='video')return '🎬 '+t('video');if(kind==='location')return '📍 '+t('location');return text||''}
 let msgBannerTimer=null, msgBannerPeer=null, msgBannerRole=null;
+/* ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): doosre mode ke naye message ki pehchan (ek hi message dobara banner na bane — poll har dafa chalta hai) + banner-tap switch ke baad 10 sec ka mute (switch karte hi doosri taraf ke pending message ka banner foran na aaye). */
+let lastOtherBannerKey='', msgBannerMuteUntil=0, _bannerPendingChat=null;
+/* Banner SIRF doosre mode ke message par — role label saath, taaki pata chale kis taraf ka message hai. */
 function showMsgBanner(l){
   const b=document.getElementById('msgBanner');if(!b)return;
   msgBannerPeer=l.peerId||null;msgBannerRole=l.role||null;
-  b.textContent=l.kind==='voice'?'🎤 Voice message — '+l.peerName:'Naya message — '+l.peerName+': '+msgPreview(l.kind,l.text);
+  const _rl=l.role==='worker'?'👷 Worker':(l.role==='customer'?'🙋 Customer':'');
+  b.textContent=(_rl?_rl+': ':'')+l.peerName+' — '+msgPreview(l.kind,l.text);
   b.style.display='block';
   clearTimeout(msgBannerTimer);msgBannerTimer=setTimeout(hideMsgBanner,5000);
 }
 function hideMsgBanner(){const b=document.getElementById('msgBanner');if(b)b.style.display='none'}
-function bannerTap(){hideMsgBanner();if(!msgBannerPeer)return;if(helpOwnerId&&msgBannerPeer===helpOwnerId){openHelpChat();return}openChat(msgBannerPeer,false,null,msgBannerRole)}
+/* Notification tap (in-app banner ya APK push): pehle us mode mein switch karo jis taraf message aaya, phir chat kholo — DONO directions. APK MainActivity bhi yahi chalata hai (rp_role ke saath). */
+async function openChatInRole(peerId,role){
+  if(!peerId)return;
+  if(role&&(role==='worker'||role==='customer')&&me&&role!==curMode(me)){
+    try{await setMode(role);}catch(e){}
+    if(curMode(me)!==role){if(role==='customer')_bannerPendingChat={peerId:peerId,role:role};return;} // customer address form khula — save hote hi chat khule gi (saveCustAddr)
+  }
+  openChat(peerId,false,null,role||null);
+}
+function bannerTap(){hideMsgBanner();if(!msgBannerPeer)return;if(helpOwnerId&&msgBannerPeer===helpOwnerId){openHelpChat();return}msgBannerMuteUntil=Date.now()+10000;openChatInRole(msgBannerPeer,msgBannerRole)}
 function updateInboxBadge(){
   const btn=document.querySelector('#bottomnav button[data-v="inbox"]');if(!btn)return;
   let b=document.getElementById('inboxBadge');
@@ -3194,7 +3210,14 @@ async function checkUnread(){
   updateInboxBadge();
   if(unreadTotal>prev&&d.latest){
     const inSameChat=(view==='chat'||view==='helpchat')&&peer===d.latest.peerId&&(!d.latest.role||chatRole===d.latest.role);
-    if(!inSameChat){notifySound();showMsgBanner(d.latest)}
+    if(!inSameChat)notifySound();
+  }
+  /* ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): banner SIRF doosre mode ke naye message par — same-mode message inbox mein dikhta hai, us par banner nahi. Ek hi message dobara banner na bane (poll har dafa chalta hai). */
+  var _om=d.otherModeLatest||null;
+  if(_om&&_om.peerId){
+    var _omKey=_om.peerId+':'+(_om.createdAt||0);
+    var _inOmChat=(view==='chat'||view==='helpchat')&&peer===_om.peerId&&chatRole===_om.role;
+    if(_omKey!==lastOtherBannerKey&&!_inOmChat&&Date.now()>msgBannerMuteUntil){lastOtherBannerKey=_omKey;notifySound();showMsgBanner(_om);}
   }
 }
 /* ================= worker profile + reviews ================= */

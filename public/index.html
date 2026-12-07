@@ -323,6 +323,9 @@ body.dark .emojipop{background:#1d4a34}
 /* ORANGE BORDER FIX (7 Dec 2026): Android WebView ka default focus outline nav button par orange/gold ring banata tha — kabhi kabhi (focus tap par lagta, kahin aur tap par hat ta). Selected tab par sirf blue + halka neela background; border/outline kabhi nahi, kisi bhi state mein. */
 #bottomnav button{position:relative;-webkit-tap-highlight-color:transparent;outline:none}
 #bottomnav button:focus,#bottomnav button:focus-visible{outline:none;box-shadow:none}
+/* TEXT SELECTION OFF (7 Dec 2026, Issue 3): naam/header par long-press se Android ka Copy / Select All menu na khule — poori app mein selection band. Typing boxes (input/textarea/select) mein paste/select chalta rehta hai. Clipboard-API Copy buttons (agar hon) is se nahi rukte. */
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea,select{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}
 #inboxBadge{position:absolute;top:2px;right:6px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;z-index:5}
 .msgbanner{position:fixed;top:10px;left:12px;right:12px;z-index:200;background:#0b7a3e;color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer}
 .cnicrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -596,7 +599,7 @@ function suspLeftText(u){var ms=(u.suspendedUntil||0)-Date.now();if(ms<=0)return
 function nameStatusOnly(p,modeOv,workerCtx){if(!p)return '';var _m=workerCtx==='customer'?'customer':(workerCtx?'worker':((modeOv==='worker'||modeOv==='customer')?modeOv:curMode(p)));if(_m==='worker'&&p.blocked)return ' <span class="namestatus" style="color:#d92d20">⛔ Block</span>';if(_m==='worker'&&p.suspendedUntil&&p.suspendedUntil>Date.now())return ' <span class="namestatus">⏳ <span data-susuntil="'+p.suspendedUntil+'">'+suspLeftText(p)+'</span></span>';if(_m==='worker'&&p.verified)return ' '+tickImg(true);if(_m==='worker'&&p.verifyPending)return ' <span class="namestatus">⏳ Pending</span>';if(_m==='worker')return ' <b style="color:#d92d20">'+t('notVerified')+'</b>';return ''}
 function nameHtml(p,modeOv,workerCtx){if(!p)return'';return '<b>'+esc(p.fullName)+'</b>'+nameStatusOnly(p,modeOv,workerCtx)}
 /* Suspend countdown: har second text update; khatam ho to view dobara render (tick wapas aa jata hai). */
-function tickSuspTimers(){var now=Date.now(),expired=false;var els=document.querySelectorAll('[data-susuntil]');for(var i=0;i<els.length;i++){var until=+els[i].getAttribute('data-susuntil');if(until<=now){expired=true;continue}els[i].textContent=suspLeftText({suspendedUntil:until})}if(expired&&(view==='home'||view==='verify'||view==='profile'))render()}
+function tickSuspTimers(){var now=Date.now();var els=document.querySelectorAll('[data-susuntil]');for(var i=0;i<els.length;i++){var until=+els[i].getAttribute('data-susuntil');if(until<=now){/* SUSPEND KHATAM (7 Dec 2026, Issue 4): poora render() NAHI — sirf countdown wala hissa hatao. Full render har second page ko dobara banata tha (Profile flicker). Naam/tick agle render par wapas aa jayega. */var _ns=els[i].closest?els[i].closest('.namestatus'):null;if(_ns)_ns.remove();else els[i].remove();continue}els[i].textContent=suspLeftText({suspendedUntil:until})}}
 function timeAgo(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+(m===1?' minute ago':' minutes ago');const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d+(d===1?' day ago':' days ago')}
 function tradesList(){try{return (typeof TRADES!=='undefined'&&TRADES)?TRADES:[]}catch(e){return[]}}
 function tradeUrdu(name){const tr=tradesList().find(x=>x[0]===name);return tr?tr[1]:''}
@@ -1529,10 +1532,13 @@ async function submitVerify(){
   alert(t('verifySent'));view='verify';render();
 }
 /* ================= profile ================= */
+let renderProfileSeq=0;
 async function renderProfile(app){
-  app.innerHTML='<div class="card"><p>Profile loading...</p></div>';
-  try{
-  const st=await withTimeout(api('/api/gethomestats'),15000).catch(()=>({users:0,workers:0}));
+  const _seq=++renderProfileSeq;
+  /* INSTANT PAINT (7 Dec 2026, Issue 4): pehle cached stats se foran paint karo — gethomestats ka 1-2 sec wait nahi (loading flash hi flicker lagta tha). Stats background mein aakar sirf statline update karte hain (renderHome wala pattern). Render token: purana run naye run ko paint nahi karta. */
+  const _paint=function(st){
+    if(_seq!==renderProfileSeq)return;
+    try{
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
   app.innerHTML='<div style="display:flex;justify-content:flex-end;margin:2px 0 10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer">English / اردو</button></div>'
   +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+'</div>'
@@ -1555,8 +1561,18 @@ async function renderProfile(app){
   +((IS_APK&&!IS_OWNER)?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
   /* Log Out — ab sirf Profile par (3 Dec 2026); Verification se hata diya gaya */
   +'<button class="btn red" style="margin-top:16px" onclick="logout()">'+t('logout')+'</button>'
-  +'<p class="statline">'+statsLine(st)+'</p>';
+  +'<p class="statline" id="profStats">'+statsLine(st)+'</p>';
   loadMyPosts();updateNotifLine();}catch(e){ app.innerHTML='<div class="card"><h3>Profile error</h3><p class="small">'+esc(String(e&&e.message||e))+'</p><p class="small">Home par wapas ja kar dobara Profile dabayein.</p></div>'; }
+  };
+  _paint(homeStatsCache);
+  try{
+    const st=await withTimeout(api('/api/gethomestats'),15000);
+    if(st&&_seq===renderProfileSeq){
+      homeStatsCache={users:st.users||0,workers:st.workers||0};saveHomeSnap();
+      const el=document.getElementById('profStats');
+      if(el)el.innerHTML=statsLine(st);
+    }
+  }catch(e){}
 }
 function pProvChange(){refreshCity('pProv','pCity')}
 async function saveIdDetails(){
@@ -2559,8 +2575,22 @@ async function renderHelpChat(app){
   const box=document.getElementById('chatBox');
   if(box){box.innerHTML=chatHtml(chatMsgsWithQueued(msgs));box.scrollTop=box.scrollHeight;alignVoicePills();}
 }
-async function refreshHelpChatBox(){if(view!=='helpchat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+'&help=1')}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();}
-async function sendHelpMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';helpComposerInput();if(isOffline){queueHelpOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,help:1})}catch(e){r=null}if(!r){queueHelpOfflineMsg(txt);probeNet();return}if(!r.ok)alert(r.error||'');else{helpFirstMsgReport(txt);lastChatSig='';refreshHelpChatBox()}}
+async function refreshHelpChatBox(){if(view!=='helpchat'||!peer)return;let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+'&help=1')}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;if(!appendChatTail(b,all)){b.innerHTML=chatHtml(all)}b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();bindMsgReactions();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();}
+async function sendHelpMsg(){
+  if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}
+  const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;
+  inp.value='';helpComposerInput();
+  if(isOffline){queueHelpOfflineMsg(txt);return}
+  /* OPTIMISTIC SEND (7 Dec 2026, Issue 2) — Help Centre mein bhi: foran dikhao, background mein bhejo. */
+  var _opt=queueHelpOfflineMsg(txt);
+  var _qid=_opt&&_opt.qid;
+  var _dropQ=function(){if(!_qid)return;var _q=loadOutbox().filter(function(x){return x.qid!==_qid});saveOutbox(_q)};
+  var r=null;
+  try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,clientMsgId:_qid,help:1})}catch(e){r=null}
+  if(!r){probeNet();return}
+  if(!r.ok){_dropQ();inp.value=txt;helpComposerInput();lastChatSig='';refreshHelpChatBox();alert(r.error||'');return}
+  _dropQ();helpFirstMsgReport(txt);lastChatSig='';refreshHelpChatBox();
+}
 async function sendHelpMedia(inp){const f=inp.files[0];if(!f)return;if(f.type.startsWith('video')){alert(t('helpPhotoOnly'));inp.value='';return}if(f.size>50*1024*1024){alert(t('photoTooBig'));return}const url=await uploadFile(f,'photo');if(!url)return;const r=await api('/api/sendinboxmessage',{toId:peer,kind:'photo',text:'Photo: '+f.name,media:url,size:f.size,help:1});if(r.ok){helpFirstMsgReport('Photo: '+f.name);lastChatSig='';refreshHelpChatBox()}else alert(r.error||'')}
 function helpFirstMsgReport(txt){if(helpReported||!helpThreadEmpty)return;helpReported=true;api('/api/report',{text:txt,person:''}).catch(()=>{})}
 let helpRegisteredFor='';
@@ -2593,10 +2623,11 @@ function queueHelpOfflineMsg(txt){
   var qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   var item={qid:qid,peerId:peer,kind:'text',text:txt,createdAt:Date.now(),help:1};
   var q=loadOutbox();
-  if(q.length>=50){showToast('Offline queue full — pehle internet aane dein • Queue is full');return}
+  if(q.length>=50){showToast('Offline queue full — pehle internet aane dein • Queue is full');return null}
   q.push(item);saveOutbox(q);
   var box=document.getElementById('chatBox');
   if(box){var cur=chatCache[peer];var msgs=cur?cur.msgs:[];var all=chatMsgsWithQueued(msgs);box.innerHTML=chatHtml(all);box.scrollTop=box.scrollHeight;lastChatSig=chatSig(all);alignVoicePills()}
+  return item;
 }
 
 /* ================= chat: separate full screen ================= */
@@ -2735,7 +2766,26 @@ async function checkChatPeerPrivacy(){
   var _now=!!(r.profile&&r.profile.role==='worker'&&r.profile.isPrivate);
   if(_was!==_now){peerProfile=r.profile;render();}
 }
-async function refreshChatBox(){if(view!=='chat'||!peer)return;if(++chatPrivCheckN%5===0)checkChatPeerPrivacy();let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+(ownerHelpMode?'&help=1':(ownerChatMode?'&owner=1':'')))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;b.innerHTML=chatHtml(all);b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id&&!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration,fromId:last.fromId,toId:last.toId,fromRole:last.fromRole,toRole:last.toRole})}
+function appendChatTail(b,all){
+  /* INCREMENTAL APPEND (7 Dec 2026, Issue 5): sirf naye messages aaye hon (rendered ids
+     strict prefix hon) to sirf tail append karo — poora innerHTML dobara NAHI. Voice-note
+     playback aur scroll salamat rehte hain. Koi aur tabdeeli ho (edit/react/delete/reorder,
+     ya queued bubble ka server id mein badalna) to false — caller poora rebuild kare. */
+  try{
+    var _cur=[];var _nodes=b.querySelectorAll('.bubble[data-mid]');
+    for(var _i=0;_i<_nodes.length;_i++)_cur.push(_nodes[_i].getAttribute('data-mid'));
+    var _hid=hiddenMsgIds();
+    var _vis=all.filter(function(m){return !_hid.has(m.id)});
+    if(!_cur.length||_vis.length<=_cur.length)return false;
+    for(var _j=0;_j<_cur.length;_j++){if(_vis[_j].id!==_cur[_j])return false}
+    var _lastDay=dayKey(_vis[_cur.length-1].createdAt);
+    var _html='';
+    for(var _k=_cur.length;_k<_vis.length;_k++){var _m=_vis[_k];var _dk=dayKey(_m.createdAt);if(_dk!==_lastDay){_html+='<div class="datesep"><span>'+dayLabel(_m.createdAt)+'</span></div>';_lastDay=_dk}_html+=msgHtml(_m)}
+    b.insertAdjacentHTML('beforeend',_html);
+    return true;
+  }catch(e){return false}
+}
+async function refreshChatBox(){if(view!=='chat'||!peer)return;if(++chatPrivCheckN%5===0)checkChatPeerPrivacy();let dd=null;try{dd=await api('/api/listinbox?peerId='+peer+'&role='+(chatRole||curMode(me))+(ownerHelpMode?'&help=1':(ownerChatMode?'&owner=1':'')))}catch(e){return}if(!dd)return;const b=document.getElementById('chatBox');if(!b)return;const all=chatMsgsWithQueued(dd.messages||[]);const sig=chatSig(all);if(sig===lastChatSig)return;lastChatSig=sig;const nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120;const oldTop=b.scrollTop;if(!appendChatTail(b,all)){b.innerHTML=chatHtml(all)}b.scrollTop=nearBottom?b.scrollHeight:oldTop;alignVoicePills();bindMsgReactions();const last=all[all.length-1];if(last&&last.fromId!==me.id&&last.createdAt>chatOpenedAt)notifySound();if(last&&last.fromId!==me.id&&!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:last.kind,text:last.text||'',createdAt:last.createdAt,state:last.state,duration:last.duration,fromId:last.fromId,toId:last.toId,fromRole:last.fromRole,toRole:last.toRole})}
 function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function waveBars(p,allOn){return (p||[]).map(v=>'<i'+(allOn?' class="on"':'')+' style="height:'+Math.max(3,Math.round(v*22))+'px"></i>').join('')}
 function genericPeaks(id,n){let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;const out=[];let x=h||1;for(let i=0;i<n;i++){x=(x*1103515245+12345)>>>0;out.push(0.25+((x>>8)%70)/100)}return out}
@@ -2916,7 +2966,30 @@ function custGateReturnToChat(){
   showToast('Ab aap message bhej sakte hain ✅');
   return true;
 }
-async function sendMsg(){if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;inp.value='';composerInput();if(isOffline){queueOfflineMsg(txt);return}let r=null;try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,help:ownerHelpMode?1:undefined,owner:(ownerChatMode&&!ownerHelpMode)?1:undefined})}catch(e){r=null}if(!r){queueOfflineMsg(txt);probeNet();return}if(!r.ok){if(!handleCustGateError(r))alert(r.error||'');}else{if(!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});lastChatSig='';refreshChatBox()}}
+async function sendMsg(){
+  if(me&&peer===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}
+  const inp=document.getElementById('chatText');const txt=inp.value.trim();if(!txt)return;
+  inp.value='';composerInput();
+  if(isOffline){queueOfflineMsg(txt);return}
+  /* OPTIMISTIC SEND (7 Dec 2026, Issue 2): message foran chat mein dikhao (clock tick),
+     server ko background mein bhejo — 1-2 sec ka wait khatam. qid clientMsgId banta hai,
+     server dedupe karta hai, is liye double-send nahi hota. */
+  var _opt=queueOfflineMsg(txt,ownerHelpMode?1:0,true);
+  var _qid=_opt&&_opt.qid;
+  var _dropQ=function(){if(!_qid)return;var _q=loadOutbox().filter(function(x){return x.qid!==_qid});saveOutbox(_q)};
+  var r=null;
+  try{r=await api('/api/sendinboxmessage',{toId:peer,kind:'text',text:txt,clientMsgId:_qid,help:ownerHelpMode?1:undefined,owner:(ownerChatMode&&!ownerHelpMode)?1:undefined})}catch(e){r=null}
+  if(!r){/* network fail — queued hi rehne do, flushOutbox dobara bhejega */probeNet();return}
+  if(!r.ok){
+    /* server ne mana kiya (gate/block) — optimistic bubble hatao, text wapas composer mein */
+    _dropQ();inp.value=txt;composerInput();lastChatSig='';refreshChatBox();
+    if(!handleCustGateError(r))alert(r.error||'');
+    return;
+  }
+  _dropQ();
+  if(!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});
+  lastChatSig='';refreshChatBox();
+}
 async function sendMedia(inp){const f=inp.files[0];if(!f)return;const isVid=f.type.startsWith('video');
   // Limits (user-confirmed 2 Dec 2026): photo max 50 MB; video max 60 sec + max 80 MB. Size pehle check hoti hai (upload se pehle), phir video ki duration.
   if(!isVid&&f.size>50*1024*1024){alert(t('photoTooBig'));return}
@@ -3702,7 +3775,7 @@ function startLoops(){
 window.addEventListener('beforeunload',()=>{if(me)api('/api/gooffline',{})});
 /* Owner PIN auto-lock on hide: app/page hidden (switch app, lock screen) locks the
    panel too; coming back re-renders, so an open panel shows the PIN screen again. */
-document.addEventListener('visibilitychange',()=>{if(document.hidden){lockOwner()}else{if(isOwnerView(view)){render()}checkUpdate(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){lockOwner()}else{if(isOwnerView(view)){render()}checkUpdate(true);syncFcmToken()}});
 let updVer='';let updScreenShown=false;
 function showUpdBar(v){if(updScreenShown)return;updVer=v;var b=document.getElementById('updBar');if(!b)return;b.style.display='block';syncTopBars();b.innerHTML='<div style="background:#1b7a43;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:999"><span>\u2b06\ufe0f '+t('updateAvail')+'</span><span><button onclick="doAppUpdate()" style="background:#fff;color:#1b7a43;border:0;border-radius:8px;padding:6px 12px;font-weight:700">'+t('updateNow')+'</button> <button onclick="hideUpdBar()" style="background:transparent;color:#fff;border:1px solid #fff;border-radius:8px;padding:6px 10px">'+t('updateLater')+'</button></span></div>'}
 function hideUpdBar(){var b=document.getElementById('updBar');if(b)b.style.display='none';syncTopBars()}
@@ -3749,15 +3822,16 @@ function saveOutbox(q){try{localStorage.setItem(outboxKey(),JSON.stringify(q))}c
 function queuedForPeer(pid){if(!me)return[];return loadOutbox().filter(function(x){return x.peerId===pid})}
 function chatMsgsWithQueued(serverMsgs){if(!me)return serverMsgs||[];var q=queuedForPeer(peer);if(!q.length)return serverMsgs||[];var all=(serverMsgs||[]).slice();q.forEach(function(x){all.push({id:x.qid,fromId:me.id,toId:x.peerId,kind:x.kind||'text',text:x.text,createdAt:x.createdAt,status:'queued'})});all.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});return all}
 function noteQueuedInInbox(item){touchInboxChat(item.peerId,{kind:'text',text:item.text,createdAt:item.createdAt})}
-function queueOfflineMsg(txt){
+function queueOfflineMsg(txt,help,skipInbox){
   var qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  var item={qid:qid,peerId:peer,kind:'text',text:txt,createdAt:Date.now(),owner:(ownerChatMode&&!ownerHelpMode)?1:undefined};
+  var item={qid:qid,peerId:peer,kind:'text',text:txt,createdAt:Date.now(),help:help?1:undefined,owner:(ownerChatMode&&!ownerHelpMode)?1:undefined};
   var q=loadOutbox();
-  if(q.length>=50){showToast('Offline queue full — pehle internet aane dein • Queue is full');return}
+  if(q.length>=50){showToast('Offline queue full — pehle internet aane dein • Queue is full');return null}
   q.push(item);saveOutbox(q);
-  if(!(ownerChatMode&&!ownerHelpMode))noteQueuedInInbox(item);
+  if(!skipInbox&&!(ownerChatMode&&!ownerHelpMode))noteQueuedInInbox(item);
   var box=document.getElementById('chatBox');
   if(box){var cur=chatCache[peer];var msgs=cur?cur.msgs:[];var all=chatMsgsWithQueued(msgs);box.innerHTML=chatHtml(all);box.scrollTop=box.scrollHeight;lastChatSig=chatSig(all);alignVoicePills()}
+  return item;
 }
 let flushing=false;
 async function flushOutbox(){
@@ -3779,11 +3853,13 @@ let probing=false;let probeTimer=null;
 function scheduleProbe(){try{clearTimeout(probeTimer)}catch(e){}probeTimer=setTimeout(probeNet,isOffline?3000:15000)}
 async function probeNet(){
   if(probing)return;probing=true;
-  try{await withTimeout(fetch('/api/version?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}),5000);if(isOffline){isOffline=false;updateOffBar();flushOutbox();checkUpdate(false)}}
+  try{await withTimeout(fetch('/api/version?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}),5000);if(isOffline){isOffline=false;updateOffBar();flushOutbox();checkUpdate(false);syncFcmToken()}}
   catch(e){if(!isOffline){isOffline=true;updateOffBar()}}
   finally{probing=false;scheduleProbe()}
 }
 window.addEventListener('online',function(){probeNet()});
+/* LONG-PRESS COPY MENU OFF (7 Dec 2026, Issue 3): right-click / long-press context menu sirf typing boxes mein (paste ke liye); baaki jagah band. Message bubbles ka apna long-press (reactions) is se nahi rukta — woh touchstart timer se khulta hai. */
+document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();});
 window.addEventListener('offline',function(){probeNet()});
 scheduleProbe();probeNet();
 /* 1x pill ko .tm time+ticks block ke BILKUL upar centre karein: pill ka centre

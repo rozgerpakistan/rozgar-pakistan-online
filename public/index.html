@@ -1,7 +1,7 @@
 <!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rozgar Pakistan — Online</title><script>document.write('<script src="data.js?v='+Date.now()+'"><\/script>')</script><script>if(typeof TRADES==='undefined'){document.write('<script src="data.js?v=2"><\/script>')}</script>
 <style>
-:root{--green:#0b3d2e;--green2:#062b1f;--acc:#0b7a3e;--acc2:#14532d;--orange:#e8722a;--red:#d92d20;--blue:#297EFB}
+:root{--green:#0b3d2e;--green2:#062b1f;--acc:#0b7a3e;--acc2:#14532d;--orange:#e8722a;--red:#d92d20;--blue:#297EFB;--mu-head1:#0d6b31;--mu-head2:#0a4d1e;--mu-head3:#083d18;--mu-pill1:#12a150;--mu-pill2:#0a5c2e;--mu-mint:#eef7f1;--mu-mint2:#e2f5e8;--mu-card:#ffffff;--mu-ink:#0b3d2e;--mu-muted:#5f6368;--mu-line:#e8ece9;--mu-shadow:0 4px 16px rgba(6,43,31,.08)}
 *{box-sizing:border-box}
 body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:linear-gradient(180deg,#0b3d2e,#062b1f);color:#fff;min-height:100vh}
 body.light{background:linear-gradient(180deg,#0b3d2e,#083322)}
@@ -94,13 +94,13 @@ body.dark .trade{background:#1d4a34;color:#eef6f1}
 .trade .nm{font-size:13px;font-weight:700;line-height:1.2}
 .trade .ur{font-size:12px;color:#555}
 body.dark .trade .ur{color:#a9c4b4}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;gap:6px;z-index:50;border-top:1px solid #e4e6eb;box-shadow:0 -2px 8px rgba(0,0,0,.08);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;background:#f0f2f5;border:0;outline:none;border-radius:12px;color:#65676b;padding:7px 2px 6px;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;background:#fff;display:flex;gap:8px;z-index:50;border:0;border-radius:28px;box-shadow:0 8px 24px rgba(6,43,31,.18);padding:8px}
+nav button{flex:1;min-width:0;background:#f1f3f4;border:0;outline:none;border-radius:20px;color:var(--mu-muted);padding:9px 2px 8px;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button svg{width:26px;height:26px;flex:none}
-nav button.on{background:#e7f3ff;color:#1877f2;font-weight:700;border:0;outline:none;box-shadow:none}
-body.dark nav{background:#242526;border-top-color:#3a3b3c;box-shadow:0 -2px 8px rgba(0,0,0,.4)}
-body.dark nav button{background:#3a3b3c;color:#b0b3b8}
-body.dark nav button.on{background:#263951;color:#2d88ff;border:0;outline:none;box-shadow:none}
+nav button.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc) 55%,var(--mu-pill2));color:#fff;font-weight:700;border:0;outline:none;box-shadow:0 4px 12px rgba(11,122,62,.35)}
+body.dark nav{background:#1e3a2d;border:0;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+body.dark nav button{background:#2c4a3a;color:#b9cdc2}
+body.dark nav button.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc) 55%,var(--mu-pill2));color:#fff;border:0;outline:none;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 .pickbtn{width:100%;text-align:left;background:#fff;border:1.5px solid #999;border-radius:10px;padding:12px 14px;margin:4px 0;min-height:48px;font-size:16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#111}
 .pickbtn .chev{color:#666;flex:none}
 body.dark .pickbtn{background:#1e3a2d;color:#eef6f1;border-color:#2c4a3a}
@@ -191,11 +191,11 @@ body.inboxlocked main{padding:0}
 body.inboxlocked .inboxcard{height:calc(100dvh - var(--topbars,0px));min-height:0;margin:0;border-radius:0;box-shadow:none}
 body.inboxlocked .inboxcard .inboxlist{padding-bottom:96px}
 /* GREEN-GAP FIX (Verification tab, 2 Dec 2026): main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so at max scroll a ~40px strip of the dark-green body background showed below the short verified card. 70px lands the card flush with the nav. Scoped to verify/verifyedit only — Home/Inbox/Profile/login untouched. */
-body.verifytab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body.verifytab main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 /* PROFILE BOTTOM SPACING (2 Dec 2026): same green-gap math as Verification — main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so a ~40px strip of dark-green body showed below the counters line. 70px lands the counters flush with the nav. Scoped to profile only — Home/Inbox/Verification untouched. Counters keep a 28px gap ABOVE them (margin in renderProfile) so they don't look stuck to the Help Centre card. */
-body.profiletab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body.profiletab main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 /* HOME BOTTOM SPACING (2 Dec 2026): same green-gap math as Verification/Profile — main has 110px bottom padding but the fixed bottom nav is only ~80px tall, so a ~60px strip of dark-green body showed below the "Total Users | Total Workers" counters line on Home (measured from the user's 2 Dec screenshot: counters end ~2216px, nav top ~2395px, ~179 device px ≈ 60 CSS px of blank). 70px + .statline margins centre the counters in a modest green band (see COUNTERS LINE note below). Scoped to home only — Inbox/Verification/Profile/trade untouched. */
-body.hometab main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body.hometab main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 /* COUNTERS LINE — WHITE + CENTRED (2 Dec 2026, user order ~17:02 PKT): the "Total Users | Total Workers" line must be WHITE and vertically CENTRED in the green footer band, SAME on Home and Profile. Old state: dim grey (.small #555) sitting ~7px above the nav on Profile ("bahut neeche kar diya"). Geometry (measured from his screenshots, DPR~3; nav total 83px incl. ~15px safe-area, nav content ~68px): card margin-bottom 10 + margin-top 16 = 26px above the line; margin-bottom 24 + main padding 70px - nav content ~68px = 26px visible below (safe-area env() cancels between padding and nav). CORRECTION 2 Dec ~17:09 PKT: first version used margin-bottom 18 (= 20px below vs 26px above, line sat 3px low — user said still low in the preview), so margin-bottom 18 -> 24 makes above == below == 26px exactly. So the line sits in the middle of a ~70px green band — no big blank, not hugging the nav. One shared class + one shared statsLine() helper; both pages use them identically. */
 .statline{text-align:center;color:#fff;font-size:13px;margin:16px 0 24px}
 .wa-chatcard .wa-head{flex:none;position:relative;top:auto}
@@ -327,7 +327,7 @@ body.dark .emojipop{background:#1d4a34}
 /* TEXT SELECTION OFF (7 Dec 2026, Issue 3): naam/header par long-press se Android ka Copy / Select All menu na khule — poori app mein selection band. Typing boxes (input/textarea/select) mein paste/select chalta rehta hai. Clipboard-API Copy buttons (agar hon) is se nahi rukte. */
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 input,textarea,select{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}
-#inboxBadge{position:absolute;top:2px;right:6px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;z-index:5}
+#inboxBadge{position:absolute;top:-6px;right:8px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;z-index:5;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .msgbanner{position:fixed;top:10px;left:12px;right:12px;z-index:200;background:#0b7a3e;color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer}
 .cnicrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cnicbox{border:1.5px dashed #999;border-radius:10px;padding:10px;text-align:center;cursor:pointer}
@@ -492,6 +492,214 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .updScreen .updSmall{font-size:16px;color:#5f6368;margin-top:10px}
 .updScreen .updBtn{display:block;width:100%;max-width:300px;margin:28px auto 0;background:#1b7a43;color:#fff;border:0;border-radius:999px;padding:16px 20px;font-size:20px;font-weight:700;cursor:pointer}
 .updScreen .updBtn:disabled{opacity:.6;cursor:default}
+
+/* MAJOR UPDATE — SHELL/FOUNDATION (9 Dec 2026): locked-design shared utilities for the screen builders. Palette vars live in :root above. */
+.mu-card{background:var(--mu-card);color:#111;border-radius:24px;padding:16px;margin:10px 0;box-shadow:var(--mu-shadow)}
+.mu-wave-top{position:relative;height:96px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V34 C440,78 340,8 220,44 C130,72 50,60 0,30 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,0 H560 V18 C420,58 300,0 180,30 C100,52 40,44 0,18 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
+.mu-wave-bottom{position:relative;height:96px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,96 H560 V62 C440,18 340,88 220,52 C130,24 50,36 0,66 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,96 H560 V78 C420,38 300,96 180,66 C100,44 40,52 0,78 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
+.mu-langpill{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1.5px solid #bfe3cf;border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(6,43,31,.08);color:var(--mu-ink);font-weight:700;font-size:15px;cursor:pointer}
+.mu-langpill .mu-lp-globe{width:20px;height:20px;flex:none;margin-left:6px}
+.mu-langpill .mu-lp-seg{padding:7px 14px;border-radius:999px;color:var(--mu-ink);white-space:nowrap}
+.mu-langpill .mu-lp-seg.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc));color:#fff}
+.mu-pill{display:inline-flex;align-items:center;gap:6px;background:#dcf2e3;color:var(--mu-ink);border:1px solid #bfe3cf;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+.mu-logout{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;border:1.5px solid var(--red);color:var(--red);border-radius:999px;padding:14px;font-size:18px;font-weight:700;cursor:pointer}
+.mu-logout svg{width:22px;height:22px;flex:none}
+.mu-subbox{position:relative;overflow:hidden;background:linear-gradient(135deg,#e8f8ec,#cdeed6);border-radius:24px;padding:24px 18px 26px;text-align:center;color:#111}
+.mu-subbox>*{position:relative;z-index:1}
+.mu-subbox::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 44' preserveAspectRatio='none'%3E%3Cpath d='M0,44 H560 V14 C400,40 260,0 140,18 C70,30 30,26 0,14 Z' fill='%23a9e2bd' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;pointer-events:none}
+.mu-subbox .mu-sub-t{font-size:22px;font-weight:800}
+.mu-subbox .mu-sub-s{font-size:16px;margin-top:4px}
+.mu-seal{width:96px;height:96px;margin:0 auto;background:linear-gradient(160deg,#14b356,#0b7a3e);clip-path:polygon(100.00% 50.00%, 94.12% 55.81%, 98.30% 62.94%, 91.11% 67.03%, 93.30% 75.00%, 85.30% 77.09%, 85.36% 85.36%, 77.09% 85.30%, 75.00% 93.30%, 67.03% 91.11%, 62.94% 98.30%, 55.81% 94.12%, 50.00% 100.00%, 44.19% 94.12%, 37.06% 98.30%, 32.97% 91.11%, 25.00% 93.30%, 22.91% 85.30%, 14.64% 85.36%, 14.70% 77.09%, 6.70% 75.00%, 8.89% 67.03%, 1.70% 62.94%, 5.88% 55.81%, 0.00% 50.00%, 5.88% 44.19%, 1.70% 37.06%, 8.89% 32.97%, 6.70% 25.00%, 14.70% 22.91%, 14.64% 14.64%, 22.91% 14.70%, 25.00% 6.70%, 32.97% 8.89%, 37.06% 1.70%, 44.19% 5.88%, 50.00% 0.00%, 55.81% 5.88%, 62.94% 1.70%, 67.03% 8.89%, 75.00% 6.70%, 77.09% 14.70%, 85.36% 14.64%, 85.30% 22.91%, 93.30% 25.00%, 91.11% 32.97%, 98.30% 37.06%, 94.12% 44.19%);display:flex;align-items:center;justify-content:center}
+.mu-seal::after{content:"\2713";color:#fff;font-size:52px;font-weight:800;line-height:1}
+.mu-vrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--mu-line)}
+.mu-vrow:last-child{border-bottom:0}
+.mu-vrow .mu-v-ic{width:48px;height:48px;flex:none;background:var(--mu-mint2);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.mu-vrow .mu-v-ic svg{width:26px;height:26px}
+.mu-vrow .mu-v-tx{flex:1;min-width:0}
+.mu-vrow .mu-v-lb{font-weight:800;font-size:16px;color:#111}
+.mu-vrow .mu-v-vl{font-size:15px;color:#333;margin-top:1px;word-break:break-word}
+.mu-vrow .mu-v-ok{width:32px;height:32px;flex:none;border-radius:50%;background:#12a150;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+/* __MAJOR_UPDATE_CSS__ */
+/* ===== home (major update) ===== */
+/* HOME SCREEN — major update (9 Dec 2026), locked design 1-home.jpg. */
+.mu-home{background:#f2f7f3;margin:-10px -10px 0;padding:0 10px 10px;color:#111}
+.mu-home-head{position:relative;background:linear-gradient(135deg,var(--mu-head1),var(--mu-head2) 55%,var(--mu-head3));padding:20px 16px 46px;color:#fff}
+.mu-home-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 30' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V6 C440,28 320,4 200,16 C120,24 50,22 0,10 Z' fill='%23f2f7f3'/%3E%3C/svg%3E");background-size:100% 100%;pointer-events:none}
+.mu-home-headrow{display:flex;align-items:center;gap:12px}
+.mu-home-logo{width:62px;height:62px;flex:none;filter:brightness(0) invert(1)}
+.mu-home-div{width:2px;align-self:stretch;background:rgba(255,255,255,.55);border-radius:2px}
+.mu-home-title{flex:1;min-width:0}
+.mu-home-name{font-size:26px;font-weight:800;line-height:1.15;color:#fff}
+.mu-home-name span{color:#8be0a8}
+.mu-home-tag{font-size:13px;color:#d9f2e2;margin-top:3px}
+.mu-bell{position:relative;flex:none;background:none;border:0;cursor:pointer;line-height:1;padding:6px}
+.mu-bell-dot{position:absolute;top:4px;right:5px;width:12px;height:12px;border-radius:50%;background:#e5484d;border:2px solid #0a4d1e}
+.mu-home-langwrap{position:relative;z-index:2;display:flex;justify-content:center;margin:-32px 0 4px}
+.mu-home-langwrap .mu-lp-globe{font-size:18px;display:flex;align-items:center;justify-content:center}
+.mu-home-profile{margin-top:14px}
+.mu-home-prow{display:flex;gap:14px;align-items:flex-start}
+.mu-home-dp{flex:none}
+.mu-home-dp .avatar{border:3px solid #12a150}
+.mu-home-dp .cam{background:#12a150;color:#fff;border:2px solid #fff;font-size:14px}
+.mu-home-pinfo{flex:1;min-width:0}
+.mu-home-name2{font-size:21px;font-weight:800;color:#111;line-height:1.25}
+.mu-trade-pill{display:inline-block;background:#dcf2e3;color:#0b3d2e;border:1px solid #bfe3cf;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;margin:8px 0 6px}
+.mu-home-loc{font-size:14px;color:#333;margin-top:2px}
+.mu-home-contact{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:12px;font-size:14px;color:#111}
+.mu-home-vdiv{width:1px;align-self:stretch;background:#dfe5df}
+.mu-home-mail{word-break:break-all}
+.mu-mode-row{display:flex;gap:10px;margin:12px 0}
+.mu-mode.modesw{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:12px 8px;border-radius:20px;font-size:17px;text-align:center}
+.mu-mode.modesw.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc) 55%,var(--mu-pill2));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(11,122,62,.35)}
+.mu-mode-t{display:block;font-weight:800}
+.mu-search{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #e3e8e4;border-radius:999px;padding:12px 16px;margin:12px 0;box-shadow:var(--mu-shadow)}
+.mu-search-ic{font-size:20px;flex:none;line-height:1}
+.mu-search input{flex:1;min-width:0;width:auto;border:0;outline:none;padding:0;margin:0;font-size:15px;background:transparent;color:#111;font-family:inherit}
+.mu-pop{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;color:#111;margin:16px 4px 10px}
+.mu-pop svg{flex:none}
+.mu-trade-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mu-trade{border-radius:20px;padding:16px 6px 14px;text-align:center;cursor:pointer;color:#111;box-shadow:0 2px 8px rgba(6,43,31,.06)}
+.mu-tint-0{background:#eaf3fd}
+.mu-tint-1{background:#fdf6e0}
+.mu-tint-2{background:#fdeef0}
+.mu-tint-3{background:#e9f7ec}
+.mu-tr-ic{font-size:44px;line-height:1.1}
+.mu-tr-nm{font-size:15px;font-weight:800;margin-top:8px;line-height:1.2}
+.mu-tr-ur{font-size:14px;color:#0b7a3e;font-weight:600;margin-top:2px}
+.mu-no-match{grid-column:1/-1;text-align:center;color:#5f6368;padding:16px 0}
+.mu-verify-note{text-align:center;padding:4px 10px;color:#111}
+.mu-home .statline{color:#0b3d2e}
+
+/* ===== inbox (major update) ===== */
+/* ===== INBOX (major update, screen 2 — matches locked design/2-inbox.jpg) ===== */
+.inboxcard{background-color:var(--mu-mint);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,96 H560 V62 C440,18 340,88 220,52 C130,24 50,36 0,66 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,96 H560 V78 C420,38 300,96 180,66 C100,44 40,52 0,78 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 110px;background-position:center calc(100% - 88px);background-repeat:no-repeat}
+.inbox-head{position:relative;margin:-16px -16px 0;padding:20px 20px 48px;background:linear-gradient(180deg,var(--mu-head1),var(--mu-head2))}
+.inbox-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 36' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V8 C430,28 320,2 200,14 C120,24 50,20 0,8 Z' fill='%23a9e2bd' fill-opacity='.5'/%3E%3Cpath d='M0,12 C110,30 220,4 340,16 C430,24 500,14 560,20 V36 H0 Z' fill='%23eef7f1'/%3E%3C/svg%3E");background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
+.inbox-title{font-size:28px;font-weight:800;color:#fff}
+.inbox-head .inbox-menubtn{color:#fff;font-size:28px;padding:2px 6px}
+.inbox-search{position:relative;z-index:2;background:#fff;border-radius:999px;padding:12px 18px;margin:-28px 16px 14px;box-shadow:0 4px 14px rgba(6,43,31,.14)}
+.inboxcard .inbox-search input{font-size:16px}
+.inbox-search input::placeholder{color:#8a8f8c}
+.inbox-chips{margin:0 16px 14px;gap:10px}
+.inbox-chip{border:1.5px solid #dfe7e1;background:#fff;color:#111;border-radius:999px;padding:10px 22px;font-size:15px}
+.inbox-chip.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc) 55%,var(--mu-pill2));border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(11,122,62,.35)}
+.inboxcard .listitem{background:#fff;border:0;border-radius:20px;padding:14px 16px;margin:0 16px 12px;box-shadow:var(--mu-shadow)}
+.inbox-nm{font-size:17px;font-weight:700;color:#111;line-height:1.25}
+.inbox-work{font-size:15px;color:var(--mu-muted);margin-top:2px}
+.inbox-last{font-size:15px;color:var(--mu-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox-side{align-self:stretch;flex:none;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding:2px 0}
+.inbox-time{font-size:13px;color:var(--mu-muted);white-space:nowrap}
+.inbox-side-b{display:flex;align-items:center;gap:2px}
+.inbox-side .favstar{font-size:22px;color:#5f6368}
+.inbox-side .favstar.on{color:#f5b301}
+body.dark .inboxcard{background-color:#0e241b;background-image:none}
+body.dark .inbox-head::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 36' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V8 C430,28 320,2 200,14 C120,24 50,20 0,8 Z' fill='%23a9e2bd' fill-opacity='.5'/%3E%3Cpath d='M0,12 C110,30 220,4 340,16 C430,24 500,14 560,20 V36 H0 Z' fill='%230e241b'/%3E%3C/svg%3E")}
+body.dark .inbox-search{background:#1e3a2d}
+body.dark .inbox-chip{background:#1e3a2d;color:#eef6f1;border-color:#2c4a3a}
+body.dark .inbox-nm{color:#eef6f1}
+body.dark .inbox-work,body.dark .inbox-last,body.dark .inbox-time{color:#a9c4b4}
+body.dark .inboxcard .listitem{background:#1e3a2d}
+body.dark .inbox-side .favstar{color:#a9c4b4}
+body.dark .inbox-side .favstar.on{color:#f5b301}
+
+/* ===== profile (major update) ===== */
+/* PROFILE — major update (locked pictures 3/4, 9 Dec 2026). Scoped to .mu-prof; no existing class/function renamed. */
+.mu-prof{position:relative;background:#fff;color:#111;margin:-10px -10px -110px;padding:0 16px 170px;overflow:hidden}
+.mu-prof .mu-wave-top{position:absolute;top:0;left:0;right:0;height:120px;z-index:0}
+.mu-prof-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-top:14px;min-height:56px}
+.mu-prof-top .mu-langpill{margin-left:auto;flex:none}
+.mu-prof-top .btn.small.grey{margin-top:0}
+.mu-prof-head{position:relative;z-index:1;text-align:center;padding-top:4px}
+.mu-prof .avatar.big{width:148px;height:148px;border:5px solid #0a9d4d;box-shadow:0 0 0 7px #d9f2e2;background:#dff3e6;margin:0 auto}
+.mu-prof div.avatar.big{font-size:64px!important}
+.mu-prof-name{font-size:32px;font-weight:800;color:#0b3d2e;margin:14px 0 0}
+.mu-prof-pillwrap{margin-top:10px}
+.mu-prof-pill{display:inline-flex;align-items:center;gap:6px;background:#dcf2e3;color:#0b3d2e;border:1.5px solid #9ed8b4;border-radius:999px;padding:8px 18px;font-size:17px;font-weight:700}
+.mu-prof-pillwrap .rolepill{background:#dcf2e3;color:#0b3d2e;border:1.5px solid #9ed8b4;border-radius:999px;padding:8px 18px;font-size:17px;font-weight:700;margin:0}
+.mu-prof-line{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:17px;color:#111}
+.mu-prof-line .mu-prof-ic{flex:none;font-size:19px;line-height:1}
+.mu-prof-phone{font-weight:700;font-size:19px}
+.mu-prof-loc{display:block;text-align:center;line-height:1.45}
+.mu-prof-loc .mu-prof-ic{display:inline;margin-right:2px}
+/* QC 9 Dec 2026 — line-icon swaps so profile/home rows match locked pictures 1/3/4/6 (emoji -> muIc SVGs). */
+.mu-prof-ic svg{width:20px;height:20px;vertical-align:-4px}
+.mu-prof-bioic{color:#0b7a3e}
+.mu-prof-bioic svg{width:34px;height:34px}
+.mu-prof-rowic svg{width:30px;height:30px;vertical-align:-4px}
+.mu-prof-notick svg{width:22px;height:22px;flex:none}
+.mu-prof .postrow svg{width:22px;height:22px;vertical-align:-4px}
+.mu-langpill svg{width:18px;height:18px;vertical-align:-3px}
+/* QC 9 Dec 2026 round 2 — Home lang pill matches locked pic 1: green pill, white active segment, white inactive text, no globe. */
+.mu-home-langwrap .mu-langpill{background:linear-gradient(160deg,var(--mu-pill1),var(--acc));border-color:transparent}
+.mu-home-langwrap .mu-lp-seg{color:#fff}
+.mu-home-langwrap .mu-lp-seg.on{background:#fff;color:var(--mu-ink)}
+.mu-prof-pill svg{width:20px;height:20px}
+.mu-lp-globe svg{width:20px;height:20px}
+.mu-search-ic svg{width:20px;height:20px;display:block}
+.mu-home-contact svg,.mu-home-loc svg{width:18px;height:18px;vertical-align:-3px}
+.mu-home-contact .mu-h-ic{color:#0b7a3e}
+.vowner svg{width:18px;height:18px;vertical-align:-3px}
+.abouthead svg{width:18px;height:18px;vertical-align:-3px}
+.mu-prof .small{color:#555}
+.mu-prof-notick{display:flex;align-items:center;justify-content:center;gap:10px;background:#dcf2e3;border-radius:999px;padding:14px 18px;margin:18px 0 6px;font-size:17px;color:#0b3d2e;text-align:center}
+.mu-prof-bio{display:flex;align-items:center;gap:12px;background:#e8f8ec;border-radius:20px;padding:16px;margin:14px 0;cursor:pointer;text-align:left}
+.mu-prof-bio b{font-size:17px;color:#111}
+.mu-prof-bioic{font-size:34px;line-height:1;flex:none}
+.mu-prof-biotx{margin-top:2px;font-size:15px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-prof-pencil{flex:none;font-size:20px}
+.mu-prof .postrow{background:#fff;border:0;border-radius:20px;padding:12px 14px;margin:12px 0;box-shadow:var(--mu-shadow)}
+.mu-prof .postrow .postph{font-size:18px}
+.mu-prof-posts{display:flex;gap:12px;align-items:flex-start;text-align:left}
+.mu-prof-posts b{font-size:19px;color:#111}
+.mu-prof-row{display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}
+.mu-prof-row b{font-size:19px;color:#111}
+.mu-prof-rowic{font-size:30px;line-height:1;flex:none}
+.mu-prof-chev{color:#888;font-size:22px;flex:none}
+.mu-prof .mu-logout{margin-top:16px}
+.mu-prof .statline{color:#444;font-size:16px;margin:20px 0 0}
+.mu-prof .aboutcard{background:#e8f8ec;border:0;border-radius:20px;padding:16px;margin-top:14px}
+.mu-prof .aboutcard .abouthead{font-weight:800;font-size:17px}
+.mu-prof-stars{margin-top:10px;font-size:16px;color:#111;cursor:pointer}
+
+/* ===== security (major update) ===== */
+/* SECURITY SCREENS — major update (9 Dec 2026): locked pictures 5 + 6, same-to-same. */
+.mu-sec-card{position:relative;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V34 C440,78 340,8 220,44 C130,72 50,60 0,30 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,0 H560 V18 C420,58 300,0 180,30 C100,52 40,44 0,18 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 96px;background-repeat:no-repeat;background-position:top left}
+.mu-sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px}
+.mu-sec-ht{display:flex;align-items:center;gap:12px;min-width:0}
+.mu-sec-hic{width:52px;height:52px;flex:none;border-radius:50%;background:linear-gradient(160deg,#14b356,#0b7a3e);display:flex;align-items:center;justify-content:center;color:#fff}
+.mu-sec-hic svg{width:30px;height:30px}
+.mu-sec-head h2{margin:0;font-size:24px;font-weight:800;color:#111}
+.mu-sec-cust .vtopbtns{position:static;flex:none}
+.mu-sec-card .vlock{width:44px;height:44px;border:1.5px solid #7fc79b;font-size:20px}
+.mu-sec-card .vedit{border:1.5px solid #0b7a3e;color:#0b7a3e;border-radius:999px;padding:9px 16px;font-size:16px}
+.mu-sec-ver{text-align:center}
+.mu-sec-ver .vowner{display:inline-block;background:#dcf2e3;color:#0b7a3e;border-radius:999px;padding:10px 20px;font-size:16px;margin:4px 0 2px}
+.mu-sec-ver .rolepill{font-size:16px;padding:8px 18px;border-radius:999px;border-color:#7fc79b;background:#e9f7ee}
+.mu-sec-card>div>.mu-vrow:last-child{border-bottom:0}
+.mu-email-pill{display:inline-flex;align-items:center;gap:6px;flex:none;background:#dcf2e3;color:#0b7a3e;font-weight:700;font-size:14px;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.mu-email-pill .vck{flex:0 0 22px;width:22px;height:22px;line-height:22px;font-size:13px}
+.mu-sec-note{display:flex;gap:10px;align-items:flex-start;background:#eef7f1;border-radius:16px;padding:14px;margin-top:14px;font-size:15px;color:#333;line-height:1.45}
+.mu-sec-note-ic{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #0b7a3e;color:#0b7a3e;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.mu-sec-card .subbox{position:relative;overflow:hidden;background:linear-gradient(135deg,#e8f8ec,#cdeed6);border-radius:24px;padding:24px 18px 26px;margin-top:16px}
+.mu-sec-card .subbox>*{position:relative;z-index:1}
+.mu-sec-card .subbox::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 44' preserveAspectRatio='none'%3E%3Cpath d='M0,44 H560 V14 C400,40 260,0 140,18 C70,30 30,26 0,14 Z' fill='%23a9e2bd' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;pointer-events:none}
+.mu-sec-card .subbox .subt{font-size:22px}
+.mu-sec-card .subbox .subs{font-size:16px;color:#333}
+.mu-sec-del a{font-weight:800!important;font-size:20px!important}
+.mu-sec-del>div>div{font-size:14px!important}
+.visseg-wrap{border-radius:24px;padding:12px 14px;box-shadow:var(--mu-shadow)}
+.visseg-half{padding:13px 0}
+.visseg-half.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc) 55%,var(--mu-pill2));box-shadow:0 4px 12px rgba(11,122,62,.35)}
+body.dark .mu-sec-card{background-color:#122b21;color:#eef6f1}
+body.dark .mu-sec-head h2{color:#eef6f1}
+body.dark .mu-sec-card .mu-vrow .mu-v-lb{color:#eef6f1}
+body.dark .mu-sec-card .mu-vrow .mu-v-vl{color:#cfe3d6}
+body.dark .mu-sec-card .subbox{background:linear-gradient(135deg,#1d4a34,#16382a)}
+body.dark .mu-sec-card .subbox .subt{color:#eef6f1}
+body.dark .mu-sec-card .subbox .subs{color:#a9c4b2}
+body.dark .mu-email-pill{background:#1d4a34;color:#57d977}
+body.dark .mu-sec-note{background:#1d4a34;color:#cfe3d6}
+
 </style></head>
 <body>
 <div id="ptr"><span class="ptrspin">↻</span><span id="ptrTxt"></span></div>
@@ -596,6 +804,11 @@ const PRIVACY=typeof PRIVACY_URL!=='undefined'?PRIVACY_URL:'';
 const T={
 ur:{navHome:'ہوم',navFriends:'دوست',navInbox:'ان باکس',navProfile:'پروفائل',navVerification:'سیکیورٹی',chooseRole:'آپ کون ہیں؟',postYourWork:'اپنا کام پوسٹ کریں',postWorkCaption:'اپنے کام کے بارے میں لکھیں...',postWork:'پوسٹ کریں',postDelete:'حذف کریں',postDeleteConfirm:'Ye post delete karein?',postMakePrivate:'🔒 پرائیویٹ کریں',postMakePublic:'🌍 پبلک کریں',postPrivateOnly:'🔒 پرائیویٹ — صرف آپ دیکھ سکتے ہیں',postEditTitle:'پوسٹ میں ترمیم کریں',postRowHint:'اپنے کام کی تصویر یا اپڈیٹ شیئر کریں...',postMind:"What's on your mind?",like:'Like',comments:'تبصرے',writeComment:'تبصرہ لکھیں...',noPosts:'ابھی کوئی پوسٹ نہیں ہے۔',noComments:'ابھی کوئی تبصرہ نہیں ہے۔',photoFirst:'پہلے کام کی تصویر چنیں۔',myWorkPosts:'میرے کام کی پوسٹس',myReviews:'میرے جائزے',workerVerifyFirst:'پہلے اپنی ID verification مکمل کریں — CNIC اور face photo — پھر میسج کر سکیں گے۔',welcomeBack:'خوش آمدید',signInCont:'جاری رکھنے کے لیے سائن ان کریں',createAcc:'نیا اکاؤنٹ بنائیں',signUpCont:'اپنا اکاؤنٹ بنائیں',emailMob:'ای میل (یوزر نیم) یا موبائل نمبر',password:'پاس ورڈ',fullName:'پورا نام (جیسا CNIC پر ہے)',confirmPass:'پاس ورڈ دوبارہ لکھیں',remember:'Remember me — keep me logged in',rememberExp:'اس پر ٹک کریں اور صحیح ای میل اور پاس ورڈ سے ایپ آپ کو لاگ ان رکھے گی — بار بار لاگ ان کرنے کی ضرورت نہیں۔',login:'لاگ ان',signup:'سائن اپ',noAcc:"اکاؤنٹ نہیں ہے؟",haveAcc:'پہلے سے اکاؤنٹ ہے؟',atLeast:'کم از کم 6 حروف',emailPh:'name@example.com یا 03XX-XXXXXXX',homeSub:'گھر بیٹھے روزگار ڈھونڈیں، باہر جانے کی ضرورت نہیں',needWork:'مجھے کام کروانا ہے',allWork:'تمام کام',listen:'سنیں',stopListening:'سننا بند کریں',voicePlaying:'آواز چل رہی ہے...',province:'صوبہ',city:'شہر / ضلع',pickProvCity:'پہلے اپنا صوبہ چنیں، پھر اپنا شہر چنیں، پھر اپنے شہر کا محلہ/علاقہ چنیں',workersHere:'اس جگہ کے ورکر',noWorkers:'اس شہر میں کوئی تصدیق شدہ ورکر نہیں۔',message:'میسج',call:'کال',verified:'تصدیق شدہ',notVerified:'تصدیق نہیں ہوئی',verifyAcc:'سیکیورٹی',worker:'ورکر',workersList:'ورکرز',customer:'کسٹمر',customersList:'کسٹمرز',mobile:'موبائل نمبر',skill:'آپ کا کام / مہارت',experience:'تجربہ',aboutMe:'میرے بارے میں',bio:'بایو',bioPh:'اپنے بارے میں مختصر لکھیں (100 حروف تک)',bioAddHint:'اپنی بایو لکھنے کے لیے پنسل دبائیں',address:'محلہ + گلی + مکان نمبر',mainAddress:'مین ایڈریس',mainAddressPh:'اپنا مکمل گھر کا پتہ لکھیں — علاقہ، گلی، مکان نمبر، شہر',emailAddr:'ای میل ایڈریس',otpCode:'6 ہندسوں کا OTP کوڈ',sendOtp:'ای میل سے OTP بھیجیں',sendOtpShort:'OTP بھیجیں',resendOtp:'OTP دوبارہ بھیجیں',cnicFront:'CNIC سامنے والی طرف',cnicBack:'CNIC پچھلی طرف',facePhoto:'آپ کے چہرے کی تصویر',withoutMask:'بغیر ماسک کے',verifyNow:'تصدیق کریں ✅',cnicNote:'یہ تصاویر صرف مالک کو دکھائی جاتی ہیں — کوئی اور صارف نہیں دیکھ سکتا۔',otpNote:'OTP: پہلے ای میل OTP بھیجیں، کوڈ 20 منٹ تک درست ہے۔',alreadyUse:'Already Use',verifySent:'تصدیق مالک کو بھیج دی گئی — وہ 24 گھنٹے میں منظور یا مسترد کرے گا۔',needVerifyMsg:'پہلے اپنا اکاؤنٹ تصدیق کریں — پورا نام، موبائل، مکمل پتہ اور ای میل OTP — تب ہی میسج کر سکیں گے۔',verifySentence:'جب تک آپ کا اکاؤنٹ تصدیق نہیں ہے، تب تک آپ کے ساتھ کوئی کسٹمر رابطہ نہیں کر سکے گا۔',totalUsers:'کل صارفین',totalWorkers:'کل ورکر',edit:'ترمیم',logout:'لاگ آؤٹ',monthlySub:'ماہانہ سبسکرپشن',ownerAdmin:'مالک / ایڈمن 👑',ownerChatName:'Rozgar Pakistan Owner',ownerPinLoginFail:'Server update chahiye — dobara try karein.',bindOwnerBtn:'Is account ko Owner banao',bindOwnerDone:'Owner mil gaya ✅',bindOwnerNeed:'Owner account nahi mila — neeche wale button se is account ko Owner banayein.',downloadBackup:'⬇ Backup Download karein (data)',driveBackup:'Google Drive Backup',driveBackupUploadNow:'⬆ Abhi Drive par upload karein',driveBackupShareWith:'Is email ko Drive ke Backup folder mein Editor banayein:',driveBackupLastOk:'Aakhri backup Drive par gaya:',driveBackupNext:'Agla backup:',driveBackupNever:'Abhi tak koi backup Drive par nahi gaya.',driveBackupNotSet:'Service account set nahi — Suga Variables mein FCM_SERVICE_ACCOUNT_JSON set karein.',driveBackupUploading:'Drive par upload ho raha hai…',driveBackupDone:'Backup Drive par upload ho gaya.',driveBackupFail:'Backup Drive par nahi gaya: ',driveBackupError:'Masla: ',helpCentre:'مدد مرکز — Rozgar Pakistan',helpList:'مدد مرکز',helpNoThreads:'ابھی کوئی مدد والی چیٹ نہیں ہے۔',ownerChats:'Chats',ownerNoChats:'Abhi koi chat nahi hai.',helpLoading:'لوڈ ہو رہا ہے…',privacy:'پرائیویسی پالیسی',dark:'ڈارک',light:'لائٹ',friends:'دوست',friendReq:'دوست کی درخواستیں',addPeople:'لوگ شامل کریں',noReqs:'ابھی کوئی نئی friend request نہیں ہے۔',noMorePeople:'ابھی add کرنے کے لیے اور کوئی نہیں ہے۔',seeAll:'سب دیکھیں',accept:'قبول کریں',reject:'مسترد کریں',inbox:'ان باکس',inboxSearch:'تلاش کریں',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'ابھی کوئی چیٹ نہیں۔',typeMsg:'میسج',voiceMsg:'آواز والا میسج',missedCall:'مسڈ وائس کال',tapCallBack:'واپس کال کرنے کے لیے دبائیں',voiceCall:'وائس کال',noAnswer:'جواب نہیں ملا',online:'آن لائن',offline:'آف لائن',calling:'Calling',ringing:'Ringing',connected:'کال جڑ گئی — بات کریں۔',callConnecting:'جڑ رہی ہے…',callReconnecting:'دوبارہ جڑ رہی ہے…',callFailed:'Call connect nahi hui — dobara try karein',endCall:'کال ختم کریں',answer:'اٹھائیں',decline:'مسترد کریں',mute:'خاموش',speaker:'اسپیکر',spkOnTxt:'🔊 Speaker ON — loudspeaker (تیز آواز)',spkOffTxt:'🔇 Speaker OFF — earpiece (کان والا اسپیکر)',mic:'مائیک',incomingCall:'آنے والی کال',reviews:'جائزے',writeReview:'جائزہ لکھیں',yourReview:'اپنا جائزہ لکھیں...',submit:'جمع کرائیں',badReviews:'خراب جائزے',delReview:'🗑 Review hatayein',confirmDelReview:'Ye review hata dein?',pendingVerify:'زیر التواء تصدیق',approve:'منظور کریں',block:'بلاک کریں',blockPerm:'ہمیشہ کے لیے بلاک کریں',unblock:'ان بلاک کریں',deleteUser:'اکاؤنٹ حذف کریں',confirmDeleteUser:'Ye account delete ho jayega — 30 din ke andar restore ho sakta hai.',confirmPermDelete:'Ye account HAMESHA ke liye delete ho jayega — kabhi wapis nahi aa sakta. Phir bhi delete karein?',userDeleted:'Account delete kar diya gaya.',deletedAccounts:'حذف شدہ اکاؤنٹس',deletedOn:'حذف ہوا',daysLeft:'دن باقی',restore:'بحال کریں',restored:'Account wapis aa gaya.',restoreExpired:'30 din guzar gaye — account hamesha ke liye delete ho gaya.',deleteMyAccount:'اپنا اکاؤنٹ حذف کریں',confirmDeleteMyAccount:'Apna account delete karna hai? 30 din ke andar dobara login karke khud wapis aa sakte hain — ya Owner restore kar sakta hai.',myAccountDeleted:'Apka account delete ho gaya — 30 din ke andar dobara login karke wapis aa sakte hain, ya Owner restore kar sakta hai.',allUsers:'تمام صارفین',reports:'رپورٹس',reportProb:'مسئلہ / فراڈ کی اطلاع دیں',reportBtn:'🚩 رپورٹ',reportTitle:'رپورٹ کریں',reportReason:'رپورٹ کی وجہ لکھیں',reportReasonPh:'مثلاً: پیسے لے کر کام نہیں کیا، گالی دی…',reportSent:'رپورٹ بھیج دی گئی — مالک دیکھے گا۔',reportChatHist:'💬 چیٹ ہسٹری',reportHistWait:'Chat history load ho rahi hai…',reportHistNeed:'Chat history dekhne ke liye server update chahiye.',reportHistNone:'In dono ke beech koi chat nahi mili.',reportAbuse:'⚠️ Gaali / badtameezi wala message',reportNoTarget:'Worker ki ID nahi mili — chat history nahi dikha sakte.',send:'بھیجیں',sent:'بھیج دیا گیا۔',back:'واپس',save:'محفوظ کریں',changePhoto:'تصویر تبدیل کریں',username:'یوزر نیم',currentPass:'موجودہ پاس ورڈ',changePass:'پاس ورڈ تبدیل کریں',editSecurity:'Security Edit',nameLocked:'CNIC wala naam — ye change nahi ho sakta.',newPass:'نیا پاس ورڈ',confirmNewPass:'نیا پاس ورڈ دوبارہ لکھیں',passChanged:'Password badal gaya.',passMismatch:'Dono naye password ek jaise nahi.',passShort:'Naya password kam az kam 6 harf ka ho.',nameApproval:'نام کی تبدیلی مالک کی منظوری کے بعد لگے گی۔',photoTooBig:'تصویر 50 MB سے زیادہ نہیں۔',videoTooBig:'ویڈیو 80 MB سے زیادہ نہیں۔',videoLimit:'ویڈیو 1 منٹ سے زیادہ نہیں ہو سکتی۔',locSent:'لوکیشن بھیج دی گئی۔',sending:'بھیج رہے ہیں...',enterCodeFirst:'پہلے ای میل لکھ کر OTP بھیجیں۔',wrongCode:'غلط کوڈ — دوبارہ لکھیں۔',codeExpired:'کوڈ ختم ہو گیا — دوبارہ بھیجیں۔',otpOk:'OTP تصدیق ہو گیا۔',custVerified:'Email OTP se verify ho gaya — customer ko approval ya blue tick nahi milta.',photoMust:'Profile Picture Must — apni asli face photo lagayein, baghair mask ke. Mask wali photo acceptable nahi hai.',facePhotoShort:'Apni real face photo lagayein — baghair mask ke.',reqPhotoWorker:'Worker ke liye apni real face photo lagana zaruri hai — baghair mask ke. Pehle photo lagayein, phir Save karein.',photo:'تصویر',video:'ویڈیو',location:'لوکیشن',chooseFile:'فائل چنیں',noFile:'کوئی فائل نہیں چنی گئی',years:'سال',choose:'چنیں',typeOwn:'اپنا ایریا خود لکھیں',streetHouse:'محلہ، گلی، مکان نمبر لکھیں',area:'ایریا',mohallaStreet:'محلہ / گلی',mohallaStreetPh:'جیسے قائم آباد، گلی نمبر 3، مکان نمبر 12',areaPh:'اپنا ایریا لکھیں',reqName:'نام',reqMobile:'موبائل نمبر',reqMobile11:'موبائل نمبر 11 ہندسوں کا ہونا چاہیے',reqSkill:'مہارت',reqCity:'شہر',reqStreet:'محلہ / گلی',reqEmail:'ای میل',reqCnic:'CNIC سامنے + پچھلی طرف اور تصویر لازمی ہے۔',reqCnicNum:'Apna 13 hindson wala CNIC number likhein.',reqOtp:'پہلے ای میل OTP تصدیق کریں۔',sentOtp:'کوڈ بھیج دیا گیا۔',noProvider:'ای میل بھیجنے والا ابھی سیٹ نہیں — مالک سے کہیں کہ OTP والا سسٹم لگائیں۔',ownerPin:'مالک کا PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Owner PIN بنائیں',confirmPin:'PIN دوبارہ لکھیں (Confirm PIN)',pinSetOk:'PIN لگ گیا — اب اسی PIN سے Owner Panel کھلے گا۔',pinMismatch:'دونوں PIN ایک جیسے نہیں — دوبارہ لکھیں۔',pinShort:'PIN کم از کم 4 ہندسے کا ہو۔',noPinSet:'Owner PIN ابھی سیٹ نہیں — نیچے اپنا پسندیدہ PIN بنائیں۔',changePin:'PIN تبدیل کریں',oldPin:'پرانا PIN',newPin:'نیا PIN',confirmNewPin:'نیا PIN دوبارہ لکھیں',pinChanged:'PIN تبدیل ہو گیا۔',deviceGps:'ڈیوائس / لوکیشن',customerNoTick:'کسٹمر — ای میل OTP سے تصدیق شدہ، کوئی ٹک نہیں۔',onlyVerified:'صرف تصدیق شدہ ورکر دکھائے جاتے ہیں۔',custOnlyWorkers:'کسٹمر صرف ورکر سے رابطہ کر سکتا ہے۔',recording:'ریکارڈ ہو رہا ہے... دبانے پر رکے گا',slideLock:'↑ اوپر کریں — لاک کریں',voiceLocked:'🔒 لاک ہو گیا — بھیجنے کے لیے Send دبائیں',tapToPlay:'سننے کے لیے دبائیں',gallery:'گیلری',camera:'کیمرہ',attach:'منسلک کریں',pause:'وقفہ',resume:'جاری رکھیں',today:'آج',yesterday:'کل',callHistoryNote:'کال کی تفصیل صرف اسی چیٹ میں دکھتی ہے۔',homeAddNumber:'موبائل نمبر شامل کریں',suspend:'Suspend karein',suspend24:'24 ghante suspend',suspend7:'7 din suspend',unsuspend:'Suspend khatam karein',suspended:'Suspend hai',suspendedUntil:'Suspend hai — kab tak',cnicName:'CNIC par likha naam',nameOnCnic:'CNIC wala naam',accountName:'Account ka naam',nameMatch:'✅ Naam same hai',nameMismatch:'❌ Naam same NAHI hai — check karein',checkPhoto:'Profile photo aur CNIC photo milayein — kya dono mein wohi banda hai?',reportedBy:'Kis ne report kiya',reportedPerson:'Kis ke khilaf report',chatWith:'Us se chat karein',tapToOpen:'Detail dekhne ke liye dabayein',viewMap:'Map par dekhein',reviewBy:'Review kis ne kiya',reviewAgainst:'Review kis ke khilaf',suspendDone:'Suspend kar diya gaya.',suspendLifted:'Suspend khatam kar diya gaya.',confirmSuspend:'Suspend karein?',lastLogin:'Aakhri login',devDetails:'ڈیوائس کی تفصیل',devId:'ڈیوائس ID',phoneModel:'فون کا ماڈل',curLoc:'موجودہ لوکیشن',ipAddr:'IP ایڈریس',locPerm:'لوکیشن کی اجازت',locOn:'ON — لوکیشن دی گئی ہے',locOff:'OFF — لوکیشن نہیں دی گئی',noActionCust:'کسٹمر — کسٹمر کے لیے کوئی کارروائی نہیں۔',backUsers:'← تمام صارفین',userProfile:'صارف کی پروفائل',blockedTxt:'بلاک ہے',updateAvail:'Naya update aa gaya hai',updateNow:'Update karein',updateLater:'Baad mein',updScreenSub:'Naya version install karne ke liye neeche dabayein',updDoing:'Update ho raha hai...',ptrPull:'Neeche khainchein — refresh karein',ptrRelease:'Chhor dein — refresh ho jayega',ptrLoading:'Refresh ho raha hai...',groupCallNo:'Group call abhi nahi hai.',e2e:'🔒 End-to-end encrypted',reopenCall:'Call wapas kholein',notifPrompt:'Notifications ON karein taaki message, voice, photo/video aur call ki khabar app band hone par bhi mile — Allow dabayein',notifAllow:'Allow',notifLater:'Baad mein',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Notifications ON karein',notifDenied:'Notifications band hain — phone ki Settings se Allow karein.',recVoiceBar:'Record voice message',accVerified:'اکاؤنٹ تصدیق شدہ',verifiedByOwner:'Rozgar Pakistan کے مالک سے تصدیق شدہ',editDetails:'اپنی تفصیل بدلیں',saveChanges:'تبدیلیاں محفوظ کریں',cnicLocked:'CNIC نمبر تبدیل نہیں ہو سکتا۔',newEmailOtp:'نئے ای میل پر OTP بھیجیں اور کوڈ لکھیں۔',emailOtpReq:'پہلے نئے ای میل کا OTP تصدیق کریں۔',detailsSaved:'تفصیل محفوظ ہو گئی۔',lblName:'پورا نام',lblWork:'کام',lblEmail:'ای میل',yourDetails:'آپ کی تفصیل',emailVerified:'ای میل تصدیق شدہ',custEmailOnlyNote:'صرف آپ کا ای میل تصدیق شدہ ہے۔ آپ کا نام اور پتہ جیسا آپ نے لکھا ہے ویسا ہی ہے — Rozgar Pakistan نے اس کی جانچ نہیں کی۔',forgotPass:'Password bhool gaye?',fpTitle:'Password Reset karein',fpEmailHint:'Apna email likhein — code sirf verified account par bheja jata hai.',fpSendCode:'Code bhejein',fpCode:'Reset Code',fpEnterCode:'Pehle 6 harf ka code likhein.',fpResetBtn:'Password Reset karein',fpCodeSent:'Code bhej diya gaya — apna email inbox dekhein.',fpDone:'Password badal gaya — ab naye password se login karein.',verCheck:'تصدیق کی جانچ',verCheckDetails:'تفصیل',verCheckFaceQ:'کیا یہ وہی شخص ہے جو CNIC تصویر میں ہے؟',verCheckNewName:'نیا نام (درخواست شدہ)',verCheckReadReport:'فیصلہ کرنے سے پہلے رپورٹ پڑھیں',verCheckRejectNote:'مسترد کرنے کے لیے پہلے وجہ لکھیں — ورکر کو یہ نظر آئے گی۔',verCheckZoom:'زوم کرنے کے لیے دبائیں',verCheckZoomFront:'زوم کریں — CNIC سامنے والی طرف',verCheckZoomBack:'زوم کریں — CNIC پچھلی طرف',verPendBadge:'زیر التواء',verPendBar:'24 گھنٹے کے اندر منظوری ملے گی',verPendStep1:'دستاویزات بھیج دی گئیں',verPendStep2:'مالک جانچ کر رہا ہے',verPendStep2Sub:'مالک آپ کے دستاویزات دیکھ رہا ہے',verPendStep3:'24 گھنٹے کے اندر منظوری',verPendStep3Sub:'منظوری ملتے ہی آپ کو اطلاع مل جائے گی',verPendTitle:'تصدیق زیر التواء ہے',verPendUrdu:'آپ کی تصدیق زیر غور ہے',verPendWait:'براہ کرم انتظار کریں — مالک 24 گھنٹے کے اندر منظوری یا مسترد کرے گا۔',verRejectedFix:'اس کو درست کر کے اپنے دستاویزات دوبارہ جمع کرائیں۔',verRejectedReason:'وجہ',verRejectedTitle:'تصدیق مسترد کر دی گئی',confirmReject:'مسترد کریں',reasonRequired:'پہلے وجہ لکھیں۔',rejectReasonHint:'لکھیں کہ یہ تصدیق کیوں مسترد کی جا رہی ہے۔ ورکر کو یہ وجہ نظر آئے گی۔',rejectReasonLbl:'مسترد کرنے کی وجہ',rejectReasonPh:'مثلاً CNIC کی تصویر صاف نہیں ہے…',rejectReasonTitle:'تصدیق مسترد کریں',pvZoomReset:'ری سیٹ کریں',typingNow:'typing...',recordingNow:'recording voice...',attachFile:'فائل',cancel:'منسوخ کریں',ok:'OK',delOk:'حذف کریں',delChatTitle:'Ye chat delete karein?',delChatText:'Is shakhs ki poori chat aap ke inbox se delete ho jayegi.',delChatDone:'Chat delete ho gayi',delMsgTitle:'Ye message delete karein?',delMsgText:'Ye message aap ki chat se delete ho jayega.',forwarded:'Forwarded',fwdNoWorkers:'Koi worker nahi mila.',reqRole:'Pehle Worker ya Customer chunein.',helpCentreChat:'Owner se seedha chat karein — scam, masla ya ID problem.',helpPhotoOnly:'Sirf picture bhej sakte hain — video nahi.',},
 en:{navHome:'Home',navFriends:'Friends',navInbox:'Inbox',navProfile:'Profile',navVerification:'Security',chooseRole:'Who are you?',postYourWork:'Post your work',postWorkCaption:'Write about your work...',postWork:'Post',postDelete:'Delete',postDeleteConfirm:'Delete this post?',postMakePrivate:'🔒 Make Private',postMakePublic:'🌍 Make Public',postPrivateOnly:'🔒 Private — only you can see it',postEditTitle:'Edit Post',postRowHint:'Share an update or work photo...',postMind:"What's on your mind?",like:'Like',comments:'Comments',writeComment:'Write a comment...',noPosts:'No posts yet.',noComments:'No comments yet.',photoFirst:'Choose a work photo first.',myWorkPosts:'My Work Posts',myReviews:'My Reviews',workerVerifyFirst:'Complete your ID verification first — CNIC and face photo — then you can message.',welcomeBack:'Welcome Back',signInCont:'Sign in to continue',createAcc:'Create Account',signUpCont:'Create your account',emailMob:'Email (Username) or Mobile Number',password:'Password',fullName:'Full Name (as on CNIC)',confirmPass:'Confirm Password',remember:'Remember me — keep me logged in',rememberExp:'Tick this and, with the correct email and password, the app keeps you logged in — no need to log in again and again.',login:'Login',signup:'Sign Up',noAcc:"Don't have an account?",haveAcc:'Already have an account?',atLeast:'At least 6 characters',emailPh:'name@example.com or 03XX-XXXXXXX',homeSub:'Find work from home, no need to go out',needWork:'I need work done',allWork:'All Work',listen:'Listen',stopListening:'Stop Listening',voicePlaying:'Voice playing...',province:'Province',city:'City / District',pickProvCity:'First choose your province, then your city, then your city mohalla/area',workersHere:'Workers in this place',noWorkers:'No verified worker in this city.',message:'Message',call:'Call',verified:'Verified',notVerified:'Not Verified',verifyAcc:'Security',worker:'Worker',workersList:'Workers',customer:'Customer',customersList:'Customers',mobile:'Mobile Number',skill:'Your Work / Skill',experience:'Experience',aboutMe:'About me',bio:'Bio',bioPh:'Write a short bio about yourself (up to 100 characters)',bioAddHint:'Tap the pencil to add your bio',address:'Mohalla + Street + House No.',mainAddress:'Main Address',mainAddressPh:'Write your full home address — area, street, house no., city',emailAddr:'Email Address',otpCode:'6-Digit OTP Code',sendOtp:'Send OTP by Email',sendOtpShort:'Send OTP',resendOtp:'Resend OTP',cnicFront:'CNIC Front Side',cnicBack:'CNIC Back Side',facePhoto:'Your Face Photo',withoutMask:'without mask',verifyNow:'Verify Now ✅',cnicNote:'These photos are shown ONLY to the Owner — no other user can see them.',otpNote:'OTP: first send Email OTP, code is valid for 20 minutes.',alreadyUse:'Already Use',verifySent:'Verification sent to the Owner — he will approve or reject within 24 hours.',needVerifyMsg:'First complete your verification — full name, mobile, full address and Email OTP — only then can you message.',verifySentence:'Jab tak aapka account verify nahi hai, tab tak aapke saath koi customer rabta nahi kar sakega.',totalUsers:'Total Users',totalWorkers:'Total Workers',edit:'Edit',logout:'Log Out',monthlySub:'Monthly Subscription',ownerAdmin:'Owner / Admin 👑',ownerChatName:'Rozgar Pakistan Owner',ownerPinLoginFail:'Server update needed — please try again.',bindOwnerBtn:'Make this account the Owner',bindOwnerDone:'Owner found ✅',bindOwnerNeed:'Owner account not found — tap the button below to make this account the Owner.',downloadBackup:'⬇ Download Backup (data)',driveBackup:'Google Drive Backup',driveBackupUploadNow:'⬆ Upload to Drive now',driveBackupShareWith:'Share the Drive Backup folder with this email as Editor:',driveBackupLastOk:'Last backup uploaded to Drive:',driveBackupNext:'Next backup:',driveBackupNever:'No backup uploaded to Drive yet.',driveBackupNotSet:'Service account not set — set FCM_SERVICE_ACCOUNT_JSON in Suga Variables.',driveBackupUploading:'Uploading to Drive…',driveBackupDone:'Backup uploaded to Drive.',driveBackupFail:'Backup upload failed: ',driveBackupError:'Problem: ',helpCentre:'Help Centre — Rozgar Pakistan',helpList:'Help Centre',helpNoThreads:'No help chats yet.',ownerChats:'Chats',ownerNoChats:'Abhi koi chat nahi hai.',helpLoading:'Loading…',privacy:'Privacy Policy',dark:'Dark',light:'Light',friends:'Friends',friendReq:'Friend Requests',addPeople:'Add People',noReqs:'No new friend requests yet.',noMorePeople:'No more people to add right now.',seeAll:'See All',accept:'Accept',reject:'Reject',inbox:'Inbox',inboxSearch:'Search',inboxAll:'All',inboxUnread:'Unread',inboxFav:'Favorites',inboxRefresh:'Refresh',noChats:'No chats yet.',typeMsg:'Message',voiceMsg:'Voice message',missedCall:'Missed voice call',tapCallBack:'Tap to call back',voiceCall:'Voice call',noAnswer:'No answer',online:'Online',offline:'Offline',calling:'Calling',ringing:'Ringing',connected:'Call connected — talk now.',callConnecting:'Connecting…',callReconnecting:'Reconnecting…',callFailed:'Call connect nahi hui — dobara try karein',endCall:'End Call',answer:'Answer',decline:'Decline',mute:'Mute',speaker:'Speaker',spkOnTxt:'🔊 Speaker ON — loudspeaker',spkOffTxt:'🔇 Speaker OFF — earpiece',mic:'Mic',incomingCall:'Incoming call',reviews:'Reviews',writeReview:'Write a review',yourReview:'Write your review...',submit:'Submit',badReviews:'Bad reviews',delReview:'🗑 Remove review',confirmDelReview:'Remove this review?',pendingVerify:'Pending verifications',approve:'Approve',block:'Block',blockPerm:'Block Permanently',unblock:'Unblock',deleteUser:'Delete',confirmDeleteUser:'This account will be deleted — it can be restored within 30 days.',confirmPermDelete:'This account will be deleted FOREVER — it can never be restored. Delete anyway?',userDeleted:'Account deleted.',deletedAccounts:'Deleted Accounts',deletedOn:'Deleted on',daysLeft:'days left',restore:'Restore',restored:'Account restored.',restoreExpired:'30 days have passed — the account is permanently deleted.',deleteMyAccount:'Delete my account',confirmDeleteMyAccount:'Delete your account? You can log in again within 30 days to restore it yourself — or the Owner can restore it.',myAccountDeleted:'Your account is deleted — log in again within 30 days to restore it, or ask the Owner.',allUsers:'All Users',reports:'Reports',reportProb:'Report a problem / scam',reportBtn:'🚩 رپورٹ',reportTitle:'رپورٹ کریں',reportReason:'رپورٹ کی وجہ لکھیں',reportReasonPh:'مثلاً: پیسے لے کر کام نہیں کیا، گالی دی…',reportSent:'رپورٹ بھیج دی گئی — مالک دیکھے گا۔',reportChatHist:'💬 چیٹ ہسٹری',reportHistWait:'Chat history load ho rahi hai…',reportHistNeed:'Chat history dekhne ke liye server update chahiye.',reportHistNone:'In dono ke beech koi chat nahi mili.',reportAbuse:'⚠️ Gaali / badtameezi wala message',reportNoTarget:'Worker ki ID nahi mili — chat history nahi dikha sakte.',send:'Send',sent:'Sent.',back:'Back',save:'Save',changePhoto:'Change photo',username:'Username',currentPass:'Current password',changePass:'Change Password',editSecurity:'Security Edit',nameLocked:'Name as on CNIC — this cannot be changed.',newPass:'New Password',confirmNewPass:'Confirm New Password',passChanged:'Password changed.',passMismatch:'The two new passwords do not match.',passShort:'New password must be at least 6 characters.',nameApproval:'Name change will apply after Owner approval.',photoTooBig:'Photo must not be more than 50 MB.',videoTooBig:'Video must not be more than 80 MB.',videoLimit:'Video must not be more than 1 minute.',locSent:'Location sent.',sending:'Sending...',enterCodeFirst:'First enter email and send OTP.',wrongCode:'Incorrect code — try again.',codeExpired:'Code expired — send again.',otpOk:'OTP verified.',custVerified:'Verified by Email OTP — a customer needs no approval and never gets a blue tick.',photoMust:'Profile Picture Must — upload your real face photo, without a mask. A photo with a mask is not acceptable.',facePhotoShort:'Upload your real face photo — without a mask.',reqPhotoWorker:'A worker must upload their real face photo — without a mask. Add your photo first, then Save.',photo:'Photo',video:'Video',location:'Location',chooseFile:'Choose File',noFile:'No file chosen',years:'years',choose:'Choose',typeOwn:'Type your own area',streetHouse:'Write mohalla, street, house number',area:'Area',mohallaStreet:'Mohalla / Street',mohallaStreetPh:'e.g. Qaimabad, Gali No. 3, House No. 12',areaPh:'Type your area name',reqName:'Name',reqMobile:'Mobile number',reqMobile11:'Mobile number must be 11 digits',reqSkill:'Skill',reqCity:'City',reqStreet:'Mohalla / street',reqEmail:'Email',reqCnic:'CNIC front + back and photo are required.',reqCnicNum:'Enter your 13-digit CNIC number.',reqOtp:'First verify Email OTP.',sentOtp:'Code sent.',noProvider:'Email sender is not set up yet — ask the Owner to set up the OTP system.',ownerPin:'Owner PIN',wrongPin:'PIN ghalat hai — dobara try karein.',setOwnerPin:'Create Owner PIN',confirmPin:'Confirm PIN',pinSetOk:'PIN saved — the panel will now open with this PIN.',pinMismatch:'The two PINs do not match — type them again.',pinShort:'PIN must be at least 4 digits.',noPinSet:'No Owner PIN is set yet — create your favourite PIN below.',changePin:'Change PIN',oldPin:'Old PIN',newPin:'New PIN',confirmNewPin:'Confirm new PIN',pinChanged:'PIN changed.',deviceGps:'Device / Location',customerNoTick:'Customer — verified by Email OTP, no tick.',onlyVerified:'Only verified workers are shown.',custOnlyWorkers:'A customer can only contact a worker.',recording:'Recording... tap to stop',slideLock:'↑ Slide up to lock',voiceLocked:'🔒 Locked — tap Send to send',tapToPlay:'Tap to play',gallery:'Gallery',camera:'Camera',attach:'Attach',pause:'Pause',resume:'Resume',today:'Today',yesterday:'Yesterday',callHistoryNote:'Call history shows only inside this chat.',homeAddNumber:'Add mobile number',suspend:'Suspend',suspend24:'Suspend 24 hours',suspend7:'Suspend 7 days',unsuspend:'Lift suspension',suspended:'Suspended',suspendedUntil:'Suspended until',cnicName:'Name as on CNIC',nameOnCnic:'Name on CNIC',accountName:'Account name',nameMatch:'✅ Names match',nameMismatch:'❌ Names do NOT match — check',checkPhoto:'Compare profile photo and CNIC photo — is it the same person?',reportedBy:'Reported by',reportedPerson:'Reported against',chatWith:'Chat with them',tapToOpen:'Tap to see details',viewMap:'View on map',reviewBy:'Reviewed by',reviewAgainst:'Reviewed against',suspendDone:'Suspended.',suspendLifted:'Suspension lifted.',confirmSuspend:'Suspend this account?',lastLogin:'Last login',devDetails:'Device Details',devId:'Device ID',phoneModel:'Phone Model',curLoc:'Current Location',ipAddr:'IP Address',locPerm:'Location Permission',locOn:'ON — location given',locOff:'OFF — location not given',noActionCust:'Customer — no action needed for customers.',backUsers:'← All Users',userProfile:'User Profile',blockedTxt:'Blocked',updateAvail:'A new update is available',updateNow:'Update now',updateLater:'Later',updScreenSub:'Tap below to install the new version',updDoing:'Updating...',ptrPull:'Pull down to refresh',ptrRelease:'Release to refresh',ptrLoading:'Refreshing...',groupCallNo:'Group calls are not available yet.',e2e:'🔒 End-to-end encrypted',reopenCall:'Reopen call',notifPrompt:'Turn notifications ON so you get message, voice, photo/video and call alerts even when the app is closed — tap Allow',notifAllow:'Allow',notifLater:'Later',notifOn:'🔔 Notifications: ON',notifOff:'🔔 Notifications: OFF',notifOnBtn:'Turn notifications ON',notifDenied:'Notifications are off — allow them in your phone Settings.',recVoiceBar:'Record voice message',accVerified:'Account Verified',verifiedByOwner:'Verified by Rozgar Pakistan Owner',editDetails:'Edit Your Details',saveChanges:'Save Changes',cnicLocked:'CNIC number cannot be changed.',newEmailOtp:'Send OTP to the new email and enter the code.',emailOtpReq:'First verify OTP for the new email.',detailsSaved:'Details saved.',lblName:'Full Name',lblWork:'Work',lblEmail:'Email',yourDetails:'Your Details',emailVerified:'Email Verified',custEmailOnlyNote:'Only your email is verified. Your name and address are as you entered them — not checked by Rozgar Pakistan.',forgotPass:'Forgot Password?',fpTitle:'Reset Password',fpEmailHint:'Enter your email — the code is sent only to a verified account.',fpSendCode:'Send Code',fpCode:'Reset Code',fpEnterCode:'Enter the 6-digit code first.',fpResetBtn:'Reset Password',fpCodeSent:'Code sent — check your email inbox.',fpDone:'Password changed — now log in with your new password.',verCheck:'Verification Check',verCheckDetails:'Details',verCheckFaceQ:'Is this the same person as in the CNIC photo?',verCheckNewName:'New name (requested)',verCheckReadReport:'Read the report before deciding',verCheckRejectNote:'To reject, write the reason first — the worker will see it.',verCheckZoom:'Tap to zoom',verCheckZoomFront:'Tap to zoom — CNIC Front',verCheckZoomBack:'Tap to zoom — CNIC Back',verPendBadge:'Pending',verPendBar:'Approval within 24 hours',verPendStep1:'Documents sent',verPendStep2:'Owner is checking',verPendStep2Sub:'The Owner is reviewing your documents',verPendStep3:'Approval within 24 hours',verPendStep3Sub:'You will be notified once approved',verPendTitle:'Verification Pending',verPendUrdu:'Your verification is under review',verPendWait:'Please wait — the Owner will approve or reject within 24 hours.',verRejectedFix:'Please fix this and submit your documents again.',verRejectedReason:'Reason',verRejectedTitle:'Verification Rejected',confirmReject:'Reject',reasonRequired:'Please write the reason first.',rejectReasonHint:'Write why this verification is being rejected. The worker will see this reason.',rejectReasonLbl:'Reason for rejection',rejectReasonPh:'e.g. CNIC photo is not clear…',rejectReasonTitle:'Reject verification',pvZoomReset:'Reset',typingNow:'typing...',recordingNow:'recording voice...',attachFile:'File',cancel:'Cancel',ok:'OK',delOk:'Delete',delChatTitle:'Delete this chat?',delChatText:'The whole chat with this person will be deleted from your inbox.',delChatDone:'Chat deleted',delMsgTitle:'Delete this message?',delMsgText:'This message will be deleted from your chat.',forwarded:'Forwarded',fwdNoWorkers:'No worker found.',reqRole:'Please choose Worker or Customer first.',helpCentreChat:'Chat directly with the Owner — scam, problem or ID issue.',helpPhotoOnly:'Only pictures can be sent — no video.',}};
+T.en.tagline="Pakistan's Local Employment Platform";T.ur.tagline='پاکستان کا مقامی روزگار پلیٹ فارم';
+T.en.popularServices='Popular Services';T.ur.popularServices='مقبول خدمات';
+T.en.searchPh='Search for a service (e.g. Plumber, Electrician...)';T.ur.searchPh='خدمت تلاش کریں (مثلاً پلمبر، الیکٹریشن...)';
+T.en.noTradeMatch='No service found — try another name.';T.ur.noTradeMatch='کوئی خدمت نہیں ملی — دوسرا نام لکھیں۔';
+T.en.helpCenterShort='Help Center';T.ur.helpCenterShort='مدد مرکز';
 function t(k){return (T[lang]&&T[lang][k])||T.en[k]||k}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function tickImg(big){return '<img class="tick" src="blue-tick-v2.png" alt="✓">'}
@@ -625,6 +838,8 @@ function tradeBadge(p,roleOv){if(!p)return'';/* roleOv: sirf Owner panel ke liye
 function curMode(p){if(!p)return 'customer';if(p.mode==='worker')return 'worker';if(p.mode==='customer')return 'customer';return p.role==='worker'?'worker':'customer'}
 function custAddrOf(p){if(!p)return{province:'',city:'',mohalla:'',mohallaStreet:''};return{province:p.custProvince||p.province||'',city:p.custCity||p.city||'',mohalla:p.custMohalla||p.mohalla||'',mohallaStreet:p.custMohallaStreet||p.mohallaStreet||''}}
 function addrLineOf(p){var a=curMode(p)==='customer'?custAddrOf(p):{province:p.province||'',city:p.city||'',mohalla:p.mohalla||'',mohallaStreet:p.mohallaStreet||''};return [a.province,a.city,a.mohalla,a.mohallaStreet].filter(Boolean).join(' → ')}
+/* HOME card only (locked picture 1, 9 Dec 2026): "City, Province" — e.g. "Mardan, Khyber Pakhtunkhwa". addrLineOf stays "Province → City → Area" everywhere else. */
+function homeAddrLineOf(p){var a=curMode(p)==='customer'?custAddrOf(p):{province:p.province||'',city:p.city||'',mohalla:p.mohalla||'',mohallaStreet:p.mohallaStreet||''};return [a.city,a.province].filter(Boolean).join(', ')}
 function custAddrMissing(p){var a=custAddrOf(p);return !(a.province&&a.city&&a.mohalla&&a.mohallaStreet)}
 let verifyRoleOverride='';
 /* Mode switch ke baad: purana banner (doosre role ka) foran hatao, inbox/chat cache saaf karo,
@@ -949,14 +1164,34 @@ function refreshAuthStats(){
     if(el)el.innerHTML=statsLine(st);
   }).catch(function(){});
 }
+/* ================= home: MAJOR UPDATE (9 Dec 2026) — locked design 1-home.jpg ================= */
+/* Trade card + live search. homeTradeSearch updates ONLY #tradeGrid so the search input keeps focus. */
+function tradeCardHtml(tr,i){
+  return '<div class="mu-trade mu-tint-'+(i%4)+'" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="mu-tr-ic">'+tr[2]+'</div><div class="mu-tr-nm">'+esc(tr[0])+'</div><div class="mu-tr-ur">'+esc(tr[1].split(' / ')[0])+'</div></div>';
+}
+function homeTradeSearch(q){
+  var g=document.getElementById('tradeGrid');if(!g)return;
+  q=(q||'').trim().toLowerCase();
+  var all=tradesList();
+  var list=all.filter(function(tr){return !q||tr[0].toLowerCase().indexOf(q)>-1||tr[1].indexOf(q)>-1});
+  g.innerHTML=list.length?list.map(function(tr){return tradeCardHtml(tr,all.indexOf(tr))}).join(''):'<p class="mu-no-match">'+t('noTradeMatch')+'</p>';
+}
 function homeHtml(st){
-  const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
-  const _cm=curMode(me);const rolePill=_cm==='worker'?(me.trade?tradeLabel(me.trade):t('worker')):t('customer');
-  return '<div class="card" style="text-align:center"><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">English / اردو</button></div><div class="homedp" onclick="document.getElementById(\'home-photo-file\').click()">'+photoHtml(me,'home84')+'<span class="cam">📷</span></div><input type="file" id="home-photo-file" accept="image/*" hidden onchange="adjustPhoto(this)"><div style="margin-top:8px">'+nameHtml(me)+'</div><div style="display:flex;gap:4px;justify-content:center;margin:8px 0 2px"><button type="button" class="modesw'+(_cm==='worker'?' on':'')+'" onclick="setMode(\'worker\')">👷 '+t('worker')+'</button><button type="button" class="modesw'+(_cm==='customer'?' on':'')+'" onclick="setMode(\'customer\')">🙋 '+t('customer')+'</button></div>'+(_cm==='worker'?'<div><span class="rolepill">'+rolePill+'</span></div>':'')+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'<div style="margin:6px 0"><button class="btn small" onclick="show(\'profile\')">📱 '+t('homeAddNumber')+'</button></div>')+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+'<div class="small">'+esc(addrLineOf(me))+'</div></div>'
-  +'<h2 style="margin:14px 4px 6px">'+t('needWork')+'</h2>'
-  +'<div class="card"><div class="grid">'+TRADES.map(tr=>'<div class="trade" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="ic">'+tr[2]+'</div><div class="nm">'+esc(tr[0])+'</div><div class="ur">'+esc(tr[1])+'</div></div>').join('')+'</div></div>'
-  +(curMode(me)==='worker'&&!me.verified?'<p style="text-align:center;padding:4px 10px">'+t('verifySentence')+'</p>':'')
-  +'<p class="statline" id="homeStats">'+statsLine(st)+'</p>';
+  const _cm=curMode(me);
+  const _tr=(_cm==='worker'&&me.trade)?tradesList().find(function(x){return x[0]===me.trade}):null;
+  const _tradePill=_tr?'<span class="mu-trade-pill">'+_tr[2]+' '+esc(_tr[0])+' ('+esc(_tr[1].split(' / ')[0])+')</span>':(_cm==='worker'?'<span class="mu-trade-pill">👷 '+t('worker')+'</span>':'<span class="mu-trade-pill">👥 '+t('customer')+'</span>');
+  const _addr=homeAddrLineOf(me);
+  var _unread=0;try{_unread=unreadTotal||0}catch(e){_unread=0}
+  return '<div class="mu-home">'
+  +'<div class="mu-home-head"><div class="mu-home-headrow"><img class="mu-home-logo" src="logo-icon.png" alt="Rozgar Pakistan logo"><span class="mu-home-div"></span><div class="mu-home-title"><div class="mu-home-name">Rozgar <span>Pakistan</span></div><div class="mu-home-tag">'+t('tagline')+'</div></div><button class="mu-bell" onclick="show(\'inbox\')" aria-label="'+t('inbox')+'"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="mu-bell-dot"'+(_unread>0?'':' style="display:none"')+'></span></button></div></div>'
+  +'<div class="mu-home-langwrap"><button class="mu-langpill" onclick="toggleLang()"><span class="mu-lp-seg'+(lang==='en'?' on':'')+'">English</span><span class="mu-lp-seg'+(lang==='ur'?' on':'')+'">اردو</span></button></div>'
+  +'<div class="mu-card mu-home-profile"><div class="mu-home-prow"><div class="homedp mu-home-dp" onclick="document.getElementById(\'home-photo-file\').click()">'+photoHtml(me,'home84')+'<span class="cam">✓</span></div><input type="file" id="home-photo-file" accept="image/*" hidden onchange="adjustPhoto(this)"><div class="mu-home-pinfo"><div class="mu-home-name2">'+nameHtml(me)+'</div><div>'+_tradePill+'</div>'+(_addr?'<div class="mu-home-loc">'+muIc('pin')+' '+esc(_addr)+'</div>':'')+'</div></div><div class="mu-home-contact">'+(me.mobile?'<span><span class="mu-h-ic">'+muIc('phone')+'</span> '+esc(me.mobile)+'</span>':'<button class="btn small" onclick="show(\'profile\')">📱 '+t('homeAddNumber')+'</button>')+(me.mobile&&me.email?'<span class="mu-home-vdiv"></span>':'')+(me.email?'<span class="mu-home-mail"><span class="mu-h-ic">'+muIc('mail')+'</span> '+esc(me.email)+'</span>':'')+'</div></div>'
+  +'<div class="mu-mode-row"><button type="button" class="modesw mu-mode'+(_cm==='worker'?' on':'')+'" onclick="setMode(\'worker\')"><span class="mu-mode-t">👷 '+t('worker')+'</span></button><button type="button" class="modesw mu-mode'+(_cm==='customer'?' on':'')+'" onclick="setMode(\'customer\')"><span class="mu-mode-t">👥 '+t('customer')+'</span></button></div>'
+  +'<div class="mu-search"><span class="mu-search-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></span><input id="homeTradeSearch" type="search" placeholder="'+esc(t('searchPh'))+'" oninput="homeTradeSearch(this.value)" autocomplete="off"></div>'
+  +'<h2 class="mu-pop"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="2" fill="#0b7a3e"/><rect x="13" y="2" width="9" height="9" rx="2" fill="#12a150"/><rect x="2" y="13" width="9" height="9" rx="2" fill="#12a150"/><rect x="13" y="13" width="9" height="9" rx="2" fill="#0b7a3e"/></svg> '+t('popularServices')+'</h2>'
+  +'<div class="mu-trade-grid" id="tradeGrid">'+tradesList().map(function(tr,i){return tradeCardHtml(tr,i)}).join('')+'</div>'
+  +(curMode(me)==='worker'&&!me.verified?'<p class="mu-verify-note">'+t('verifySentence')+'</p>':'')
+  +'<p class="statline" id="homeStats">'+statsLine(st)+'</p></div>';
 }
 async function renderHome(app){
   if(view!=='home')return;
@@ -1276,7 +1511,9 @@ async function setVisibility(isPrivate){
 }
 /* ================= verified worker card + edit (approved design #1) ================= */
 function maskCnic(n){n=String(n||'').replace(/\D/g,'');if(n.length!==13)return '—';return n.slice(0,5)+'-*******-'+n.slice(12)}
-function vrow(l,v){return '<div class="vrow"><span class="vck">✓</span><div><b>'+l+'</b><div class="vval">'+v+'</div></div></div>'}
+/* MAJOR UPDATE — Security screens (9 Dec 2026): green line icons for the detail rows (locked pictures 5 + 6). */
+function muIc(k){var s={person:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>',personFill:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>',phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',city:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="7" height="18" rx="1"/><rect x="13" y="9" width="7" height="12" rx="1"/><path d="M2 21h20"/><path d="M6.5 7h.01M6.5 11h.01M6.5 15h.01M16 13h.01M16 17h.01"/></svg>',map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>',road:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l2.5 18M18 3l-2.5 18M12 4v3M12 10.5v3M12 17v3"/></svg>',mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>',idcard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.4-2 2.5-2s2 .5 2.5 2M14 9.5h5M14 13.5h5"/></svg>',tool:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',shieldCheck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/></svg>',headphones:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',briefcase:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'};return s[k]||''}
+function vrow(l,v,ic){return '<div class="mu-vrow"><span class="mu-v-ic">'+(ic||'')+'</span><div class="mu-v-tx"><div class="mu-v-lb">'+l+'</div><div class="mu-v-vl">'+v+'</div></div><span class="mu-v-ok">✓</span></div>'}
 function subBoxHTML(){return '<div class="subbox"><div class="subt">👑 Subscription</div><div class="subs">Coming Soon</div></div>'}
 function selfDeleteLinkHTML(){
   /* OPTION 2 (user pick, 2 Dec 2026): chhota laal text link, Log Out ke BILKUL neeche — koi button box nahi.
@@ -1287,40 +1524,40 @@ function selfDeleteLinkHTML(){
 }
 function renderVerifiedCard(app){
   const cnic=maskCnic(me.cnicNumber||me.cnicName);
-  app.innerHTML='<div class="card" style="position:relative;text-align:center">'
+  app.innerHTML='<div class="mu-card mu-sec-card mu-sec-ver" style="position:relative;text-align:center">'
   +'<div class="vtopbtns"><button class="vlock" aria-label="Change Password" onclick="openChangePass()">🔒</button><button class="vedit" onclick="view=\'verifyedit\';render()">✏️ '+t('edit')+'</button></div>'
-  +'<div class="vbigcheck">✓</div>'
-  +'<h2 style="margin:6px 0 2px">'+t('accVerified')+'</h2>'
-  +'<div style="font-size:22px;font-weight:700;margin:4px 0 0">'+esc(me.fullName)+nameStatusOnly(me)+'</div>'
+  +'<div class="mu-seal" style="margin-top:10px"></div>'
+  +'<h2 style="margin:12px 0 2px;font-size:26px">'+t('accVerified')+'</h2>'
+  +'<div style="font-size:24px;font-weight:700;margin:4px 0 0">'+esc(me.fullName)+nameStatusOnly(me)+'</div>'
   +'<div style="margin:12px 0">'+tradeBadge(me)+'</div>'
-  +'<div class="vowner">🛡️ '+t('verifiedByOwner')+'</div>'
+  +'<div class="vowner">'+muIc('shieldCheck')+' '+t('verifiedByOwner')+'</div>'
   +'<div style="text-align:left;margin-top:10px">'
-  +vrow(t('lblName'),esc(me.fullName))
-  +vrow('CNIC',esc(cnic))
-  +vrow(t('mobile'),t('verified'))
-  +vrow(t('lblEmail'),t('verified'))
-  +(curMode(me)==='worker'?vrow(t('lblWork'),esc(tradeLabel(me.trade)||me.trade||'—')):'')
-  +vrow(t('city'),esc(me.city||'—'))
+  +vrow(t('lblName'),esc(me.fullName),muIc('person'))
+  +vrow('CNIC',esc(cnic),muIc('idcard'))
+  +vrow(t('mobile'),t('verified'),muIc('phone'))
+  +vrow(t('lblEmail'),t('verified'),muIc('mail'))
+  +(curMode(me)==='worker'?vrow(t('lblWork'),esc(tradeLabel(me.trade)||me.trade||'—'),muIc('tool')):'')
+  +vrow(t('city'),esc(me.city||'—'),muIc('pin'))
   +'</div>'
   +subBoxHTML()
-  +selfDeleteLinkHTML()+'</div>';
+  +'<div class="mu-sec-del">'+selfDeleteLinkHTML()+'</div></div>';
 }
 /* ================= customer saved-details card (approved design #1: email-only verified) ================= */
-function crow(l,v){return '<div class="vrow"><div><b>'+l+'</b><div class="vval">'+v+'</div></div></div>'}
+function crow(l,v,ic){return '<div class="mu-vrow"><span class="mu-v-ic">'+(ic||'')+'</span><div class="mu-v-tx"><div class="mu-v-lb">'+l+'</div><div class="mu-v-vl">'+v+'</div></div></div>'}
 function renderCustomerCard(app){
-  app.innerHTML='<div class="card" style="position:relative;text-align:left">'
-  +'<div class="vtopbtns"><button class="vlock" aria-label="Change Password" onclick="openChangePass()">🔒</button><button class="vedit" onclick="custEdit=true;render()">✏️ '+t('edit')+'</button></div>'
-  +'<h2 style="margin:6px 0 10px">'+t('yourDetails')+'</h2>'
-  +crow(t('lblName'),esc(me.fullName||'—'))
-  +crow(t('mobile'),esc(me.mobile||'—'))
-  +crow(t('province'),esc(me.province||'—'))
-  +crow(t('city'),esc(me.city||'—'))
-  +crow(t('area'),esc(me.mohalla||'—'))
-  +crow(t('mohallaStreet'),esc(me.mohallaStreet||'—'))
-  +'<div class="vrow" style="justify-content:space-between"><div><b>'+t('lblEmail')+'</b><div class="vval">'+esc(me.email||'—')+'</div></div><span style="display:flex;align-items:center;gap:5px;color:#0b7a3e;font-weight:700;white-space:nowrap"><span class="vck">✓</span>'+t('emailVerified')+'</span></div>'
-  +'<p class="small" style="margin-top:12px">'+t('custEmailOnlyNote')+'</p>'
+  app.innerHTML='<div class="mu-card mu-sec-card mu-sec-cust" style="position:relative;text-align:left">'
+  +'<div class="mu-sec-head"><div class="mu-sec-ht"><span class="mu-sec-hic">'+muIc('personFill')+'</span><h2>'+t('yourDetails')+'</h2></div>'
+  +'<div class="vtopbtns"><button class="vlock" aria-label="Change Password" onclick="openChangePass()">🔒</button><button class="vedit" onclick="custEdit=true;render()">✏️ '+t('edit')+'</button></div></div>'
+  +crow(t('lblName'),esc(me.fullName||'—'),muIc('person'))
+  +crow(t('mobile'),esc(me.mobile||'—'),muIc('phone'))
+  +crow(t('province'),esc(me.province||'—'),muIc('pin'))
+  +crow(t('city'),esc(me.city||'—'),muIc('city'))
+  +crow(t('area'),esc(me.mohalla||'—'),muIc('map'))
+  +crow(t('mohallaStreet'),esc(me.mohallaStreet||'—'),muIc('road'))
+  +'<div class="mu-vrow" style="border-bottom:0"><span class="mu-v-ic">'+muIc('mail')+'</span><div class="mu-v-tx"><div class="mu-v-lb">'+t('lblEmail')+'</div><div class="mu-v-vl">'+esc(me.email||'—')+'</div></div><span class="mu-email-pill"><span class="vck">✓</span>'+t('emailVerified')+'</span></div>'
+  +'<div class="mu-sec-note"><span class="mu-sec-note-ic">i</span><span>'+t('custEmailOnlyNote')+'</span></div>'
   +subBoxHTML()
-  +selfDeleteLinkHTML()+'</div>';
+  +'<div class="mu-sec-del">'+selfDeleteLinkHTML()+'</div></div>';
 }
 /* ================= Change Password popup (Option A: lock button beside Edit) ================= */
 function openChangePass(){
@@ -1562,6 +1799,7 @@ async function submitVerify(){
 }
 /* ================= profile ================= */
 let renderProfileSeq=0;
+function tradePillShort(p){if(!p)return'';if(curMode(p)!=='worker')return '<span class="mu-prof-pill">'+muIc('person')+' '+t('customer')+'</span>';if(!p.trade)return tradeBadge(p);var _tr=tradesList().find(function(x){return x[0]===p.trade});var _u=tradeUrdu(p.trade).split(' / ')[0];return '<span class="mu-prof-pill">'+(_tr?(_tr[2]||'')+' ':'')+esc(p.trade)+(_u?' ('+esc(_u)+')':'')+'</span>';}
 async function renderProfile(app){
   const _seq=++renderProfileSeq;
   /* INSTANT PAINT (7 Dec 2026, Issue 4): pehle cached stats se foran paint karo — gethomestats ka 1-2 sec wait nahi (loading flash hi flicker lagta tha). Stats background mein aakar sirf statline update karte hain (renderHome wala pattern). Render token: purana run naye run ko paint nahi karta. */
@@ -1569,28 +1807,30 @@ async function renderProfile(app){
     if(_seq!==renderProfileSeq)return;
     try{
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
-  app.innerHTML='<div style="display:flex;justify-content:flex-end;margin:2px 0 10px"><button onclick="toggleLang()" style="background:#0b7a3e;color:#fff;border:0;border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer">English / اردو</button></div>'
-  +'<div class="card" style="text-align:center;background:linear-gradient(180deg,#cdeeda 0%,#e6f4e8 110px,#fff 110px)"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+'</div>'
-  +'<h2 style="margin-top:8px;font-size:30px;color:#0b3d2e">'+nameHtml(me)+'</h2>'
-  +'<div style="margin-top:6px">'+tradeBadge(me)+'</div>'
-  +'<div class="small">@'+esc(uname)+'</div>'+(me.email?'<div class="small">✉️ '+esc(me.email)+'</div>':'')+(me.mobile?'<div class="small">📱 '+esc(me.mobile)+'</div>':'')
-  +'<div class="small">'+esc(curMode(me)==='worker'?tradeLabel(me.trade):t('customer'))+' • '+esc(addrLineOf(me))+'</div>'
+  const _pw=curMode(me)==='worker'?(me.trade?me.trade+(tradeUrdu(me.trade)?' ('+tradeUrdu(me.trade).split(' / ')[0]+')':''):t('worker')):t('customer');
+  const _al=addrLineOf(me);const _locLine=_pw+(_al?' · '+_al:'');
+  app.innerHTML='<div class="mu-prof"><div class="mu-wave-top"></div><div class="mu-prof-top"><button class="mu-langpill" onclick="toggleLang()">'+muIc('globe')+' English / اردو ⌄</button></div>'
+  +'<div class="mu-prof-head"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+'</div>'
+  +'<h2 class="mu-prof-name">'+nameHtml(me)+'</h2>'
+  +'<div class="mu-prof-pillwrap">'+tradePillShort(me)+'</div>'
+  +'<div class="mu-prof-line"><span class="mu-prof-ic">'+muIc('person')+'</span><span>@'+esc(uname)+'</span></div>'+(me.email?'<div class="mu-prof-line"><span class="mu-prof-ic" style="color:#0b7a3e">'+muIc('mail')+'</span><span>'+esc(me.email)+'</span></div>':'')+(me.mobile?'<div class="mu-prof-line mu-prof-phone"><span class="mu-prof-ic">'+muIc('phone')+'</span><span>'+esc(me.mobile)+'</span></div>':'')
+  +'<div class="mu-prof-line mu-prof-loc"><span class="mu-prof-ic">'+muIc('pin')+'</span><span>'+esc(_locLine)+'</span></div>'
   +(curMode(me)==='worker'&&!me.verified?'<p class="small" style="margin-top:10px">'+t('verifySentence')+'</p>':'')
-  +(curMode(me)==='customer'?'<p class="small">'+t('customerNoTick')+'</p>':'')
+  +(curMode(me)==='customer'?'<div class="mu-prof-notick"><span>'+muIc('shieldCheck')+'</span><span>'+t('customerNoTick').replace('Email OTP','<b>Email OTP</b>')+'</span></div>':'')
   +'<input type="file" id="fProfPic" accept="image/*" hidden onchange="adjustPhoto(this)"></div>'
-  /* Bio row — Profile ke rows mein sab se upar (3 Dec 2026); tap -> Bio edit view; NO pencil icon */
-  +(curMode(me)==='worker'?'<div class="card" style="cursor:pointer" onclick="view=\'bioedit\';render()"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="text-align:left;flex:1;min-width:0"><b>'+t('bio')+'</b><div class="small" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(String(me.bio||'').trim()?esc(String(me.bio).trim()):esc(t('bioPh')))+'</div></div><span style="color:#888;font-size:18px">›</span></div></div>':'')
+  /* Bio card — pale green, green pencil at right (locked picture 4, 9 Dec 2026); tap -> Bio edit view */
+  +(curMode(me)==='worker'?'<div class="mu-prof-bio" onclick="view=\'bioedit\';render()"><span class="mu-prof-bioic">'+muIc('person')+'</span><div style="flex:1;min-width:0;text-align:left"><b>'+t('bio')+'</b><div class="mu-prof-biotx">'+(String(me.bio||'').trim()?esc(String(me.bio).trim()):esc(t('bioPh')))+'</div></div><span class="mu-prof-pencil">✏️</span></div>':'')
   /* Work posts — Facebook-style: small Post box on the profile opens the composer (photo + optional text) */
-  +(curMode(me)==='worker'?'<div class="postrow" onclick="openPostComposer()">'+photoHtml(me,'postav')+'<span class="postph">'+t('postMind')+'</span><span style="font-size:18px;line-height:1">📷</span></div>':'')
-  +(curMode(me)==='customer'?'':'<div class="card"><h3 style="margin-top:0">'+t('myWorkPosts')+'</h3><div id="myPosts"><p class="small">...</p></div></div>')
+  +(curMode(me)==='worker'?'<div class="postrow" onclick="openPostComposer()">'+photoHtml(me,'postav')+'<span class="postph">'+t('postMind')+'</span><span style="line-height:1;color:#555">'+muIc('camera')+'</span></div>':'')
+  +(curMode(me)==='customer'?'':'<div class="mu-card mu-prof-posts"><span class="mu-prof-rowic" style="color:#0b7a3e">'+muIc('briefcase')+'</span><div style="flex:1;min-width:0;text-align:left"><b>'+t('myWorkPosts')+'</b><div id="myPosts"><p class="small">...</p></div></div></div>')
   /* My Reviews row — worker ke apne reviews (existing workerreviews view, peer=me; back -> Profile) */
-  +(curMode(me)==='worker'?'<div class="card" style="cursor:pointer" onclick="openMyReviews()"><div style="display:flex;justify-content:space-between;align-items:center"><b>⭐ '+t('myReviews')+'</b><span style="color:#888;font-size:18px">›</span></div></div>':'')
+  +(curMode(me)==='worker'?'<div class="mu-card mu-prof-row" onclick="openMyReviews()"><span class="mu-prof-rowic">⭐</span><b style="flex:1;text-align:left">'+t('myReviews')+'</b><span class="mu-prof-chev">›</span></div>':'')
   /* Help Centre — 🎧 headphone option (4 Dec 2026): tap -> separate Owner chat; ungated, both roles + both modes */
-  +'<div class="card" style="cursor:pointer" onclick="openHelpChat()"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:34px;line-height:1">🎧</span><div style="flex:1;min-width:0;text-align:left"><b>'+t('helpCentre')+'</b><div class="small" style="margin-top:4px">'+t('helpCentreChat')+'</div></div><span style="color:#888;font-size:18px">›</span></div></div>'
+  +'<div class="mu-card mu-prof-row" onclick="openHelpChat()"><span class="mu-prof-rowic">'+muIc('headphones')+'</span><b style="flex:1;text-align:left">'+t('helpCenterShort')+'</b><span class="mu-prof-chev">›</span></div>'
   +((IS_APK&&!IS_OWNER)?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
   /* Log Out — ab sirf Profile par (3 Dec 2026); Verification se hata diya gaya */
-  +'<button class="btn red" style="margin-top:16px" onclick="logout()">'+t('logout')+'</button>'
-  +'<p class="statline" id="profStats">'+statsLine(st)+'</p>';
+  +'<button class="mu-logout" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'+t('logout')+'</button>'
+  +'<p class="statline" id="profStats">'+statsLine(st)+'</p></div>';
   loadMyPosts();updateNotifLine();}catch(e){ app.innerHTML='<div class="card"><h3>Profile error</h3><p class="small">'+esc(String(e&&e.message||e))+'</p><p class="small">Home par wapas ja kar dobara Profile dabayein.</p></div>'; }
   };
   _paint(homeStatsCache);
@@ -2469,8 +2709,8 @@ function inboxFiltered(){
     return true});
 }
 function inboxRowHtml(c){
-  const p=c.peer;const _r=chatRoleOf(c);const _pw=(_r==='customer'&&p.role==='worker');/* MODE-SEPARATION (6 Dec 2026): tick+trade thread-role se — worker thread mein verified worker, live mode se nahi. */const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);
-  return '<div class="listitem" data-peer="'+p.id+'" data-role="'+_r+'" onclick="inboxRowTap(event,\''+p.id+'\',\''+_r+'\')"><div class="row">'+photoHtml(p)+'<div class="grow"><div>'+nameHtml(p,_pw?'worker':'customer')+'</div>'+(_pw?'<div class="small">Work: '+tradeLabel(p.trade)+'</div>':'')+'<div class="small">'+esc(inboxLastText(c))+'</div></div><span class="small" style="white-space:nowrap">'+timeAgo(c.last&&c.last.createdAt)+'</span>'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></div></div>';
+  const p=c.peer;const _r=chatRoleOf(c);const _pw=(_r==='customer'&&p.role==='worker');/* MODE-SEPARATION (6 Dec 2026): tick+trade thread-role se — worker thread mein verified worker, live mode se nahi. */const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);const _tu=_pw?((tradeUrdu(p.trade)||'').split(' / ')[0]):'';
+  return '<div class="listitem" data-peer="'+p.id+'" data-role="'+_r+'" onclick="inboxRowTap(event,\''+p.id+'\',\''+_r+'\')"><div class="row inbox-row">'+photoHtml(p)+'<div class="grow"><div class="inbox-nm">'+nameHtml(p,_pw?'worker':'customer')+'</div>'+(_pw?'<div class="inbox-work">Work: '+esc(p.trade)+(_tu?' ('+esc(_tu)+')':'')+'</div>':'')+'<div class="inbox-last">'+esc(inboxLastText(c))+'</div></div><div class="inbox-side"><span class="inbox-time">'+timeAgo(c.last&&c.last.createdAt)+'</span><span class="inbox-side-b">'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></span></div></div></div>';
 }
 function inboxListHtml(){
   var list=inboxFiltered();
@@ -3339,17 +3579,21 @@ let revListOpen=false;
 function toggleWorkerReviews(){revListOpen=!revListOpen;const l=document.getElementById('workerRevList');const a=document.getElementById('revArrow');if(l)l.style.display=revListOpen?'block':'none';if(a)a.textContent=revListOpen?'▾':'▸'}
 function workerHtml(w,rev,loading){
   const _exp=(w.experience!==undefined&&w.experience!==null&&String(w.experience).trim()!=='')?String(w.experience).trim():'';
+  const _unameW=(w.email?w.email.split('@')[0]:(w.mobile||'')).replace(/\s+/g,'');
+  const _pwW=curMode(w)==='worker'?(w.trade?w.trade+(tradeUrdu(w.trade)?' ('+tradeUrdu(w.trade).split(' / ')[0]+')':''):t('worker')):t('customer');
+  const _aw=[w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → ');
+  const _locW=_pwW+(_aw?' · '+_aw:'');
   const _bio=String(w.bio||'').trim();
   const _own=!!(me&&me.id===w.id);
   const expTop=_exp?'<div class="small" style="margin-top:4px">🏆 '+t('experience')+': '+esc(_exp)+' '+t('years')+'</div>':'';
-  const aboutCard=(_exp||_bio||_own)?'<div class="aboutcard"><div class="abouthead"><span>👤 '+t('aboutMe')+'</span></div>'+(_exp?'<div class="aboutrow"><span>'+t('experience')+'</span><span>'+esc(_exp)+' '+t('years')+'</span></div>':'')+(_bio?((_exp?'<div class="aboutdiv"></div>':'')+'<div class="aboutbio">'+esc(_bio)+'</div>'):(_own?'<div class="aboutbio small" style="margin-top:10px">'+t('bioAddHint')+'</div>':''))+'</div>':'';
+  const aboutCard=(_exp||_bio||_own)?'<div class="aboutcard"><div class="abouthead"><span>'+muIc('person')+' '+t('aboutMe')+'</span></div>'+(_exp?'<div class="aboutrow"><span>'+t('experience')+'</span><span>'+esc(_exp)+' '+t('years')+'</span></div>':'')+(_bio?((_exp?'<div class="aboutdiv"></div>':'')+'<div class="aboutbio">'+esc(_bio)+'</div>'):(_own?'<div class="aboutbio small" style="margin-top:10px">'+t('bioAddHint')+'</div>':''))+'</div>':'';
   const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
   const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem"><div><b>'+esc(x.byName||'—')+'</b> <span style="color:#f5a623">'+revStars(x.stars)+'</span></div><div>'+esc(x.text||'')+'</div><div class="small">'+timeStr(x.createdAt)+'</div></div>').join('')||'<p class="small">—</p>');
-  return '<div class="card"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><div style="text-align:center">'+photoHtml(w,'big')+'<h2>'+nameHtml(w)+'</h2>'+(me&&me.id===w.id?'<div><span class="youpill">You</span></div>':'')+'<div style="margin-top:6px">'+tradeBadge(w)+'</div>'+(curMode(w)==='worker'?'<div class="small">'+tradeLabel(w.trade)+'</div>':'')+'<div class="small">'+esc([w.province,w.city,w.mohalla,w.mohallaStreet].filter(Boolean).join(' → '))+'</div><div onclick="openWorkerReviews()" style="cursor:pointer">'+starsLine+' ›</div>'+expTop+'</div>'
+  return '<div class="mu-prof"><div class="mu-wave-top"></div><div class="mu-prof-top"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><button class="mu-langpill" onclick="toggleLang()">'+muIc('globe')+' English / اردو ⌄</button></div><div class="mu-prof-head">'+photoHtml(w,'big')+'<h2 class="mu-prof-name">'+nameHtml(w)+'</h2>'+(me&&me.id===w.id?'<div><span class="youpill">You</span></div>':'')+'<div class="mu-prof-pillwrap">'+tradePillShort(w)+'</div>'+(_unameW?'<div class="mu-prof-line"><span class="mu-prof-ic">'+muIc('person')+'</span><span>@'+esc(_unameW)+'</span></div>':'')+'<div class="mu-prof-line mu-prof-loc"><span class="mu-prof-ic">'+muIc('pin')+'</span><span>'+esc(_locW)+'</span></div><div class="mu-prof-stars" onclick="openWorkerReviews()">'+starsLine+' ›</div>'+expTop+'</div>'
   +((me&&(curMode(me)==='worker'||me.id===w.id))?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn" style="flex:1;background:#fff;color:#d92d20;border:1.5px solid #d92d20" onclick="openReportWorker(\''+w.id+'\')">'+t('reportBtn')+'</button></div>')
   +aboutCard
-  +'<div class="divider"></div><h3>'+t('myWorkPosts')+'</h3><div id="workerPosts"><p class="small">...</p></div>'
-  +'<div class="divider"></div><h3 onclick="toggleWorkerReviews()" style="cursor:pointer">'+t('reviews')+' <span id="revArrow">'+(revListOpen?'▾':'▸')+'</span></h3>'
+  +'<div class="mu-card mu-prof-posts"><span class="mu-prof-rowic" style="color:#0b7a3e">'+muIc('briefcase')+'</span><div style="flex:1;min-width:0;text-align:left"><b>'+t('myWorkPosts')+'</b><div id="workerPosts"><p class="small">...</p></div></div></div>'
+  +'<div class="mu-card mu-prof-row" onclick="toggleWorkerReviews()"><span class="mu-prof-rowic">⭐</span><b style="flex:1;text-align:left">'+t('reviews')+'</b><span class="mu-prof-chev" id="revArrow">'+(revListOpen?'▾':'▸')+'</span></div>'
   +'<div id="workerRevList" style="display:'+(revListOpen?'block':'none')+'">'+revList+'</div></div>';
 }
 async function renderWorker(app){

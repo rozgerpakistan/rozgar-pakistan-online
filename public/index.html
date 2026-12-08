@@ -527,6 +527,7 @@ let signupStep=1; // two-step sign-up: 1 = role choice only, 2 = full form for t
 let signupDraft={worker:{},customer:{}}; // sirf MEMORY mein: Back se wapas aane par likha hua bacha rahe; app poori band hone par khud mit jata hai — koi localStorage/sessionStorage nahi
 function saveSignupDraft(){if(signupStep!==2||!signupRole)return;var d={};var g=function(id){var e=document.getElementById(id);return e?e.value:''};d.name=g('aName');d.contact=g('aContact')||g('vEmail');d.pass=g('aPass');d.pass2=g('aPass2');d.cnicNum=g('vCnicNumber');d.mobile=g('vMobile');d.trade=g('vTrade');d.province=g('vProv');d.city=g('vCity');d.mohallaSel=g('vMohallaSel');d.mohalla=g('vMohalla');d.mohallaStreet=g('vMohallaStreet');d.exp=g('vExp');d.bio=g('vBio');d.email=g('vEmail');d.otp=g('vOtp');signupDraft[signupRole]=d}
 let homeStatsCache={users:0,workers:0}; // Home counters: painted instantly from cache, patched in background
+let homeStatsReady=false; // AUTH COUNTERS (8 Dec 2026): true once a REAL count is known (cached snap or successful fetch) — auth line stays empty, never '· 0', until then
 /* CALLS OFF 3 Dec 2026 (user order) — calls band, code LOCKED rakha hai.
    Restore: CALLS_ENABLED=true + server.js mein CALLS_ENABLED=true. */
 var CALLS_ENABLED=false;
@@ -782,7 +783,7 @@ async function render(){
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='helpchat'&&b.dataset.v==='profile')||(view==='trade'&&b.dataset.v==='home')||(view==='verifyedit'&&b.dataset.v==='verify')||(view==='bioedit'&&b.dataset.v==='profile')));
   document.getElementById('bottomnav').style.display=(me&&!IS_OWNER_V2&&view!=='chat'&&view!=='helpchat')?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=(me||IS_OWNER_V2)?'none':'';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   const app=document.getElementById('app');
-  if(!me){if(IS_OWNER_V2){view='owner';return renderOwner(app)}app.innerHTML=authHtml();return}
+  if(!me){if(IS_OWNER_V2){view='owner';return renderOwner(app)}app.innerHTML=authHtml();refreshAuthStats();return}
   saveView();
   if(view==='home')return renderHome(app);
   if(view==='trade')return renderTrade(app);
@@ -842,6 +843,8 @@ function authHtml(){
   h+='<p style="text-align:center;margin-top:14px">'+(L?t('noAcc'):t('haveAcc'))+' <span class="link" onclick="saveSignupDraft();authMode=\''+(L?'signup':'login')+'\';signupRole=\'\';signupStep=1;render()">'+(L?t('signup'):t('login'))+'</span></p>';
   h+='<div class="divider"></div><p class="small" style="text-align:center"><a class="link" href="'+PRIVACY+'" target="_blank">'+t('privacy')+'</a></p>';
   h+='</div>';
+  /* AUTH COUNTERS (8 Dec 2026, v2 demo approved): Total Users / Total Workers line at the VERY BOTTOM, below the card + Privacy Policy, same white .statline as Home. Real server count only — no hardcoded number, no base offset. Empty (not '· 0') until a real count is known. */
+  h+='<p class="statline" id="authStats">'+(homeStatsReady?statsLine(homeStatsCache):'')+'</p>';
   return h;
 }
 async function doSignup(){
@@ -928,6 +931,15 @@ function askGps(){if(navigator.geolocation)navigator.geolocation.getCurrentPosit
 /* ================= home: design 16, deep green, profile top, 3-per-row ================= */
 /* Counters line text — ONE shared place so Home and Profile show it identically (same words, same '·' separators). */
 function statsLine(st){return t('totalUsers')+' · '+(st.users||0)+' &nbsp;|&nbsp; '+t('totalWorkers')+' · '+(st.workers||0)}
+function refreshAuthStats(){
+  /* AUTH COUNTERS (8 Dec 2026): background refresh of the auth-screen line — same gethomestats + cache pattern as Home/Profile. Success: update cache + snap + line. Failure: keep the cached value, line stays as painted (never '· 0'). */
+  api('/api/gethomestats').then(function(st){
+    if(!st)return;
+    homeStatsCache={users:st.users||0,workers:st.workers||0};saveHomeSnap();homeStatsReady=true;
+    var el=document.getElementById('authStats');
+    if(el)el.innerHTML=statsLine(st);
+  }).catch(function(){});
+}
 function homeHtml(st){
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
   const _cm=curMode(me);const rolePill=_cm==='worker'?(me.trade?tradeLabel(me.trade):t('worker')):t('customer');
@@ -3815,7 +3827,7 @@ function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_
 function saveChatSnap(pid){try{var c=chatCache[pid];if(!c||!me)return;localStorage.setItem('rp_chat_'+me.id+'_'+pid,JSON.stringify({profile:c.profile,msgs:(c.msgs||[]).slice(-50),online:!!c.online,role:c.role||'',savedAt:Date.now()}))}catch(e){}}
 function loadChatSnap(pid){try{if(!me)return null;var s=localStorage.getItem('rp_chat_'+me.id+'_'+pid);if(!s)return null;var d=JSON.parse(s);return d&&d.msgs?d:null}catch(e){return null}}
 function saveHomeSnap(){try{localStorage.setItem('rp_home',JSON.stringify({users:homeStatsCache.users||0,workers:homeStatsCache.workers||0,savedAt:Date.now()}))}catch(e){}}
-function loadHomeSnap(){try{var s=localStorage.getItem('rp_home');if(!s)return;var d=JSON.parse(s);if(d)homeStatsCache={users:d.users||0,workers:d.workers||0}}catch(e){}}
+function loadHomeSnap(){try{var s=localStorage.getItem('rp_home');if(!s)return;var d=JSON.parse(s);if(d){homeStatsCache={users:d.users||0,workers:d.workers||0};homeStatsReady=true}}catch(e){}}
 function outboxKey(){return me?('rp_outbox_'+me.id):'rp_outbox'}
 function loadOutbox(){try{var a=JSON.parse(localStorage.getItem(outboxKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function saveOutbox(q){try{localStorage.setItem(outboxKey(),JSON.stringify(q))}catch(e){}}

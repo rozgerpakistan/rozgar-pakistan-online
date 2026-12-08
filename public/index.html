@@ -522,6 +522,8 @@ let me=null, token='', lang=localStorage.getItem('rp_lang')||'ur', theme=(window
 let view='home', authMode='login', peer=null, peerProfile=null, pollTimer=null, typingPollIv=null, presenceTimer=null, incomingTimer=null, unreadTimer=null;
 let tradeSel=null, tradeProv='', tradeCity='', tradeMohalla='';
 let verifyRole='worker', otpEmail='', otpLeft=0, otpTimer=null, otpVerifiedFlag=false, custEdit=false;
+/* OTP VERIFIED GUARD (8 Dec 2026): '✓ OTP verified' tabhi dikhao jab IS attempt mein IS email par code verify hua ho — purane account ka stale flag ya khaali otpEmail kabhi verified nahi dikhata. */
+function otpVerifiedFor(email){return !!(otpVerifiedFlag&&otpEmail&&(otpEmail.trim().toLowerCase()===String(email||'').trim().toLowerCase()))}
 let signupRole='';
 let signupStep=1; // two-step sign-up: 1 = role choice only, 2 = full form for the chosen role
 let signupDraft={worker:{},customer:{}}; // sirf MEMORY mein: Back se wapas aane par likha hua bacha rahe; app poori band hone par khud mit jata hai — koi localStorage/sessionStorage nahi
@@ -887,7 +889,7 @@ async function doLogin(){
   if(!r.ok){fieldErr('ePass',r.error);return}
   storeToken(r.token,remember);me=r.profile;saveCachedMe();verifyRole=me.role||'customer';view=IS_OWNER_V2?'owner':(IS_OWNER?'profile':'home');startLoops();render();
 }
-function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;signupDraft={worker:{},customer:{}};cnicFData='';cnicBData='';faceData='';clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);lockOwner();authMode='login';view='home';render()}
+function logout(){api('/api/gooffline',{}).catch(()=>{});localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');token='';me=null;otpVerifiedFlag=false;otpEmail='';signupDraft={worker:{},customer:{}};cnicFData='';cnicBData='';faceData='';clearInterval(pollTimer);clearInterval(typingPollIv);clearInterval(presenceTimer);clearInterval(incomingTimer);lockOwner();authMode='login';view='home';render()}
 async function selfDeleteAccount(){
   /* Apna account khud delete karna — Verification tab (Option 2 link) se.
      DIRECT delete NAHI: pehle confirm (30 din ki note), phir apne EMAIL par OTP,
@@ -1103,7 +1105,7 @@ function verifyFormHTML(){
   +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein, us par code aayega')+'</div>'
   +'<input id="vEmail" type="email" value="'+esc(me.email||'')+'" placeholder="name@example.com" oninput="signupEmailChanged()"><div class="err" id="eVEmail"></div>'
   +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
-  +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"'+(otpVerifiedFlag?' disabled':'')+'><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err'+(otpVerifiedFlag?' ok':'')+'" id="eVOtp">'+(otpVerifiedFlag?'✓ '+t('otpOk'):'')+'</div>'
+  +'<div class="otprow"><input id="vOtp" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"'+(otpVerifiedFor(me.email)?' disabled':'')+'><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err'+(otpVerifiedFor(me.email)?' ok':'')+'" id="eVOtp">'+(otpVerifiedFor(me.email)?'✓ '+t('otpOk'):'')+'</div>'
   +'<p class="small">'+t('otpNote')+'</p>'
   +(isW?'<div class="cnicrow"><div><label>'+t('cnicFront')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicF\').click()"><span id="cnicFPrev">'+(me.cnicFront?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicF" accept="image/*" hidden onchange="uploadCnic(this,\'F\')"></div>'+wideListenBtn(CNIC_F_SPEAK)+'</div>'
     +'<div><label>'+t('cnicBack')+' <span class="req">*</span></label><div class="cnicbox" onclick="document.getElementById(\'fCnicB\').click()"><span id="cnicBPrev">'+(me.cnicBack?'✓':'📷 '+t('chooseFile'))+'</span><input type="file" id="fCnicB" accept="image/*" hidden onchange="uploadCnic(this,\'B\')"></div>'+wideListenBtn(CNIC_B_SPEAK)+'</div></div>'
@@ -1143,7 +1145,7 @@ function signupFieldsHTML(){
   +'<div class="fieldrow"><label>'+t('emailAddr')+' <span class="req">*</span></label>'+listenBtn('Apna email likhein, us par code aayega')+'</div>'
   +'<input id="vEmail" type="email" value="'+esc(sv.email)+'" placeholder="name@example.com" oninput="signupEmailChanged()"><div class="err" id="eVEmail"></div>'
   +'<div class="fieldrow"><label>'+t('otpCode')+' <span class="req">*</span></label>'+listenBtn('Email par aaya 6 harf ka code likhein')+'</div>'
-  +'<div class="otprow"><input id="vOtp" value="'+esc(sv.otp||'')+'" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"'+(otpVerifiedFlag?' disabled':'')+'><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err'+(otpVerifiedFlag?' ok':'')+'" id="eVOtp">'+(otpVerifiedFlag?'✓ '+t('otpOk'):'')+'</div>'
+  +'<div class="otprow"><input id="vOtp" value="'+esc(sv.otp||'')+'" placeholder="123456" maxlength="6" inputmode="numeric" oninput="otpInput(this)"'+(otpVerifiedFor(sv.email)?' disabled':'')+'><button class="btn otpbtn" id="otpSendBtn" onclick="sendOtp()">'+t('sendOtpShort')+'</button><span class="otptimerbox" id="otpTimerBox" style="display:none"></span></div><div class="err'+(otpVerifiedFor(sv.email)?' ok':'')+'" id="eVOtp">'+(otpVerifiedFor(sv.email)?'✓ '+t('otpOk'):'')+'</div>'
   +'<p class="small">'+t('otpNote')+'</p>'
   +'<div class="fieldrow"><label>'+t('password')+' <span class="req">*</span></label>'+listenBtn('Apna password likhein, kam az kam 6 harf')+'</div>'
   +'<div class="pwrow"><input id="aPass" type="password" value="'+esc(sv.pass||'')+'" placeholder="'+t('atLeast')+'" autocomplete="new-password"><button type="button" class="pweye" onclick="togglePwEye(\'aPass\',this)">👁️</button></div><div class="err" id="ePass"></div>'
@@ -1170,8 +1172,7 @@ function validateSignupDetail(f){
   if(!f.isW&&!f.mohallaStreet){fieldErr('eVMohallaStreetErr',t('reqStreet'));ok=false}else fieldErr('eVMohallaStreetErr','');
   if(!f.email||f.email.indexOf('@')<0){fieldErr('eVEmail',t('reqEmail'));ok=false}else fieldErr('eVEmail','');
   if(f.isW&&f.cnicNum.length!==13){fieldErr('eVCnicNum',t('reqCnicNum'));ok=false}else fieldErr('eVCnicNum','');
-  if(!otpVerifiedFlag){fieldErr('eVOtp',t('reqOtp'));ok=false}
-  else if(otpEmail&&(otpEmail.toLowerCase()!==f.email.toLowerCase())){fieldErr('eVOtp',t('reqOtp'));ok=false}
+  if(!otpVerifiedFor(f.email)){fieldErr('eVOtp',t('reqOtp'));ok=false}
   else fieldErr('eVOtp','');
   if(f.isW&&(!(cnicFData||cnicFUrl)||!(cnicBData||cnicBUrl)||!(faceData||faceUrl))){fieldErr('eVSubmit',t('reqCnic'));ok=false}else fieldErr('eVSubmit','');
   return ok;

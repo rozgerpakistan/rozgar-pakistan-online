@@ -11,7 +11,7 @@ header h1{margin:6px 0 0;font-size:26px;color:#fff}
 header .sub{color:#cfe8d8;font-size:14px;margin-top:2px}
 header .hbtns{margin-top:8px;display:flex;gap:8px;justify-content:center}
 header .hbtns button{background:#fff;color:#062b1f;border:0;border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
-main{padding:10px 10px 110px;max-width:560px;margin:0 auto}
+main{padding:10px 10px 110px}
 .card{background:#fff;color:#111;border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .inboxcard{min-height:calc(100dvh - 132px);display:flex;flex-direction:column}
 .inboxcard .inboxlist{flex:1;overflow-y:auto;min-height:120px}
@@ -497,10 +497,10 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .mu-card{background:var(--mu-card);color:#111;border-radius:24px;padding:16px;margin:10px 0;box-shadow:var(--mu-shadow)}
 .mu-wave-top{position:relative;height:96px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V34 C440,78 340,8 220,44 C130,72 50,60 0,30 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,0 H560 V18 C420,58 300,0 180,30 C100,52 40,44 0,18 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
 .mu-wave-bottom{position:relative;height:96px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,96 H560 V62 C440,18 340,88 220,52 C130,24 50,36 0,66 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,96 H560 V78 C420,38 300,96 180,66 C100,44 40,52 0,78 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
-.mu-langpill{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1.5px solid #bfe3cf;border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(6,43,31,.08);color:var(--mu-ink);font-weight:700;font-size:15px;cursor:pointer}
+.mu-langpill{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(160deg,var(--mu-pill1),var(--acc));border:1.5px solid transparent;border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(6,43,31,.08);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
 .mu-langpill .mu-lp-globe{width:20px;height:20px;flex:none;margin-left:6px}
-.mu-langpill .mu-lp-seg{padding:7px 14px;border-radius:999px;color:var(--mu-ink);white-space:nowrap}
-.mu-langpill .mu-lp-seg.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc));color:#fff}
+.mu-langpill .mu-lp-seg{padding:7px 14px;border-radius:999px;color:#fff;white-space:nowrap}
+.mu-langpill .mu-lp-seg.on{background:#fff;color:var(--mu-ink)}
 .mu-pill{display:inline-flex;align-items:center;gap:6px;background:#dcf2e3;color:var(--mu-ink);border:1px solid #bfe3cf;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
 .mu-logout{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;border:1.5px solid var(--red);color:var(--red);border-radius:999px;padding:14px;font-size:18px;font-weight:700;cursor:pointer}
 .mu-logout svg{width:22px;height:22px;flex:none}
@@ -523,7 +523,7 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 /* ===== home (major update) ===== */
 /* HOME SCREEN — major update (9 Dec 2026), locked design 1-home.jpg. */
 .mu-home{background:#f2f7f3;margin:-10px -10px 0;padding:0 10px 10px;color:#111}
-.mu-home-head{position:relative;background:linear-gradient(135deg,var(--mu-head1),var(--mu-head2) 55%,var(--mu-head3));padding:20px 16px 46px;color:#fff}
+.mu-home-head{position:relative;background:linear-gradient(135deg,var(--mu-head1),var(--mu-head2) 55%,var(--mu-head3));padding:20px 16px 46px;color:#fff;margin:0 -10px}
 .mu-home-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 30' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V6 C440,28 320,4 200,16 C120,24 50,22 0,10 Z' fill='%23f2f7f3'/%3E%3C/svg%3E");background-size:100% 100%;pointer-events:none}
 .mu-home-headrow{display:flex;align-items:center;gap:12px}
 .mu-home-logo{width:62px;height:62px;flex:none;filter:brightness(0) invert(1)}
@@ -1809,7 +1809,7 @@ async function renderProfile(app){
   const uname=(me.email?me.email.split('@')[0]:(me.mobile||'')).replace(/\s+/g,'');
   const _pw=curMode(me)==='worker'?(me.trade?me.trade+(tradeUrdu(me.trade)?' ('+tradeUrdu(me.trade).split(' / ')[0]+')':''):t('worker')):t('customer');
   const _al=addrLineOf(me);const _locLine=_pw+(_al?' · '+_al:'');
-  app.innerHTML='<div class="mu-prof"><div class="mu-wave-top"></div><div class="mu-prof-top"><button class="mu-langpill" onclick="toggleLang()">'+muIc('globe')+' English / اردو ⌄</button></div>'
+  app.innerHTML='<div class="mu-prof"><div class="mu-wave-top"></div><div class="mu-prof-top"><button class="mu-langpill" onclick="toggleLang()"><span class="mu-lp-seg'+(lang==='en'?' on':'')+'">English</span><span class="mu-lp-seg'+(lang==='ur'?' on':'')+'">اردو</span></button></div>'
   +'<div class="mu-prof-head"><div onclick="pickProfilePhoto()" style="cursor:pointer;display:inline-block;position:relative">'+photoHtml(me,'big')+'</div>'
   +'<h2 class="mu-prof-name">'+nameHtml(me)+'</h2>'
   +'<div class="mu-prof-pillwrap">'+tradePillShort(me)+'</div>'
@@ -3589,7 +3589,7 @@ function workerHtml(w,rev,loading){
   const aboutCard=(_exp||_bio||_own)?'<div class="aboutcard"><div class="abouthead"><span>'+muIc('person')+' '+t('aboutMe')+'</span></div>'+(_exp?'<div class="aboutrow"><span>'+t('experience')+'</span><span>'+esc(_exp)+' '+t('years')+'</span></div>':'')+(_bio?((_exp?'<div class="aboutdiv"></div>':'')+'<div class="aboutbio">'+esc(_bio)+'</div>'):(_own?'<div class="aboutbio small" style="margin-top:10px">'+t('bioAddHint')+'</div>':''))+'</div>':'';
   const starsLine=loading?'...':('⭐ '+((rev&&rev.avg)||'—')+' ('+((rev&&rev.reviews)||[]).length+' '+t('reviews')+')');
   const revList=loading?'<p class="small">...</p>':(((rev&&rev.reviews)||[]).map(x=>'<div class="listitem"><div><b>'+esc(x.byName||'—')+'</b> <span style="color:#f5a623">'+revStars(x.stars)+'</span></div><div>'+esc(x.text||'')+'</div><div class="small">'+timeStr(x.createdAt)+'</div></div>').join('')||'<p class="small">—</p>');
-  return '<div class="mu-prof"><div class="mu-wave-top"></div><div class="mu-prof-top"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><button class="mu-langpill" onclick="toggleLang()">'+muIc('globe')+' English / اردو ⌄</button></div><div class="mu-prof-head">'+photoHtml(w,'big')+'<h2 class="mu-prof-name">'+nameHtml(w)+'</h2>'+(me&&me.id===w.id?'<div><span class="youpill">You</span></div>':'')+'<div class="mu-prof-pillwrap">'+tradePillShort(w)+'</div>'+(_unameW?'<div class="mu-prof-line"><span class="mu-prof-ic">'+muIc('person')+'</span><span>@'+esc(_unameW)+'</span></div>':'')+'<div class="mu-prof-line mu-prof-loc"><span class="mu-prof-ic">'+muIc('pin')+'</span><span>'+esc(_locW)+'</span></div><div class="mu-prof-stars" onclick="openWorkerReviews()">'+starsLine+' ›</div>'+expTop+'</div>'
+  return '<div class="mu-prof"><div class="mu-wave-top"></div><div class="mu-prof-top"><button class="btn small grey" onclick="workerBack()">← '+t('back')+'</button><button class="mu-langpill" onclick="toggleLang()"><span class="mu-lp-seg'+(lang==='en'?' on':'')+'">English</span><span class="mu-lp-seg'+(lang==='ur'?' on':'')+'">اردو</span></button></div><div class="mu-prof-head">'+photoHtml(w,'big')+'<h2 class="mu-prof-name">'+nameHtml(w)+'</h2>'+(me&&me.id===w.id?'<div><span class="youpill">You</span></div>':'')+'<div class="mu-prof-pillwrap">'+tradePillShort(w)+'</div>'+(_unameW?'<div class="mu-prof-line"><span class="mu-prof-ic">'+muIc('person')+'</span><span>@'+esc(_unameW)+'</span></div>':'')+'<div class="mu-prof-line mu-prof-loc"><span class="mu-prof-ic">'+muIc('pin')+'</span><span>'+esc(_locW)+'</span></div><div class="mu-prof-stars" onclick="openWorkerReviews()">'+starsLine+' ›</div>'+expTop+'</div>'
   +((me&&(curMode(me)==='worker'||me.id===w.id))?'':'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="openChat(\''+w.id+'\',false,tradeSeedById[\''+w.id+'\'])">'+t('message')+'</button><button class="btn" style="flex:1;background:#fff;color:#d92d20;border:1.5px solid #d92d20" onclick="openReportWorker(\''+w.id+'\')">'+t('reportBtn')+'</button></div>')
   +aboutCard
   +'<div class="mu-card mu-prof-posts"><span class="mu-prof-rowic" style="color:#0b7a3e">'+muIc('briefcase')+'</span><div style="flex:1;min-width:0;text-align:left"><b>'+t('myWorkPosts')+'</b><div id="workerPosts"><p class="small">...</p></div></div></div>'

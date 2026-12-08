@@ -694,6 +694,8 @@ const routes = {
   'POST /api/sendotpcode': async (b) => {
     const email = String(b.email || '').trim();
     if (!email.includes('@')) return { ok: false, error: 'Sahi email likhein.' };
+    // SIGN-UP DUP EMAIL (9 Dec 2026): sirf sign-up form se purpose 'signup' aata hai — agar ye email pehle se registered hai to code BILKUL NA bhejo, seedha 'Already Use'. OTP store bhi NA karo, email bhi NA bhejo. Bina purpose ke (verify/edit dobara-verify) waisa ka waisa — logged-in user apni khud ki email dobara verify kar sakta hai.
+    if (b.purpose === 'signup' && db.profiles.some(x => String(x.email || '').trim().toLowerCase() === email.toLowerCase())) return { ok: false, error: 'Already Use' };
     const code = String(Math.floor(100000 + Math.random() * 900000));
     db.otps = db.otps.filter(o => o.email !== email);
     db.otps.push({ email, code: sha(code), expiresAt: now() + OTP_MINUTES * 60 * 1000 }); saveDb();

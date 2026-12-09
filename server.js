@@ -377,6 +377,7 @@ function pushBodyForMessage(me, m) {
   if (m.kind === 'photo') return '📷 Photo — ' + who;
   if (m.kind === 'video') return '🎬 Video — ' + who;
   if (m.kind === 'location') return '📍 Location — ' + who;
+  if (m.kind === 'livelocation') return '📍 Live Location — ' + who;
   return 'Naya message — ' + who + ': ' + String(m.text || '').slice(0, 80);
 }
 
@@ -475,6 +476,7 @@ function fcmBodyForMessage(me, m) {
   if (m.kind === 'photo') return who + ': 📷 Photo';
   if (m.kind === 'video') return who + ': 🎬 Video';
   if (m.kind === 'location') return who + ': 📍 Location';
+  if (m.kind === 'livelocation') return who + ': 📍 Live Location';
   return who + ': ' + String(m.text || '').slice(0, 100);
 }
 
@@ -908,9 +910,14 @@ const routes = {
     if (b.kind === 'video' && (b.duration || 0) > 60) return { ok: false, error: 'Video 1 minute se zyada nahi.' };
     if (b.kind === 'photo' && (b.size || 0) > 50 * 1024 * 1024) return { ok: false, error: 'Photo 50 MB se zyada nahi.' };
     if (b.kind === 'video' && (b.size || 0) > 80 * 1024 * 1024) return { ok: false, error: 'Video 80 MB se zyada nahi.' };
+    // LOCATION (9 Dec 2026, design 14): server-side validation — galat / out-of-range
+    // coordinates kabhi save nahi hote; live location ki duration 15 min – 8 h.
+    if (b.kind === 'location' || b.kind === 'livelocation') { const _lp = String(b.text || '').match(/q=(-?[0-9.]+),(-?[0-9.]+)/); const _la = _lp ? +_lp[1] : NaN, _lo = _lp ? +_lp[2] : NaN; if (!_lp || !isFinite(_la) || !isFinite(_lo) || Math.abs(_la) > 90 || Math.abs(_lo) > 180) return { ok: false, error: 'Location ghalat hai — dobara bhejein.' }; }
+    if (b.kind === 'livelocation') { const _lu = +b.liveUntil || 0; if (!_lu || _lu <= now() || _lu < now() + 15 * 60 * 1000 || _lu > now() + 8 * 3600 * 1000) return { ok: false, error: 'Live location ki duration 15 minute se 8 ghante tak honi chahiye.' }; const _lla = +b.lat, _llo = +b.lng; if (!isFinite(_lla) || !isFinite(_llo) || Math.abs(_lla) > 90 || Math.abs(_llo) > 180) return { ok: false, error: 'Location ghalat hai — dobara bhejein.' }; }
     // Offline queue dedupe: agar yehi clientMsgId pehle se bheja ja chuka hai to dobara save na karein (reconnect par duplicate na aaye).
     if (b.clientMsgId) { const dup = db.messages.find(x => x.fromId === me.id && x.clientMsgId === b.clientMsgId); if (dup) return { ok: true, message: dup, dup: true }; }
     const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, listened: 0, status: 'sent', createdAt: now() };
+    if (b.kind === 'livelocation') { m.liveUntil = +b.liveUntil; m.liveLat = +b.lat; m.liveLng = +b.lng; m.liveUpdatedAt = now(); }
     m.fromRole = _meEff; m.toRole = _toEff; // ROLE TAG: is thread ka role (recipient ke liye)
     // HELP CENTRE FLAG (4 Dec 2026): sirf help chat se bheje gaye messages par lagta hai
     // (client sendHelpMsg/sendHelpMedia/help:1, ya Owner ka help-chat jawaab). Flag sirf
@@ -983,6 +990,29 @@ const routes = {
     return { ok: true, listened: 1 };
   },
   /* Typing / recording indicator: per (fromId -> toId), 5 second expiry. In-memory; save nahi karte. */
+  /* LIVE LOCATION (9 Dec 2026, design 14): sender apni live location update karta hai —
+     sirf tab jab abhi live hai (liveUntil se pehle). Server hi expiry enforce karta hai:
+     expiry ke baad update refuse (expired:true). Sirf sender. */
+  'POST /api/updatelivelocation': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const m = db.messages.find(x => x.id === b.msgId); if (!m) return { ok: false, error: 'Message nahi mila.' };
+    if (m.fromId !== me.id) return { ok: false, error: 'Sirf bhejne wala update kar sakta hai.' };
+    if (m.kind !== 'livelocation') return { ok: false, error: 'Ye live location nahi hai.' };
+    if (!m.liveUntil || now() >= m.liveUntil) { if (!m.liveExpired) { m.liveExpired = 1; saveDb(); } return { ok: false, expired: true, error: 'Live location khatam ho gayi.' }; }
+    const la = +b.lat, lo = +b.lng;
+    if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return { ok: false, error: 'Location ghalat hai.' };
+    m.liveLat = la; m.liveLng = lo; m.liveUpdatedAt = now(); saveDb();
+    return { ok: true, lat: la, lng: lo, liveUntil: m.liveUntil };
+  },
+  /* LIVE LOCATION STOP (9 Dec 2026): sender waqt se pehle band kar sakta hai. */
+  'POST /api/stoplivelocation': (b) => {
+    const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
+    const m = db.messages.find(x => x.id === b.msgId); if (!m) return { ok: false, error: 'Message nahi mila.' };
+    if (m.fromId !== me.id) return { ok: false, error: 'Sirf bhejne wala band kar sakta hai.' };
+    if (m.kind !== 'livelocation') return { ok: false, error: 'Ye live location nahi hai.' };
+    if (!m.liveExpired) { m.liveExpired = 1; m.liveUntil = Math.min(m.liveUntil || now(), now()); saveDb(); }
+    return { ok: true, expired: true };
+  },
   'POST /api/typing': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };

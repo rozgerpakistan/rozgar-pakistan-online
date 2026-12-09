@@ -43,6 +43,10 @@ if (!Array.isArray(db.fcmTokens)) db.fcmTokens = [];
 if (!Array.isArray(db.posts)) db.posts = [];
 if (!Array.isArray(db.resetOtps)) db.resetOtps = [];
 if (!Array.isArray(db.deleteOtps)) db.deleteOtps = [];
+// ONE-TIME LOCATION MIGRATION (9 Dec 2026 — Islamabad Plumber fix): server start par
+// purani list se save hue province/city ko canonical karo — sirf ye 4 fields, sirf known
+// mappings, kuch aur nahi. Idempotent: save tab hi hota hai jab koi field badli ho.
+(function migrateLocations() { let n = 0; (db.profiles || []).forEach(function (p) { [['province', normProvince], ['city', normCity], ['custProvince', normProvince], ['custCity', normCity]].forEach(function (kv) { const k = kv[0], f = kv[1]; if (p[k] !== undefined && p[k] !== '' && f(p[k]) !== String(p[k]).trim()) { p[k] = f(p[k]); n++; } }); }); if (n > 0) { saveDb(); console.log('[migrate] locations normalised: ' + n + ' field(s)'); } })();
 // Delete = 30 din ki mohlat (restore), phir hamesha ke liye khatam.
 const DELETE_KEEP_MS = 30 * 24 * 3600 * 1000;
 function isDeleted(p) { return !!(p && p.deletedAt); }
@@ -201,6 +205,12 @@ function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cn
 // Work post as seen by the client: counts only, never the raw likes/comments arrays.
 function pubPost(p, me) { if (!p) return null; return { id: p.id, userId: p.userId, authorName: p.authorName, authorPhoto: p.authorPhoto, photo: p.photo, caption: p.caption, privacy: p.privacy || 'public', isMine: !!(me && p.userId === me.id), likeCount: (p.likes || []).length, likedByMe: !!(me && (p.likes || []).indexOf(me.id) >= 0), commentCount: (p.comments || []).length, createdAt: p.createdAt }; }
 function normPhone(p) { return String(p || '').replace(/\D/g, '').replace(/^92/, '0'); }
+// LOCATION NORMALISATION (9 Dec 2026 — Islamabad Plumber fix): purani ghalat province list
+// se "Islamabad" province aur "Islamabad Capital Territory" city save ho gaye the; nayi
+// dataset (data.js) mein Islamabad Punjab ke neeche city hai. Purane values ko canonical
+// karo — case/space-insensitive; jo value mapping mein nahi, woh jaisi ki waisi.
+function normProvince(v) { const s = String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); if (s === 'islamabad' || s === 'islamabad capital territory' || s === 'islamabad capital territory (ict)' || s === 'ict') return 'Punjab'; return String(v || '').trim(); }
+function normCity(v) { const s = String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); if (s === 'islamabad capital territory' || s === 'islamabad capital territory (ict)' || s === 'ict') return 'Islamabad'; return String(v || '').trim(); }
 function isSuspended(p) { return !!(p && p.suspendedUntil && p.suspendedUntil > now()); }
 function suspendText(p) { return 'Ye account ' + new Date(p.suspendedUntil).toLocaleString() + ' tak suspend hai. Tab tak message, request ya call nahi kar sakte.'; }
 function blockSuspended(p) { if (!p) return null; if (p.deletedAt) return 'Ye account delete hai — 30 din ke andar restore ho sakta hai.'; if (p.blocked) return 'Ye account block hai. Owner se rabta karein.'; if (isSuspended(p)) return suspendText(p); return null; }
@@ -757,12 +767,16 @@ const routes = {
     const me = auth(null, b);
     let list = db.profiles.filter(p => !p.blocked && !isSuspended(p) && !p.deletedAt);
     if (q.trade) list = list.filter(p => p.trade === q.trade);
-    if (q.city) list = list.filter(p => p.city === q.city);
+    // LOCATION NORMALISATION (9 Dec 2026 — Islamabad Plumber fix): stored city purani
+    // list ki ho sakti hai ("Islamabad Capital Territory") — normalised compare karo.
+    if (q.city) list = list.filter(p => normCity(p.city) === normCity(q.city));
     // Kisi ko bhi unverified worker nahi dikhta — na customer ko, na worker ko (search + list).
     // Sirf apni khud ki profile aur Owner ko chhoot hai. Blocked/suspended/deleted pehle se filtered hain.
     // WORKER VISIBILITY (7 Dec 2026): Private worker public side par kisi ko nahi dikhta — na list, na search. Sirf khud ko aur Owner ko chhoot hai.
     if (!me || !isOwnerAccount(me)) list = list.filter(p => (me && p.id === me.id) || (p.role === 'worker' && p.verified === 1 && curMode(p) !== 'customer' && !p.isPrivate));
-    return { ok: true, profiles: list.map(p => (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p)) };
+    // LOCATION NORMALISATION (9 Dec 2026): wapas bhejte waqt bhi canonical values — client
+    // ka exact filter (w.city===tradeCity) purani stored value par na gire.
+    return { ok: true, profiles: list.map(p => { const o = (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p); o.province = normProvince(o.province); o.city = normCity(o.city); return o; }) };
   },
   'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p || p.deletedAt) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
@@ -782,6 +796,11 @@ const routes = {
     // ONE CNIC = ONE verification: kisi doosre account ka verified/pending CNIC dobara save nahi ho sakta (dashes hon ya na hon — digits compare hote hain). Apna CNIC dobara save karna allowed hai.
     if (b.cnicNumber !== undefined) { const cn = String(b.cnicNumber || '').replace(/\D/g, ''); if (cn && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === cn && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Use', field: 'cnicNumber' }; }
     if (b.bio !== undefined) b.bio = String(b.bio || '').slice(0, 100); // bio max 100 haroof — server side clamp
+    // LOCATION NORMALISATION (9 Dec 2026 — Islamabad Plumber fix): province/city canonical
+    // save karo — purani list ki stale values ("Islamabad" province / "Islamabad Capital
+    // Territory" city) dobara save na hon.
+    if (b.province !== undefined) b.province = normProvince(b.province);
+    if (b.city !== undefined) b.city = normCity(b.city);
     // MODE-SEPARATION (6 Dec 2026): khaali trade kabhi maujooda trade ko overwrite nahi karta.
     ['mobile', 'email', 'province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade', 'experience', 'bio', 'facePhoto', 'cnicFront', 'cnicBack', 'cnicNumber', 'cnicName'].forEach(k => { if (b[k] !== undefined) { if (k === 'trade' && String(b.trade || '').trim() === '' && me.trade) return; me[k] = b[k]; } });
     // MODE-SEPARATION (6 Dec 2026): role identity hai — worker ki role is endpoint se kabhi
@@ -800,6 +819,9 @@ const routes = {
     if (m !== 'worker' && m !== 'customer') return { ok: false, error: 'Ghalat mode.' };
     if (m === 'worker' && me.role !== 'worker') return { ok: false, error: 'worker-verify-needed' };
     if (m === 'customer') {
+      // LOCATION NORMALISATION (9 Dec 2026): customer address bhi canonical save karo.
+      if (b.custProvince !== undefined) b.custProvince = normProvince(b.custProvince);
+      if (b.custCity !== undefined) b.custCity = normCity(b.custCity);
       ['custProvince', 'custCity', 'custMohalla', 'custMohallaStreet'].forEach(k => { if (b[k] !== undefined) me[k] = String(b[k] || '').trim(); });
       // FULL ADDRESS MANDATORY: pata mukammal na ho to Customer mode nahi — client pehle form kholta hai.
       if (!custAddrComplete(me)) return { ok: false, error: 'customer-address-needed' };
@@ -842,6 +864,9 @@ const routes = {
       if (m) me.mobile = b.mobile;
     }
     if (b.bio !== undefined) me.bio = String(b.bio || '').slice(0, 100); // bio max 100 haroof — khaali bhi save ho (clear karne ke liye)
+    // LOCATION NORMALISATION (9 Dec 2026 — Islamabad Plumber fix): province/city canonical save karo.
+    if (b.province !== undefined) b.province = normProvince(b.province);
+    if (b.city !== undefined) b.city = normCity(b.city);
     ['province', 'city', 'mohalla', 'mohallaStreet', 'address', 'trade'].forEach(k => { if (b[k] !== undefined && String(b[k]).trim() !== '') me[k] = b[k]; });
     // Verified status rehta hai — CNIC identity nahi badli.
     saveDb(); return { ok: true, profile: pubOwnProfile(me) };
@@ -960,8 +985,9 @@ const routes = {
     // Offline ho to message 'sent' hi rahe (single grey); banda online aakar poll
     // kare to /api/unread use 'delivered' bana de ga.
     // ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): push HAMESHA — chahe recipient abhi doosre mode mein ho (6 Dec rule khatam: pehle push sirf same-mode par tha). Notification upar aayega; tap par APK us mode mein switch karke chat khole ga (role payload mein jata hai). HELP message par purana gate rehta hai — Help Centre mein mode switch nahi hota.
+    // HELP CENTRE (9 Dec 2026, user order): Owner ke help JAWAAB par KOI push nahi (na FCM, na web push) — user ko Help Center ka notification nahi aana chahiye, wo Help Center khud kholega aur jawaab wahan dekhega. Push ka 'delivered' mark bhi nahi — help thread mein ticks dikhte hi nahi. User ki help SHIKAYAT (user -> Owner) par push pehle jaisa rehta hai (Owner ko pata chale shikayat aayi).
     if (!m.help) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
-    else if (m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    else if (!isOwnerAccount(me) && m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
@@ -1036,16 +1062,17 @@ const routes = {
     // ROLE GATE: role di ho to SIRF us role ke messages/calls — doosre role ki chat kabhi is
     // thread mein na dikhe (warna inbox se chhupa message chat kholte hi dikh jaye ga).
     const _role = (q.role === 'worker' || q.role === 'customer') ? q.role : '';
-    // HELP CENTRE (4 Dec 2026): Owner ke NORMAL chat view mein help messages kabhi nahi —
-    // wo sirf Help Centre chat mein dikhte hain (listinbox?help=1). Is liye normal chat
-    // kholne se help NEW badge bhi clear nahi hota (read-marking filtered list par hoti hai).
-    // Sender (non-Owner) par koi filter nahi — uska Help Centre chat waisa ka waisa.
+    // HELP CENTRE (4 Dec 2026; 9 Dec 2026 user order se sakht): help messages sirf Help
+    // Centre chat mein dikhte hain (listinbox?help=1) — KISI BHI viewer ke normal chat
+    // view mein kabhi nahi, Owner ho ya user. Is liye normal chat kholne se help NEW
+    // badge bhi clear nahi hota (read-marking filtered list par hoti hai) aur Help
+    // Center ka jawaab normal chat mein Owner ke naam se kabhi nahi dikhta.
     // OWNER CHAT (4 Dec 2026): Owner ke normal view mein owner-thread wale peer
     // ki KOI message nahi — na flagged, na uska unflagged jawaab. Warna normal
     // view mein sirf jawaab dikhta (Owner ka "H" nahi) aur NEW badge ghalat clear
     // ho jata. Thread sirf panel view (?owner=1) ya Help Centre (?help=1) mein.
     const _ownerPeers = new Set(); if (isOwnerAccount(me)) { db.messages.forEach(m => { if (m.owner && (m.fromId === me.id || m.toId === me.id)) _ownerPeers.add(m.fromId === me.id ? m.toId : m.fromId); }); }
-    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role) && !(isOwnerAccount(me) && m.help && !q.help) && !(isOwnerAccount(me) && m.owner && !q.owner && !q.help) && !(isOwnerAccount(me) && _ownerPeers.has(peerId) && !q.owner && !q.help));
+    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role) && !(m.help && !q.help) && !(isOwnerAccount(me) && m.owner && !q.owner && !q.help) && !(isOwnerAccount(me) && _ownerPeers.has(peerId) && !q.owner && !q.help));
     let _chg = false; msgs.forEach(m => { if (m.toId === me.id && (!m.read || m.status !== 'read')) { m.read = 1; m.status = 'read'; _chg = true; } }); if (_chg) saveDb();
     const calls = db.calls.filter(c => ((c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)) && (!_role || callRoleFor(c, me.id) === _role)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
     return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };
@@ -1068,10 +1095,15 @@ const routes = {
     const latest = un.length ? un[un.length - 1] : null;
     const lp = latest ? db.profiles.find(p => p.id === latest.fromId) : null;
     // Doosre mode ka sab se naya unread — SIRF banner ke liye (total/badge/inbox mein nahi).
-    const unOther = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) !== _myMode && !(isOwnerAccount(me) && m.help) && !(isOwnerAccount(me) && _ownerPeers.has(m.fromId)));
+    const unOther = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) !== _myMode && !m.help && !(isOwnerAccount(me) && _ownerPeers.has(m.fromId))); // HELP CENTRE (9 Dec 2026, user order): help message kabhi doosre-mode banner nahi banata — banner mein Owner ka naam + preview kabhi nahi aata; user Help Center khud kholega.
     const latestOther = unOther.length ? unOther[unOther.length - 1] : null;
     const lop = latestOther ? db.profiles.find(p => p.id === latestOther.fromId) : null;
-    return { ok: true, total: un.length, byPeer, latest: latest ? { peerId: latest.fromId, peerName: lp ? lp.fullName : '', kind: latest.kind, text: latest.text || '', createdAt: latest.createdAt, role: msgRoleFor(latest, me.id) } : null, otherModeLatest: latestOther ? { peerId: latestOther.fromId, peerName: lop ? lop.fullName : '', kind: latestOther.kind, text: latestOther.text || '', createdAt: latestOther.createdAt, role: msgRoleFor(latestOther, me.id) } : null };
+    // HELP CENTRE UNREAD (9 Dec 2026, user order): Profile Help Center row par dot/count
+    // ke liye — mere saare unread help messages (DONO roles, server-side gintee, kabhi
+    // fake nahi). Help message mujhe sirf Owner bhej sakta hai (flag sirf tab lagta hai
+    // jab Owner ek taraf ho), is liye fromId check ki zaroorat nahi.
+    const helpUnread = db.messages.filter(m => m.toId === me.id && !m.read && m.help).length;
+    return { ok: true, total: un.length, byPeer, helpUnread, latest: latest ? { peerId: latest.fromId, peerName: lp ? lp.fullName : '', kind: latest.kind, text: latest.text || '', createdAt: latest.createdAt, role: msgRoleFor(latest, me.id) } : null, otherModeLatest: latestOther ? { peerId: latestOther.fromId, peerName: lop ? lop.fullName : '', kind: latestOther.kind, text: latestOther.text || '', createdAt: latestOther.createdAt, role: msgRoleFor(latestOther, me.id) } : null };
   },
   'GET /api/inboxlist': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
@@ -1083,7 +1115,7 @@ const routes = {
     // (kisi bhi role ki) normal Inbox se bahar; sirf panel Chats list mein.
     const _ownerPeers = new Set(); if (isOwnerAccount(me)) { db.messages.forEach(m => { if (m.owner && (m.fromId === me.id || m.toId === me.id)) _ownerPeers.add(m.fromId === me.id ? m.toId : m.fromId); }); }
     const threads = {};
-    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; if (m.help && isOwnerAccount(me)) return; /* HELP CENTRE: help message Owner ke normal Inbox mein kabhi nahi — sirf panel Help Centre box mein */ const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
+    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; if (m.help) return; /* HELP CENTRE (9 Dec 2026, user order): help message kabhi normal Inbox thread nahi banata — kisi bhi viewer ke liye nahi. Help reply sirf Help Centre thread mein dikhta hai, Inbox mein Owner ka naam kabhi nahi aata. */ const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
     // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye (us call ke role mein).
     db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) { const _pm = c.callerId === other ? c.fromRole : c.toRole; threads[k] = { peerId: other, role: r, peerMode: (_pm === 'worker' || _pm === 'customer') ? _pm : null, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; } });
     /* peerMode (4 Dec 2026): is thread mein peer kis mode se bol raha hai — client inbox row /

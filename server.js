@@ -668,7 +668,7 @@ const routes = {
     if (!name || !contact || !b.password) return { ok: false, error: 'Name, email/mobile aur password zaroori hain.' };
     const isEmail = contact.includes('@');
     const dup = db.profiles.find(p => isEmail ? p.email.toLowerCase() === contact.toLowerCase() : (p.mobile && normPhone(p.mobile) === normPhone(contact)));
-    if (dup) return { ok: false, error: isEmail ? 'Already Use' : 'Already Account', field: 'contact' };
+    if (dup) return { ok: false, error: isEmail ? 'Already Used' : 'Already Account', field: 'contact' };
     const salt = uid(); const id = uid();
     const p = { id, fullName: name, email: contact.includes('@') ? contact : '', mobile: contact.includes('@') ? '' : contact, passwordHash: sha(salt + b.password), salt, role: b.role || 'customer', trade: b.trade || '', province: '', city: '', mohalla: '', address: '', experience: '', bio: '', verified: 0, otpVerified: 0, cnicFront: '', cnicBack: '', cnicNumber: '', cnicName: '', facePhoto: '', blocked: 0, suspendedUntil: 0, createdAt: now(), lastSeen: 0, deviceId: b.deviceId || '', deviceName: b.deviceName || '', lastGps: b.gps || null, lastIp: clientIp(req), pendingName: '', mode: '', custProvince: '', custCity: '', custMohalla: '', custMohallaStreet: '' };
     db.profiles.push(p); saveDb();
@@ -706,8 +706,8 @@ const routes = {
   'POST /api/sendotpcode': async (b) => {
     const email = String(b.email || '').trim();
     if (!email.includes('@')) return { ok: false, error: 'Sahi email likhein.' };
-    // SIGN-UP DUP EMAIL (9 Dec 2026): sirf sign-up form se purpose 'signup' aata hai — agar ye email pehle se registered hai to code BILKUL NA bhejo, seedha 'Already Use'. OTP store bhi NA karo, email bhi NA bhejo. Bina purpose ke (verify/edit dobara-verify) waisa ka waisa — logged-in user apni khud ki email dobara verify kar sakta hai.
-    if (b.purpose === 'signup' && db.profiles.some(x => String(x.email || '').trim().toLowerCase() === email.toLowerCase())) return { ok: false, error: 'Already Use' };
+    // SIGN-UP DUP EMAIL (9 Dec 2026): sirf sign-up form se purpose 'signup' aata hai — agar ye email pehle se registered hai to code BILKUL NA bhejo, seedha 'Already Used'. OTP store bhi NA karo, email bhi NA bhejo. Bina purpose ke (verify/edit dobara-verify) waisa ka waisa — logged-in user apni khud ki email dobara verify kar sakta hai.
+    if (b.purpose === 'signup' && db.profiles.some(x => String(x.email || '').trim().toLowerCase() === email.toLowerCase())) return { ok: false, error: 'Already Used' };
     const code = String(Math.floor(100000 + Math.random() * 900000));
     db.otps = db.otps.filter(o => o.email !== email);
     db.otps.push({ email, code: sha(code), expiresAt: now() + OTP_MINUTES * 60 * 1000 }); saveDb();
@@ -789,12 +789,12 @@ const routes = {
       const _dig = s2 => String(s2 || '').replace(/\D/g, '');
       if ((b.fullName !== undefined && _norm(b.fullName) && _norm(b.fullName) !== _norm(me.fullName)) || (b.cnicName !== undefined && _norm(b.cnicName) && _norm(b.cnicName) !== _norm(me.cnicName)) || (b.cnicNumber !== undefined && _dig(b.cnicNumber) && _dig(b.cnicNumber) !== _dig(me.cnicNumber))) return { ok: false, error: 'Naam aur CNIC change nahi ho sakte — CNIC wala naam fixed hai.' };
     }
-    if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); if (e && db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === e)) return { ok: false, error: 'Already Use' }; }
+    if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); if (e && db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === e)) return { ok: false, error: 'Already Used' }; }
     // Email tabdeeli (Verification tab Edit / verify form): naya email sirf tab jab uska OTP verify ho chuka ho — bina OTP ke purana email kabhi nahi badalta. Sirf tab jab caller requireEmailOtp bhejta hai (Security Edit — current password se — is gate se bahar hai). Record consume nahi karte — merged signup ko re-verify ke liye chahiye hota hai.
     if (b.requireEmailOtp && b.email !== undefined) { const ne = String(b.email || '').trim().toLowerCase(); const oe = String(me.email || '').trim().toLowerCase(); if (ne && oe && ne !== oe) { const o = db.otps.find(x => x.email === ne && x.verifiedAt && (now() - x.verifiedAt) < OTP_MINUTES * 60 * 1000); if (!o) return { ok: false, error: 'Pehle naye email ka OTP verify karein.' }; } }
     if (b.mobile !== undefined) { const m = normPhone(b.mobile); if (m && db.profiles.some(x => x.id !== me.id && x.mobile && normPhone(x.mobile) === m)) return { ok: false, error: 'Already Account', field: 'mobile' }; }
     // ONE CNIC = ONE verification: kisi doosre account ka verified/pending CNIC dobara save nahi ho sakta (dashes hon ya na hon — digits compare hote hain). Apna CNIC dobara save karna allowed hai.
-    if (b.cnicNumber !== undefined) { const cn = String(b.cnicNumber || '').replace(/\D/g, ''); if (cn && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === cn && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Use', field: 'cnicNumber' }; }
+    if (b.cnicNumber !== undefined) { const cn = String(b.cnicNumber || '').replace(/\D/g, ''); if (cn && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === cn && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Used', field: 'cnicNumber' }; }
     if (b.bio !== undefined) b.bio = String(b.bio || '').slice(0, 100); // bio max 100 haroof — server side clamp
     // LOCATION NORMALISATION (9 Dec 2026 — Islamabad Plumber fix): province/city canonical
     // save karo — purani list ki stale values ("Islamabad" province / "Islamabad Capital
@@ -851,7 +851,7 @@ const routes = {
       const ne = String(b.email || '').trim().toLowerCase();
       if (ne && ne !== String(me.email || '').trim().toLowerCase()) {
         if (!ne.includes('@')) return { ok: false, error: 'Sahi email likhein.' };
-        if (db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === ne)) return { ok: false, error: 'Already Use' };
+        if (db.profiles.some(x => x.id !== me.id && String(x.email || '').trim().toLowerCase() === ne)) return { ok: false, error: 'Already Used' };
         const o = db.otps.find(x => x.email === ne && x.verifiedAt && (now() - x.verifiedAt) < 20 * 60 * 1000);
         if (!o) return { ok: false, error: 'Pehle naye email ka OTP verify karein.' };
         db.otps = db.otps.filter(x => x !== o);
@@ -889,7 +889,7 @@ const routes = {
     if (!b.cnicFront && !me.cnicFront || !b.cnicBack && !me.cnicBack || !b.facePhoto && !me.facePhoto) return { ok: false, error: 'Worker ko CNIC front/back aur face photo dena lazmi hai.' };
     // ONE CNIC = ONE blue tick: ye CNIC kisi doosre account par verified/pending hai to dobara verification nahi. Apna CNIC (reject ke baad dobara) allowed hai.
     const _cnEff = String(b.cnicNumber || me.cnicNumber || '').replace(/\D/g, '');
-    if (_cnEff && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === _cnEff && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Use', field: 'cnicNumber' };
+    if (_cnEff && db.profiles.some(x => x.id !== me.id && String(x.cnicNumber || '').replace(/\D/g, '') === _cnEff && (x.verified === 1 || x.verifyPending === 1))) return { ok: false, error: 'Already Used', field: 'cnicNumber' };
     me.verifyPending = 1; me.verifySubmittedAt = now(); me.cnicFront = b.cnicFront || me.cnicFront; me.cnicBack = b.cnicBack || me.cnicBack; me.facePhoto = b.facePhoto || me.facePhoto; me.cnicNumber = b.cnicNumber || me.cnicNumber; me.cnicName = b.cnicName || me.cnicName; saveDb();
     return { ok: true, profile: pubOwnProfile(me), note: 'Verification Owner ko bheji gayi — wo 24 ghante mein approve/reject karega.' };
   },

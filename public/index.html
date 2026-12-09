@@ -637,15 +637,23 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .mu-bell-dot{position:absolute;top:4px;right:5px;width:12px;height:12px;border-radius:50%;background:#e5484d;border:2px solid #0a4d1e}
 .mu-home-langwrap{position:relative;z-index:2;display:flex;justify-content:center;margin:-32px 0 4px}
 .mu-home-langwrap .mu-lp-globe{font-size:18px;display:flex;align-items:center;justify-content:center}
-.mu-home-profile{margin-top:14px;padding-left:12px;padding-right:12px}
-.mu-home-prow{display:flex;gap:10px;align-items:flex-start}
+/* HOME NAME+STATUS GLUED (10 Dec 2026): commit 224 shrank the name to 17px and gave
+   the name <b> flex:1, which pushed the tick/Pending to the FAR RIGHT card edge.
+   Name back to 21px; status glued right after it. The <b> is shrink-ONLY
+   (flex:0 1 auto, no grow) so it takes its natural width and the status sits
+   immediately after it; ellipsis is only a safety net for names too long to fit.
+   Room found by honest measurement at 403px headless (see LOCK_NOTE.md):
+   avatar 84->68, card side padding 12->8, avatar gap 10->6, Pending 13->11. */
+.mu-home-profile{margin-top:14px;padding-left:8px;padding-right:8px}
+.mu-home-prow{display:flex;gap:6px;align-items:flex-start}
 .mu-home-dp{flex:none}
-.mu-home-dp .avatar{border:3px solid #12a150}
+.mu-home-dp .avatar{border:3px solid #12a150;width:68px;height:68px}
 .mu-home-dp .cam{background:#12a150;color:#fff;border:2px solid #fff;font-size:14px}
 .mu-home-pinfo{flex:1;min-width:0}
-.mu-home-name2{font-size:17px;font-weight:800;color:#111;line-height:1.25;display:flex;align-items:center;gap:6px}
-.mu-home-name2 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu-home-name2{font-size:21px;font-weight:800;color:#111;line-height:1.25;display:flex;align-items:center;gap:4px;justify-content:flex-start}
+.mu-home-name2 b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mu-home-name2 .namestatus,.mu-home-name2 img{flex:none}
+.mu-home-name2 .namestatus{font-size:11px}
 .mu-trade-pill{display:inline-block;background:#dcf2e3;color:#0b3d2e;border:1px solid #bfe3cf;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;margin:8px 0 6px}
 .mu-home-loc{font-size:14px;color:#333;margin-top:2px}
 .mu-home-contact{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:12px;font-size:14px;color:#111}

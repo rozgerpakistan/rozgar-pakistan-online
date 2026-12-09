@@ -618,11 +618,13 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .mu-pop{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;color:#111;margin:16px 4px 10px}
 .mu-pop svg{flex:none}
 .mu-trade-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.mu-trade{border-radius:20px;padding:16px 6px 14px;text-align:center;cursor:pointer;color:#111;box-shadow:0 2px 8px rgba(6,43,31,.06)}
-.mu-tint-0{background:#eaf3fd}
-.mu-tint-1{background:#fdf6e0}
-.mu-tint-2{background:#fdeef0}
-.mu-tint-3{background:#e9f7ec}
+.mu-trade{border-radius:24px;padding:16px 6px 14px;text-align:center;cursor:pointer;color:#111;box-shadow:0 2px 8px rgba(6,43,31,.06);border:2.5px solid transparent}
+.mu-tint-0{background:#eaf3fd;border-color:#2f7fe0}
+.mu-tint-1{background:#fdf6e0;border-color:#f2b705}
+.mu-tint-2{background:#fdeef0;border-color:#ec4899}
+.mu-tint-3{background:#e9f7ec;border-color:#22c55e}
+.mu-tint-4{background:#f1eafe;border-color:#8b5cf6}
+.mu-tint-5{background:#fef0e2;border-color:#f97316}
 .mu-tr-ic{font-size:44px;line-height:1.1}
 .mu-tr-nm{font-size:15px;font-weight:800;margin-top:8px;line-height:1.2}
 .mu-tr-ur{font-size:14px;color:#0b7a3e;font-weight:600;margin-top:2px}
@@ -1282,7 +1284,7 @@ function refreshAuthStats(){
 /* ================= home: MAJOR UPDATE (9 Dec 2026) — locked design 1-home.jpg ================= */
 /* Trade card + live search. homeTradeSearch updates ONLY #tradeGrid so the search input keeps focus. */
 function tradeCardHtml(tr,i){
-  return '<div class="mu-trade mu-tint-'+(i%4)+'" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="mu-tr-ic">'+tr[2]+'</div><div class="mu-tr-nm">'+esc(tr[0])+'</div><div class="mu-tr-ur">'+esc(tr[1].split(' / ')[0])+'</div></div>';
+  return '<div class="mu-trade mu-tint-'+(i%6)+'" onclick="openTrade(\''+tr[0].replace(/'/g,'')+'\')"><div class="mu-tr-ic">'+tr[2]+'</div><div class="mu-tr-nm">'+esc(tr[0])+'</div><div class="mu-tr-ur">'+esc(tr[1].split(' / ')[0])+'</div></div>';
 }
 function homeTradeSearch(q){
   var g=document.getElementById('tradeGrid');if(!g)return;
@@ -3156,7 +3158,7 @@ async function renderChat(app){
 function chatSig(msgs){return (msgs||[]).map(m=>m.id+':'+(m.createdAt||'')+':'+(m.status||'')+':'+(m.listened?1:0)+':'+((m.reactions||[]).map(r=>r.userId+'='+r.emoji).join(','))+':'+(m.liveLat||'')+':'+(m.liveLng||'')+':'+(m.liveUntil||'')+':'+(m.liveExpired?1:0)).join('|')}
 function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function dayLabel(ts){const d=new Date(ts);return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
-function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>📅 '+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
+function chatHtml(msgs){let out='',last='';const hidden=hiddenMsgIds();for(const m of msgs||[]){if(hidden.has(m.id))continue;const k=dayKey(m.createdAt);if(k!==last){out+='<div class="datesep"><span>'+dayLabel(m.createdAt)+'</span></div>';last=k}out+=msgHtml(m)}return out}
 let chatOpenedAt=0;
 let chatPrivCheckN=0;
 async function checkChatPeerPrivacy(){
@@ -3182,7 +3184,7 @@ function appendChatTail(b,all){
     for(var _j=0;_j<_cur.length;_j++){if(_vis[_j].id!==_cur[_j])return false}
     var _lastDay=dayKey(_vis[_cur.length-1].createdAt);
     var _html='';
-    for(var _k=_cur.length;_k<_vis.length;_k++){var _m=_vis[_k];var _dk=dayKey(_m.createdAt);if(_dk!==_lastDay){_html+='<div class="datesep"><span>📅 '+dayLabel(_m.createdAt)+'</span></div>';_lastDay=_dk}_html+=msgHtml(_m)}
+    for(var _k=_cur.length;_k<_vis.length;_k++){var _m=_vis[_k];var _dk=dayKey(_m.createdAt);if(_dk!==_lastDay){_html+='<div class="datesep"><span>'+dayLabel(_m.createdAt)+'</span></div>';_lastDay=_dk}_html+=msgHtml(_m)}
     b.insertAdjacentHTML('beforeend',_html);
     return true;
   }catch(e){return false}
@@ -3336,8 +3338,8 @@ async function pollTypingState(){if((view!=='chat'&&view!=='helpchat')||!peer)re
 function msgHtml(m){
   const mine=m.fromId===me.id;
   const st=m.status||(m.read?'read':'sent');
-  /* HELP CENTRE (9 Dec 2026 redesign, locked design 8): USER-side Help Center mein ticks wapas — outgoing par time + blue double ticks (design). Sirf OWNER-side (ownerHelpMode) mein ab bhi koi tick nahi. */
-  const helpNoTicks=(ownerChatMode&&ownerHelpMode);
+  /* HELP CENTRE (user order 9 Dec ~06:29 PKT): Help Center mein NO ticks — user side (helpchat view) aur Owner side (ownerHelpMode) dono par outgoing sirf time dikhata hai. Queued clock rehta hai. Normal chat ke ticks waisi ki waisi. */
+  const helpNoTicks=(ownerChatMode&&ownerHelpMode)||view==='helpchat';
   const ticks=mine?(st==='queued'?CLOCK_SVG:helpNoTicks?'':st==='read'?'<span class="tick-blue">'+WA_TICK2+'</span>':st==='delivered'?'<span class="tick-grey">'+WA_TICK2+'</span>':'<span class="tick-grey">'+WA_TICK1+'</span>'):'';
   const rch=reactChipsHtml(m);const hasR=rch?' hasreact':'';
   const fwd=m.forwarded?'<span class="fwdlbl">↪ '+t('forwarded')+'</span>':'';

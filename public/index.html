@@ -487,6 +487,7 @@ body.dark .aboutdiv{border-top-color:#2c4a3a}
 .listitem{padding:10px 2px;border-bottom:1px solid #e5e5e5;cursor:pointer}
 body.dark .listitem{border-color:#2c4a3a}
 .badge{background:var(--red);color:#fff;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700}
+.mu-help-badge{background:var(--red);color:#fff;border-radius:12px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:13px;font-weight:700}
 .pendbadge{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:#fef3c7;color:#92400e;border:1px solid #fbbf24;vertical-align:middle;white-space:nowrap}
 .namestatus{font-size:13px;font-weight:700;color:#b45309;white-space:nowrap;vertical-align:middle}
 .pend2head{background:linear-gradient(135deg,#0b7a3e,#128a4c);color:#fff;padding:18px 16px 14px;text-align:center}
@@ -666,7 +667,9 @@ body.dark .inboxcard .listitem.unread{background:#14532d}
 body.dark .inboxcard .listitem{border-color:#2c4a3a}
 body.dark .presdot{border-color:#0e241b}
 body.dark .inbox-chip .unreaddot{border-color:#1e3a2d}
-.inbox-nm{font-size:18px;font-weight:700;color:#111;line-height:1.25}
+.inbox-nm{font-size:18px;font-weight:700;color:#111;line-height:1.25;display:flex;align-items:center;gap:5px;min-width:0}
+.inbox-nm>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.inbox-nm>img,.inbox-nm>span{flex-shrink:0}
 .inbox-work{font-size:15px;color:var(--mu-muted);margin-top:2px}
 .inbox-last{font-size:15px;color:var(--mu-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inbox-side{align-self:stretch;flex:none;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding:2px 0}
@@ -1948,7 +1951,7 @@ async function renderProfile(app){
   /* My Reviews row — worker ke apne reviews (existing workerreviews view, peer=me; back -> Profile) */
   +(curMode(me)==='worker'?'<div class="mu-card mu-prof-row" onclick="openMyReviews()"><span class="mu-prof-rowic">⭐</span><b style="flex:1;text-align:left">'+t('myReviews')+'</b><span class="mu-prof-chev">›</span></div>':'')
   /* Help Centre — 🎧 headphone option (4 Dec 2026): tap -> separate Owner chat; ungated, both roles + both modes */
-  +'<div class="mu-card mu-prof-row" onclick="openHelpChat()"><span class="mu-prof-rowic">'+muIc('headphones')+'</span><b style="flex:1;text-align:left">'+t('helpCenterShort')+'</b><span class="mu-prof-chev">›</span></div>'
+  +'<div class="mu-card mu-prof-row" onclick="openHelpChat()"><span class="mu-prof-rowic">'+muIc('headphones')+'</span><b style="flex:1;text-align:left">'+t('helpCenterShort')+'</b>'+(unreadHelpTotal>0?'<span class="mu-help-badge" id="helpBadge">'+unreadHelpTotal+'</span>':'<span class="mu-help-badge" id="helpBadge" style="display:none"></span>')+'<span class="mu-prof-chev">›</span></div>'
   +((IS_APK&&!IS_OWNER)?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
   /* Log Out — ab sirf Profile par (3 Dec 2026); Verification se hata diya gaya */
   +'<div class="mu-prof-bottom"><button class="mu-logout" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'+t('logout')+'</button>'
@@ -2937,6 +2940,7 @@ async function openHelpChat(){
   await ensureOwnerId();
   if(!helpOwnerId){showToast('Owner nahi mila — dobara try karein.');return}
   if(me.id===helpOwnerId){showToast('Owner account se khud ko message nahi bhej sakte.');return}
+  unreadHelpTotal=0;updateHelpBadge(); /* HELP CENTRE BADGE: thread kholte hi badge saaf — server listinbox?help=1 par messages read mark karta hai, agla poll confirm kare ga. */
   peer=helpOwnerId;chatRole=curMode(me);view='helpchat';navPush({rp:'helpchat'});render();
 }
 async function renderHelpChat(app){
@@ -3634,7 +3638,7 @@ async function shutterPress(){
   }catch(e){alert('Camera: '+e.message)}
 }
 /* ---- notifications (app open only — no push; closed-app alerts need a push service) ---- */
-let unreadTotal=0, unreadByPeer={};
+let unreadTotal=0, unreadByPeer={}, unreadHelpTotal=0; /* unreadHelpTotal: Profile Help Center row badge — server /api/unread helpUnread se (9 Dec 2026) */
 function notifySound(){
   /* APK v8: phone ki apni message/notification sound — user ne jo sound SMS/WhatsApp message par set ki hai, wahi bajti hai (native bridge). Link/Chrome par bridge nahi hota to neeche wala in-app beep bajta hai. */
   var nativeMsg=false;
@@ -3655,6 +3659,7 @@ let msgBannerTimer=null, msgBannerPeer=null, msgBannerRole=null;
 let lastOtherBannerKey='', msgBannerMuteUntil=0, _bannerPendingChat=null;
 /* Banner SIRF doosre mode ke message par — role label saath, taaki pata chale kis taraf ka message hai. */
 function showMsgBanner(l){
+  if(helpOwnerId&&l.peerId===helpOwnerId)return; /* HELP CENTRE (9 Dec 2026, user order): help reply par kabhi banner nahi — server bhi rokta hai, ye doosri deewar hai. */
   const b=document.getElementById('msgBanner');if(!b)return;
   msgBannerPeer=l.peerId||null;msgBannerRole=l.role||null;
   const _rl=l.role==='worker'?'👷 Worker':(l.role==='customer'?'🙋 Customer':'');
@@ -3680,6 +3685,14 @@ function updateInboxBadge(){
   b.textContent=unreadTotal>0?String(unreadTotal):'';
   b.style.display=unreadTotal>0?'flex':'none';
 }
+/* HELP CENTRE UNREAD BADGE (9 Dec 2026, user order): Profile Help Center row par laal
+   count badge — server helpUnread se; 0 par chhupa. Profile static HTML hai, is liye
+   seedha DOM update (Inbox badge jaisa); Profile khula na ho to element nahi milta. */
+function updateHelpBadge(){
+  const b=document.getElementById('helpBadge');if(!b)return;
+  b.textContent=unreadHelpTotal>0?String(unreadHelpTotal):'';
+  b.style.display=unreadHelpTotal>0?'inline-flex':'none';
+}
 async function checkUnread(){
   if(!me)return;ensureOwnerId();
   let d;try{d=await api('/api/unread')}catch(e){return}
@@ -3687,6 +3700,9 @@ async function checkUnread(){
   const prev=unreadTotal;unreadTotal=d.total||0;unreadByPeer=d.byPeer||{};
   if(helpOwnerId){var _hoU=((d.byPeer||{})[helpOwnerId+':customer']||0)+((d.byPeer||{})[helpOwnerId+':worker']||0);unreadTotal=Math.max(0,unreadTotal-_hoU);}
   updateInboxBadge();
+  /* HELP CENTRE UNREAD BADGE (9 Dec 2026, user order): server helpUnread (dono roles)
+     Profile Help Center row par laal count badge mein — 5s poll se live update. */
+  unreadHelpTotal=d.helpUnread||0;updateHelpBadge();
   if(unreadTotal>prev&&d.latest){
     const inSameChat=(view==='chat'||view==='helpchat')&&peer===d.latest.peerId&&(!d.latest.role||chatRole===d.latest.role);
     if(!inSameChat)notifySound();

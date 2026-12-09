@@ -640,9 +640,11 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .inbox-search{position:relative;z-index:2;background:#fff;border-radius:999px;padding:12px 18px;margin:12px 16px 14px;box-shadow:0 4px 14px rgba(6,43,31,.14)}
 .inboxcard .inbox-search input{font-size:16px}
 .inbox-search input::placeholder{color:#8a8f8c}
-.inbox-chips{margin:0 16px 14px;gap:10px}
-.inbox-chip{border:1.5px solid #dfe7e1;background:#fff;color:#111;border-radius:999px;padding:10px 22px;font-size:15px;display:inline-flex;align-items:center;gap:8px;position:relative}
+.inbox-chips{margin:0 16px 14px;gap:10px;flex-wrap:nowrap}
+.inbox-chip{border:1.5px solid #dfe7e1;background:#fff;color:#111;border-radius:999px;padding:10px 22px;font-size:15px;display:inline-flex;align-items:center;gap:8px;position:relative;white-space:nowrap}
 .inbox-chip.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc) 55%,var(--mu-pill2));border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(11,122,62,.35)}
+/* INBOX FIX (9 Dec 2026, user 06:13 PKT): All/Unread/Favorites must fit on ONE line at 403px — compact chips on small screens. */
+@media (max-width:480px){.inbox-chips{gap:6px}.inbox-chip{padding:8px 13px;font-size:13px;gap:6px}.inbox-chip svg{width:16px;height:16px}}
 .inboxcard .listitem{background:transparent;border:0;border-bottom:1px solid var(--mu-line);border-radius:0;padding:14px 4px;margin:0 16px;box-shadow:none}
 .inbox-bigtitle{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 20px 0;margin:0 0 4px;font-size:30px;font-weight:800;color:#111}
 .inbox-bigtitle .inbox-bigic{display:flex}
@@ -2828,8 +2830,8 @@ function inboxFiltered(){
     return true});
 }
 function inboxRowHtml(c){
-  const p=c.peer;const _r=chatRoleOf(c);/* CHAT REDESIGN (9 Dec 2026): inbox row shows plain name — NO blue tick, NO Work line (design 2). Tick still shows in chat header/profile. */const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);const _on=!!(inboxPresence&&inboxPresence[p.id]);
-  return '<div class="listitem'+(un?' unread':'')+'" data-peer="'+p.id+'" data-role="'+_r+'" onclick="inboxRowTap(event,\''+p.id+'\',\''+_r+'\')"><div class="row inbox-row"><span class="inbox-avwrap">'+photoHtml(p)+'<span class="presdot'+(_on?' on':'')+'"></span></span><div class="grow"><div class="inbox-nm"><b>'+esc(p.fullName||'')+'</b></div><div class="inbox-last">'+esc(inboxLastText(c))+'</div></div><div class="inbox-side"><span class="inbox-time">'+timeAgo(c.last&&c.last.createdAt)+'</span><span class="inbox-side-b">'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></span></div></div></div>';
+  const p=c.peer;const _r=chatRoleOf(c);const _pw=(_r==='customer'&&p.role==='worker');/* INBOX FIX (9 Dec 2026, user 06:13 PKT): tick + Work line restored in rows — overrides design 2 plain rows. Tick+trade thread-role se, as in old base. */const un=inboxUnByPeer[unKey(p.id,_r)]||0;const fav=inboxIsFav(p.id);const _on=!!(inboxPresence&&inboxPresence[p.id]);const _tu=_pw?((tradeUrdu(p.trade)||'').split(' / ')[0]):'';
+  return '<div class="listitem'+(un?' unread':'')+'" data-peer="'+p.id+'" data-role="'+_r+'" onclick="inboxRowTap(event,\''+p.id+'\',\''+_r+'\')"><div class="row inbox-row"><span class="inbox-avwrap">'+photoHtml(p)+'<span class="presdot'+(_on?' on':'')+'"></span></span><div class="grow"><div class="inbox-nm">'+nameHtml(p,_pw?'worker':'customer')+'</div>'+(_pw?'<div class="inbox-work">Work: '+esc(p.trade)+(_tu?' ('+esc(_tu)+')':'')+'</div>':'')+'<div class="inbox-last">'+esc(inboxLastText(c))+'</div></div><div class="inbox-side"><span class="inbox-time">'+timeAgo(c.last&&c.last.createdAt)+'</span><span class="inbox-side-b">'+(un?'<span class="badge">'+un+'</span>':'')+'<button class="favstar'+(fav?' on':'')+'" title="★" onclick="toggleFav(event,\''+p.id+'\')">'+(fav?'★':'☆')+'</button></span></div></div></div>';
 }
 function inboxListHtml(){
   var list=inboxFiltered();

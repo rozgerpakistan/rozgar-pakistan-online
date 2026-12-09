@@ -1874,7 +1874,7 @@ function signupEmailChanged(){
   const v=(document.getElementById('vEmail')||{}).value||'';
   if(v.trim().toLowerCase()===(otpEmail||'').trim().toLowerCase())return;
   otpVerifiedFlag=false;const vi=document.getElementById('vOtp');if(vi){vi.disabled=false;vi.value='';}
-  fieldErr('eVOtp','');
+  fieldErr('eVOtp','');fieldErr('eVEmail','');
   const b=document.getElementById('otpSendBtn'),box=document.getElementById('otpTimerBox');
   if(b){b.style.display='';b.textContent=t('sendOtpShort');b.disabled=false}
   if(box)box.style.display='none';clearInterval(otpTimer);
@@ -1887,7 +1887,7 @@ async function sendOtp(){
   // Sign-up form (logged out, me==null): purpose 'signup' — server registered email par code bhejne se pehle hi 'Already Use' dega. Verify form (logged in) purpose NAHI bhejta, taake apni khud ki email dobara verify ho sake.
   const r=await api('/api/sendotpcode',me?{email}:{email,purpose:'signup'});
   if(btn)btn.disabled=false;
-  if(!r.ok){fieldErr('eVOtp',r.error&&r.error.includes('provider')?t('noProvider'):r.error);return}
+  if(!r.ok){if(r.error===t('alreadyUse')){fieldErr('eVEmail',r.error);fieldErr('eVOtp','');}else fieldErr('eVOtp',r.error&&r.error.includes('provider')?t('noProvider'):r.error);return}
   fieldErr('eVOtp',t('sentOtp'));startOtpTimer();
 }
 // OTP: green Send button is replaced in place by a white 60-sec countdown box; when it ends the green Resend button returns. Code stays valid 20 min server-side.

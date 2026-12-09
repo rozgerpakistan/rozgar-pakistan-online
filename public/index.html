@@ -503,20 +503,47 @@ body.dark .listitem{border-color:#2c4a3a}
 .mu-help-badge{background:var(--red);color:#fff;border-radius:12px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:13px;font-weight:700}
 .pendbadge{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:#fef3c7;color:#92400e;border:1px solid #fbbf24;vertical-align:middle;white-space:nowrap}
 .namestatus{font-size:13px;font-weight:700;color:#b45309;white-space:nowrap;vertical-align:middle}
-.pend2head{background:linear-gradient(135deg,#0b7a3e,#128a4c);color:#fff;padding:18px 16px 14px;text-align:center}
-.pend2clock{font-size:38px;line-height:1}
-.pend2head h2{font-size:20px;margin:4px 0 0;color:#fff}
-.pend2urdu{font-size:14px;opacity:.92;margin-top:2px}
-.pend2steps{margin-top:16px}
-.pend2step{display:flex;gap:10px;padding:9px 2px;align-items:flex-start}
-.pend2dot{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;background:#0b7a3e}
+.pend2head{position:relative;background:linear-gradient(160deg,#2fbf62 0%,#0f9d4e 35%,#0b7a3e 70%,#086636 100%);color:#fff;padding:30px 16px 24px;text-align:center;overflow:hidden}
+.pend2head::before{content:"";position:absolute;left:0;right:0;top:0;height:78px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H560 V34 C440,78 340,8 220,44 C130,72 50,60 0,30 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,0 H560 V18 C420,58 300,0 180,30 C100,52 40,44 0,18 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;pointer-events:none}
+.pend2head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 44' preserveAspectRatio='none'%3E%3Cpath d='M0,44 H560 V12 C400,38 260,0 140,16 C70,28 30,24 0,12 Z' fill='%238ed0a8' fill-opacity='.9'/%3E%3Cpath d='M0,44 H560 V22 C400,44 260,10 140,26 C70,38 30,34 0,22 Z' fill='%23ffffff'/%3E%3C/svg%3E");background-size:100% 100%;pointer-events:none}
+.pend2head>*{position:relative;z-index:1}
+.pend2clock{line-height:1}
+.pend2clock svg{width:46px;height:46px;display:block;margin:0 auto}
+.pend2head h2{font-size:27px;margin:10px 0 0;color:#fff}
+.pend2urdu{font-size:15px;opacity:.95;margin-top:4px}
+.pend2steps{margin-top:18px}
+.pend2step{position:relative;display:flex;gap:10px;padding:4px 2px;align-items:flex-start}
+.pend2tx{flex:1;min-width:0}
+.pend2step:not(:last-child)::before{content:"";position:absolute;left:19px;top:38px;bottom:-4px;width:2px;background:#e4e7ec}
+.pend2step:not(:last-child) .pend2tx{border-bottom:1px solid #e9edf1;padding-bottom:6px}
+.pend2dot{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#fff;background:#0b7a3e}
 .pend2dot.now{background:#f59e0b}
 .pend2dot.todo{background:#d0d5dd;color:#667085}
-.pend2step b{font-size:14.5px;display:block;color:#111}
-.pend2step span{font-size:12.5px;color:#667085}
-.pend2bar{height:8px;background:#e4e7ec;border-radius:10px;overflow:hidden;margin:12px 2px 4px}
-.pend2bar i{display:block;height:100%;width:66%;background:linear-gradient(90deg,#0b7a3e,#f59e0b);border-radius:10px}
-.pend2barlbl{font-size:12px;color:#667085;text-align:center}
+.pend2step b{font-size:18px;line-height:1.25;display:block;color:#111}
+.pend2step span{font-size:12px;line-height:1.25;color:#667085}
+.pend2bar{height:14px;background:#e4e7ec;border-radius:10px;overflow:hidden;margin:4px 2px 0}
+.pend2bar i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#0b7a3e,#f59e0b);border-radius:10px}
+.pend2barlbl{display:table;margin:4px auto 0;background:#d9f2e3;color:#0b7a3e;font-weight:700;font-size:15px;padding:7px 18px;border-radius:999px}
+.pend2card{border-radius:24px}
+.pend2card .subbox{position:relative;overflow:hidden;background:linear-gradient(135deg,#e8f8ec,#cdeed6);border:2px solid #0b7a3e;border-radius:20px;padding:16px;margin-top:10px}
+.pend2card .subbox .subt{font-size:24px;color:#0b7a3e}
+.pend2card .subbox .subs{font-size:18px;color:#222;font-weight:700}
+.pend2del{margin-top:4px}
+.pend2del a{font-weight:800!important;font-size:18px!important}
+.pend2del a::before{content:"";display:inline-block;width:18px;height:18px;margin-right:6px;vertical-align:-3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d92d20' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'/%3E%3C/svg%3E") center/contain no-repeat}
+.pend2del>div>div{font-size:15px!important;color:#555!important;margin-top:6px!important}
+.pend2page{flex:1 0 auto;background:#fff;position:relative;margin:-4px 0 0}
+.pend2verifypage{background:#fff;min-height:100dvh;position:relative}
+.pend2verifypage::after{content:"";position:absolute;left:0;right:0;bottom:92px;height:96px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 96' preserveAspectRatio='none'%3E%3Cpath d='M0,96 H560 V62 C440,18 340,88 220,52 C130,24 50,36 0,66 Z' fill='%23bfe8cc' fill-opacity='.55'/%3E%3Cpath d='M0,96 H560 V78 C420,38 300,96 180,66 C100,44 40,52 0,78 Z' fill='%23d8f2df' fill-opacity='.6'/%3E%3C/svg%3E");background-size:100% 100%;pointer-events:none}
+.pend2page .card{position:relative;z-index:1}
+body.dark .pend2step:not(:last-child)::before{background:#2c4a3a}
+body.dark .pend2step:not(:last-child) .pend2tx{border-color:#2c4a3a}
+body.dark .pend2barlbl{background:#1d4a34;color:#a9e2bd}
+body.dark .pend2card .subbox{background:linear-gradient(135deg,#1d4a34,#16382a);border-color:#2f7a4e}
+body.dark .pend2card .subbox .subt{color:#eef6f1}
+body.dark .pend2card .subbox .subs{color:#a9c4b2}
+body.dark .pend2del>div>div{color:#a9c4b2!important}
+body.dark .pend2page{background:#122b21}
 body.dark .pend2step b{color:#eef6f1}
 body.dark .pend2step span,body.dark .pend2barlbl{color:#a9c4b4}
 body.dark .pend2dot.todo{background:#2c4a3a;color:#a9c4b4}
@@ -610,13 +637,15 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .mu-bell-dot{position:absolute;top:4px;right:5px;width:12px;height:12px;border-radius:50%;background:#e5484d;border:2px solid #0a4d1e}
 .mu-home-langwrap{position:relative;z-index:2;display:flex;justify-content:center;margin:-32px 0 4px}
 .mu-home-langwrap .mu-lp-globe{font-size:18px;display:flex;align-items:center;justify-content:center}
-.mu-home-profile{margin-top:14px}
-.mu-home-prow{display:flex;gap:14px;align-items:flex-start}
+.mu-home-profile{margin-top:14px;padding-left:12px;padding-right:12px}
+.mu-home-prow{display:flex;gap:10px;align-items:flex-start}
 .mu-home-dp{flex:none}
 .mu-home-dp .avatar{border:3px solid #12a150}
 .mu-home-dp .cam{background:#12a150;color:#fff;border:2px solid #fff;font-size:14px}
 .mu-home-pinfo{flex:1;min-width:0}
-.mu-home-name2{font-size:21px;font-weight:800;color:#111;line-height:1.25}
+.mu-home-name2{font-size:17px;font-weight:800;color:#111;line-height:1.25;display:flex;align-items:center;gap:6px}
+.mu-home-name2 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu-home-name2 .namestatus,.mu-home-name2 img{flex:none}
 .mu-trade-pill{display:inline-block;background:#dcf2e3;color:#0b3d2e;border:1px solid #bfe3cf;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;margin:8px 0 6px}
 .mu-home-loc{font-size:14px;color:#333;margin-top:2px}
 .mu-home-contact{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:12px;font-size:14px;color:#111}
@@ -743,7 +772,7 @@ body.dark .inbox-side .favstar.on{color:#f5b301}
 .abouthead svg{width:18px;height:18px;vertical-align:-3px}
 .mu-prof .small{color:#555}
 .mu-prof-notick{display:flex;align-items:center;justify-content:center;gap:10px;background:#dcf2e3;border-radius:999px;padding:12px 18px;margin:12px 0 6px;font-size:17px;color:#0b3d2e;text-align:center}
-.mu-prof-bio{display:flex;align-items:center;gap:12px;background:#e8f8ec;border-radius:20px;padding:16px;margin:14px 0;cursor:pointer;text-align:left}
+.mu-prof-bio{display:flex;align-items:center;gap:12px;background:#e8f8ec;border:1.5px solid #9edbb3;border-radius:20px;padding:16px;margin:14px 0;cursor:pointer;text-align:left}
 /* EDIT BIO REDESIGN (9 Dec 2026, locked design 7): green Back pill, pencil circle, waves top/bottom, green Save + grey Back. */
 .bioedit-card{position:relative;background:#fff;border-radius:28px;padding:30px 22px 34px;margin:28px 0 0;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .bioedit-card>*{position:relative;z-index:1}
@@ -764,12 +793,15 @@ body.dark .inbox-side .favstar.on{color:#f5b301}
 .mu-prof-bioic{font-size:34px;line-height:1;flex:none}
 .mu-prof-biotx{margin-top:2px;font-size:15px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mu-prof-pencil{flex:none;font-size:20px}
-.mu-prof .postrow{background:#fff;border:0;border-radius:20px;padding:12px 14px;margin:12px 0;box-shadow:var(--mu-shadow)}
+.mu-prof .postrow{background:#fff;border:1.5px solid #9edbb3;border-radius:20px;padding:12px 14px;margin:12px 0;box-shadow:var(--mu-shadow)}
 .mu-prof .postrow .postph{font-size:18px}
 .mu-prof-posts{display:flex;gap:12px;align-items:flex-start;text-align:left}
 .mu-prof-posts b{font-size:19px;color:#111}
 .mu-prof-row{display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}
 .mu-prof .mu-card.mu-prof-row{padding-top:12px;padding-bottom:12px}
+/* PROFILE GREEN LINE (9 Dec 2026, user order): light green border around the five Profile boxes (Bio, postrow, My Work Posts, My Reviews, Help Center) — sampled #9edbb3 from his screenshot. */
+.mu-prof .mu-card.mu-prof-posts,.mu-prof .mu-card.mu-prof-row{border:1.5px solid #9edbb3}
+body.dark .mu-prof-bio,body.dark .mu-prof .postrow,body.dark .mu-prof .mu-card.mu-prof-posts,body.dark .mu-prof .mu-card.mu-prof-row{border-color:#3d7a4d}
 .mu-prof-row b{font-size:19px;color:#111}
 .mu-prof-rowic{font-size:30px;line-height:1;flex:none}
 .mu-prof-chev{color:#888;font-size:22px;flex:none}
@@ -1604,19 +1636,19 @@ async function saveCustomerEdit(){
 }
 function renderPendingCard(app){
   const sub=me.verifySubmittedAt?fmtSubmitTime(me.verifySubmittedAt):'';
-  app.innerHTML='<div class="card" style="padding:0;overflow:hidden">'
-  +'<div class="pend2head"><div class="pend2clock">🕐</div><h2>'+t('verPendTitle')+'</h2><div class="pend2urdu">'+t('verPendUrdu')+'</div></div>'
-  +'<div style="padding:0 14px 16px">'
+  app.innerHTML='<div class="pend2page"><div class="card pend2card" style="padding:0;overflow:hidden">'
+  +'<div class="pend2head"><div class="pend2clock"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22.5" fill="#fff" stroke="#0b7a3e" stroke-width="2"/><circle cx="24" cy="24" r="17.5" fill="none" stroke="#0b7a3e" stroke-width="2.5" stroke-dasharray="0.1 9.06" stroke-linecap="round"/><path d="M24 15 V24 L30.5 28.5" fill="none" stroke="#0b7a3e" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="24" r="1.8" fill="#0b7a3e"/></svg></div><h2>'+t('verPendTitle')+'</h2><div class="pend2urdu">'+t('verPendUrdu')+'</div></div>'
+  +'<div style="padding:0 12px 16px">'
   +'<div class="pend2steps">'
-  +'<div class="pend2step"><div class="pend2dot">✓</div><div><b>'+t('verPendStep1')+'</b><span>CNIC Front, CNIC Back, Face Photo'+(sub?' — '+sub:'')+'</span></div></div>'
-  +'<div class="pend2step"><div class="pend2dot now">2</div><div><b>'+t('verPendStep2')+'</b><span>'+t('verPendStep2Sub')+'</span></div></div>'
-  +'<div class="pend2step"><div class="pend2dot todo">3</div><div><b>'+t('verPendStep3')+'</b><span>'+t('verPendStep3Sub')+'</span></div></div>'
+  +'<div class="pend2step"><div class="pend2dot">✓</div><div class="pend2tx"><b>'+t('verPendStep1')+'</b><span>CNIC Front, CNIC Back, Face Photo'+(sub?' — '+sub:'')+'</span></div></div>'
+  +'<div class="pend2step"><div class="pend2dot now">2</div><div class="pend2tx"><b>'+t('verPendStep2')+'</b><span>'+t('verPendStep2Sub')+'</span></div></div>'
+  +'<div class="pend2step"><div class="pend2dot todo">3</div><div class="pend2tx"><b>'+t('verPendStep3')+'</b><span>'+t('verPendStep3Sub')+'</span></div></div>'
   +'</div>'
   +'<div class="pend2bar"><i></i></div><div class="pend2barlbl">'+t('verPendBar')+'</div>'
-  +'<p class="small" style="text-align:center;margin-top:12px">'+t('verPendWait')+'</p>'
+  +'<p class="small" style="text-align:center;margin-top:4px;padding:0 10px;font-size:15px">'+t('verPendWait')+'</p>'
   +subBoxHTML()
-  +selfDeleteLinkHTML()
-  +'</div></div>';
+  +'<div class="pend2del">'+selfDeleteLinkHTML()+'</div>'
+  +'</div></div></div>';
 }
 function renderRejectedCard(app){
   app.innerHTML='<div class="card"><div class="rejcard"><div class="rejtitle">❌ '+t('verRejectedTitle')+'</div>'
@@ -1636,7 +1668,7 @@ function renderVerify(app){
   /* WORKER VISIBILITY (7 Dec 2026): segmented Public/Private — user's own demo, same-to-same. Only verified workers IN WORKER MODE; a worker in Customer mode never sees it (9 Dec 2026). */
   if(me&&me.role==='worker'&&me.verified&&curMode(me)==='worker')app.innerHTML=visibilityToggleHTML()+app.innerHTML;
   /* SECURITY SPACING (7 Dec 2026): green margin above + below the Security card. STRIP-READY: delete this wrapper line + the .verify-page CSS rule to revert. */
-  app.innerHTML='<div class="verify-page">'+app.innerHTML+'</div>';
+  app.innerHTML='<div class="verify-page'+((isW&&me&&me.verifyPending)?' pend2verifypage':'')+'">'+app.innerHTML+'</div>';
 }
 /* WORKER VISIBILITY (7 Dec 2026): segmented Public/Private toggle — user's own demo screenshot, same-to-same: selected half green (app green), unselected half white with dark text. */
 function visibilityToggleHTML(){

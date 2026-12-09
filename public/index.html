@@ -648,7 +648,10 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .inbox-chip.on{background:linear-gradient(160deg,var(--mu-pill1),var(--acc) 55%,var(--mu-pill2));border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(11,122,62,.35)}
 /* INBOX FIX (9 Dec 2026, user 06:13 PKT): All/Unread/Favorites must fit on ONE line at 403px — compact chips on small screens. */
 @media (max-width:480px){.inbox-chips{gap:6px}.inbox-chip{padding:8px 13px;font-size:13px;gap:6px}.inbox-chip svg{width:16px;height:16px}}
-.inboxcard .listitem{background:transparent;border:0;border-bottom:1px solid var(--mu-line);border-radius:0;padding:14px 4px;margin:0 16px;box-shadow:none}
+.inboxcard .listitem{background:transparent;border:0;border-bottom:1px solid var(--mu-line);border-radius:0;padding:14px 2px;margin:0 2px;box-shadow:none}
+/* INBOX NAME FULL (9 Dec 2026, user 07:01 PKT): naam poora dikhe + tick chipka rahe — box thoda bada: card padding 16->6px (header margin usi hisaab se), row margin 8->2px. */
+.inboxcard{padding-left:6px;padding-right:6px}
+.inboxcard .inbox-head{margin-left:-6px;margin-right:-6px}
 .inbox-bigtitle{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 20px 0;margin:0 0 4px;font-size:30px;font-weight:800;color:#111}
 .inbox-bigtitle .inbox-bigic{display:flex}
 .inbox-bigtitle .inbox-bigic svg{display:block}
@@ -658,8 +661,8 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .inbox-avwrap .avatar{width:56px;height:56px;flex:none}
 .presdot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#9aa0a6;border:2px solid #fff;z-index:2}
 .presdot.on{background:#22c55e}
-.inbox-row{gap:14px}
-.inboxcard .listitem.unread{background:#e7f7ee;border-radius:16px;border-bottom-color:transparent;padding:14px 12px;margin:0 8px}
+.inbox-row{gap:8px}
+.inboxcard .listitem.unread{background:#e7f7ee;border-radius:16px;border-bottom-color:transparent;padding:14px 6px;margin:0 2px}
 .inbox-side .badge{background:#0b9e4b;min-width:22px;height:22px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-size:13px}
 .inbox-chip .unreaddot{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:#0b9e4b;border:2px solid #fff}
 body.dark .inbox-bigtitle{color:#eef6f1}
@@ -667,7 +670,7 @@ body.dark .inboxcard .listitem.unread{background:#14532d}
 body.dark .inboxcard .listitem{border-color:#2c4a3a}
 body.dark .presdot{border-color:#0e241b}
 body.dark .inbox-chip .unreaddot{border-color:#1e3a2d}
-.inbox-nm{font-size:18px;font-weight:700;color:#111;line-height:1.25;display:flex;align-items:center;gap:5px;min-width:0}
+.inbox-nm{font-size:18px;font-weight:700;color:#111;line-height:1.25;display:flex;align-items:center;gap:4px;min-width:0}
 .inbox-nm>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .inbox-nm>img,.inbox-nm>span{flex-shrink:0}
 .inbox-work{font-size:15px;color:var(--mu-muted);margin-top:2px}

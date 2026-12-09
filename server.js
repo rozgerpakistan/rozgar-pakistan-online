@@ -228,7 +228,7 @@ async function sendEmailSmtp(to, subject, text, html) {
     return true;
   } catch (e) { console.log('[SMTP fail]', e && e.message); return false; }
 }
-// OTP email ka HTML hissa — inline CSS + Rozgar logo (9 Dec 2026: profile-photo route fail ho gaya, is liye logo email ke ANDAR — logo-icon.png, live URL, white background par saaf).
+// OTP email ka HTML hissa — sirf inline CSS, koi bahar ki tasveer/link nahi.
 // Plain-text hissa HTML jaisa hi hai (multipart: text + html dono jate hain) —
 // kuch spam filter HTML-only mail ko zyada shak se dekhte hain, is liye text part poora hai.
 function otpEmailText(code) {
@@ -238,7 +238,7 @@ function otpEmailHtml(code) {
   return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">'
     + '<div style="max-width:480px;margin:0 auto;padding:24px 16px;">'
     + '<div style="background:#ffffff;border-radius:12px;padding:32px 24px;text-align:center;">'
-    + '<img src="https://l7kbeb87crzb-production-6xegkmvw.us-central1.suga.run/logo-icon.png" width="84" height="84" alt="Rozgar Pakistan" style="display:block;margin:0 auto 12px;">'
+    + '<div style="font-size:24px;font-weight:bold;color:#1b5e20;">Rozgar Pakistan</div>'
     + '<div style="margin:8px 0 20px;font-size:15px;color:#555555;">Aap ka verification code</div>'
     + '<div style="font-size:40px;font-weight:bold;letter-spacing:8px;color:#111111;background:#f0f7f0;border:1px dashed #1b5e20;border-radius:10px;padding:14px 8px;">' + code + '</div>'
     + '<div style="margin:20px 0 8px;font-size:15px;color:#333333;">Ye code 20 minute tak valid hai.</div>'

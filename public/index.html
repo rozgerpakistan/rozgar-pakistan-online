@@ -496,11 +496,6 @@ body.dark .rolebox.on{background:#1d4a34}
 .wa-callans .ans{width:76px;height:76px;border-radius:50%;border:0;font-size:32px;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center}
 .wa-callans .ans.green{background:#25d366}.wa-callans .ans.red{background:var(--red)}
 .callminbar{position:fixed;top:0;left:0;right:0;z-index:99;background:#0b7a3e;color:#fff;padding:11px 14px;display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:14px}
-.callmenuwrap{position:relative;margin-left:auto;display:flex;align-items:center;flex:none}
-.callmenu{position:absolute;top:52px;right:0;background:#fff;color:#111;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:20;min-width:170px;overflow:hidden}
-.callmenu button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;padding:13px 14px;font-size:15px;text-align:left;cursor:pointer;color:#111}
-.callmenu button:active{background:#f0f0f0}
-.wa-callbtn .carot{font-size:11px;line-height:1}
 #miniToast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:300;display:none;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:90vw;text-align:center}
 .tick-blue{color:#53bdeb;font-weight:700}.tick-grey{color:#8696a0;font-weight:700}.wa-tick{display:inline-block;vertical-align:-2px}.tick-clock{display:inline-block;vertical-align:-2px;color:#667781}
 .notifbar{position:fixed;bottom:70px;left:12px;right:12px;z-index:150;background:#fff;color:#111;border-radius:14px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,.35);border:1px solid #ddd}
@@ -961,7 +956,7 @@ let homeStatsReady=false; // AUTH COUNTERS (8 Dec 2026): true once a REAL count 
 /* CALLS RESTORED 10 Dec 2026 (user order) — calls wapas ON. 3 Dec 2026 ko band hue the, code LOCKED rakha tha.
    Server.js mein bhi CALLS_ENABLED=true zaroori hai (parent karega — is file mein sirf client flag). */
 var CALLS_ENABLED=true;
-let callState=null, callTimer=null, callSecs=0, callTimerRunning=false, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false;
+let callState=null, callTimer=null, callSecs=0, callTimerRunning=false, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false; let startingCall=false; /* double-tap guard: set BEFORE first await in startCall */
 let rtcPc=null, rtcSigIv=null, rtcSeenIdx=-1, rtcPendingIce=[], rtcRole=null, callAudio=null; /* WebRTC real call voice: peer connection + signal poll + remote audio */
 let spkOnBeforeCall=null; /* caller earpiece rule: dial se pehle wali speaker setting, call khatam par wapas */
 let deviceId=localStorage.getItem('rp_device')||'';
@@ -3272,7 +3267,7 @@ function chatHeadHtml(p,online,modeOv){
   if(ownerChatMode&&ownerHelpMode){_hn=esc(p.fullName||'');var _hr=(ownerHelpPeer&&ownerHelpPeer.role)||curMode(p);var _hm=(ownerHelpPeer&&ownerHelpPeer.mobile)||'';_hs=(_hr==='worker'?t('worker'):t('customer'))+(_hm?' • '+_hm:'');}
   if(_showPriv)_hs='🔒 Account Private';
   var _st=(ownerChatMode&&ownerHelpMode)?_hs:(_showPriv?_hs:(online?'<span class="onlinedot"></span>':'')+_hs);
-  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+_hn+'</div><div class="wa-status" id=\"chatPeerStatus\">'+_st+'</div></div><div class="callmenuwrap"><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'<span class="carot">▼</span></button><div id="callMenu" class="callmenu" style="display:none"><button onclick="callMenuVoice()">📞 '+t('voiceCall')+'</button></div></div><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
+  return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+_hn+'</div><div class="wa-status" id=\"chatPeerStatus\">'+_st+'</div></div><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'</button><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 /* SHARED Owner text-only composer (bad-review / report / headphone flows): text + Send only — NO mic, NO attach, NO camera, NO location, NO emoji. */
 function ownerTextOnlyComposer(){return '<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.keyCode===13)sendMsg()"></div><button class="micbtn" id="ownerSendBtn" title="'+t('send')+'" onclick="sendMsg()" style="background:#1d7a44;display:flex;align-items:center;justify-content:center">'+WA_SVG.send+'</button></div>'}
@@ -4099,6 +4094,8 @@ function ringStart(kind){
       if(window.AndroidVoice&&window.AndroidVoice.playRingtone){
         window.AndroidVoice.playRingtone();
         ringAudio={kind:kind,native:true};
+        /* VIBRATION stays for INCOMING/callee (user order 10 Dec ~05:34 PKT): callee gets
+           ringtone + vibration. Caller side never vibrates — see fallback path below. */
         if(navigator.vibrate){try{navigator.vibrate([600,400,600,400])}catch(e){}ringAudio.vib=setInterval(()=>{try{navigator.vibrate([600,400,600,400])}catch(e){}},2200)}
         return;
       }
@@ -4125,12 +4122,13 @@ function ringStart(kind){
     if(ctx.state==='suspended'&&ctx.resume)ctx.resume();
     if(loopEl.paused){try{loopEl.play().catch(()=>{})}catch(e){}}
   },500);
-  if(navigator.vibrate){try{navigator.vibrate([600,400,600,400])}catch(e){}ringAudio.vib=setInterval(()=>{try{navigator.vibrate([600,400,600,400])}catch(e){}},2200)}
+  /* VIBRATION (10 Dec ~05:34 PKT, user order): ONLY on incoming/callee — ringtone + vibration.
+     Caller (kind 'normal'/'offline', the 'tuu tuu' ringback) gets ringtone ONLY, never vibrates. */
+  if(kind==='incoming'&&navigator.vibrate){try{navigator.vibrate([600,400,600,400])}catch(e){}ringAudio.vib=setInterval(()=>{try{navigator.vibrate([600,400,600,400])}catch(e){}},2200)}
 }catch(e){}}
 function ringStop(){try{if(window.AndroidVoice&&window.AndroidVoice.stopRingtone)window.AndroidVoice.stopRingtone()}catch(e){}if(ringAudio){clearInterval(ringAudio.iv);if(ringAudio.vib)clearInterval(ringAudio.vib);try{if(navigator.vibrate)navigator.vibrate(0)}catch(e){}if(ringAudio.el){try{ringAudio.el.pause()}catch(e){}try{ringAudio.el.srcObject=null}catch(e){}try{ringAudio.el.remove()}catch(e){}}if(ringAudio.loopEl){try{ringAudio.loopEl.pause()}catch(e){}try{ringAudio.loopEl.remove()}catch(e){}}try{ringAudio.ctx.close()}catch(e){}ringAudio=null}}
 /* Browsers block sound until the user taps once: if a ring is already playing, any tap resumes it. */
 document.addEventListener('pointerdown',()=>{if(ringAudio){if(ringAudio.ctx&&ringAudio.ctx.resume)ringAudio.ctx.resume();if(ringAudio.el&&!spkOn)ringAudio.el.play().catch(()=>{})}if(callAudio&&callAudio.paused){callAudio.play().catch(()=>{})}},{passive:true});
-document.addEventListener('click',e=>{const m=document.getElementById('callMenu');if(m&&m.style.display!=='none'&&!(e.target&&e.target.closest&&e.target.closest('.callmenuwrap')))m.style.display='none'});
 function personSVG(){return '<svg viewBox="0 0 24 24" fill="#6b5ce7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6z"/></svg>'}
 function spkSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>'}
 function micSVG(){return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z"/></svg>'}
@@ -4169,10 +4167,11 @@ function renderCallOverlay(){
 }
 function minimiseCall(){if(!callState)return;callMinimised=true;renderCallOverlay()}
 function restoreCall(){if(!callState)return;callMinimised=false;renderCallOverlay()}
-function headerCallBtn(e){if(e&&e.stopPropagation)e.stopPropagation();if(callState){restoreCall();return}const m=document.getElementById('callMenu');if(m)m.style.display=m.style.display==='none'?'block':'none'}
-function callMenuVoice(){closeReactPopup();const m=document.getElementById('callMenu');if(m)m.style.display='none';startCall()}
+/* DIRECT CALL (10 Dec 2026, user order): no arrow, no menu — one tap on the phone icon
+   starts the call at once. Call already active -> restore its overlay (as before). */
+function headerCallBtn(e){if(e&&e.stopPropagation)e.stopPropagation();if(callState){restoreCall();return}startCall()}
 let toastTimer=null;
-function showToast(msg){const el=document.getElementById('miniToast');if(!el){alert(msg);return}el.textContent=msg;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.display='none'},2500)}
+function showToast(msg){let el=document.getElementById('miniToast');if(!el){el=document.createElement('div');el.id='miniToast';document.body.appendChild(el)}el.textContent=msg;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.display='none'},2500)}
 function startCallTimer(){callSecs=0;callTimerRunning=true;clearInterval(callTimer);updateCallTimerUI();callTimer=setInterval(()=>{callSecs++;updateCallTimerUI()},1000)}
 /* ================= WebRTC REAL call voice (2 Dec 2026) =================
    Dono taraf real two-way awaaz: RTCPeerConnection dono sides, mic dono sides.
@@ -4282,12 +4281,14 @@ function stopRtc(){
 }
 async function startCall(){
   if(!CALLS_ENABLED){showToast('Calls band hain — voice message ya text message karein.');return}
-  if(!peer||callState)return;
+  if(!peer||callState||startingCall)return;
   if(isOffline){showToast('Internet nahi hai — call nahi ho sakti • No internet — cannot call');return}
+  startingCall=true;
   const pres=await api('/api/getpresence?ids='+peer).catch(()=>({presence:[]}));
   const online=!!(pres.presence&&pres.presence[0]&&pres.presence[0].online);
   const r=await api('/api/startcall',{toId:peer});
-  if(!r.ok){alert(r.error||'');return}
+  if(!r.ok){startingCall=false;showToast(r.error||'');return}
+  startingCall=false;
   callState={id:r.call.id,role:'caller'};
   callModeCur='caller';callMinimised=false;
   callStatusTxt=online?t('ringing'):t('calling');
@@ -4315,7 +4316,7 @@ async function answerCall(accept){
   }else{endCallUI();if(view==='chat')render()}
 }
 async function endCall(){if(!callState)return;ringStop();await api('/api/endcallsignal',{callId:callState.id});endCallUI();if(view==='chat')render()}
-function endCallUI(){stopRtc();if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callTimerRunning=false;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
+function endCallUI(){startingCall=false;stopRtc();if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callTimerRunning=false;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
 function startIncomingPoll(){clearInterval(incomingPoll);incomingPoll=setInterval(async()=>{if(!callState)return clearInterval(incomingPoll);const st=await api('/api/pollcall?callId='+callState.id).catch(()=>null);if(!st)return;if(st.state==='ended'||st.state==='missed'||st.state==='noanswer'||st.state==='none'){clearInterval(incomingPoll);endCallUI();if(view==='chat')render()}},2000)}
 function toggleMute(){micOn=!micOn;const b=document.getElementById('muteBtn');if(b){b.classList.toggle('muted',!micOn);const c=b.querySelector('.c');if(c)c.innerHTML=micOn?micSVG():micOffSVG()}if(micStream)micStream.getAudioTracks().forEach(x=>x.enabled=micOn)}
 function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b){b.classList.toggle('on',spkOn)}if(voiceAudio){try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{voiceAudio.volume=spkOn?1:0.6}catch(e){}}if(callAudio){try{if(callAudio.setSinkId)callAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{callAudio.volume=1}catch(e){}}applyRingSink()}
@@ -4397,7 +4398,8 @@ function showUpdScreen(v){if(updScreenShown)return;updVer=v;var s=document.getEl
 function hideUpdScreen(){var s=document.getElementById('updScreen');if(s)s.style.display='none';updScreenShown=false}
 async function doUpdScreenUpdate(){var b=document.getElementById('updScreenBtn');if(b){b.disabled=true;b.textContent=t('updDoing')}try{const r=await withTimeout(fetch('/api/version?_='+Date.now(),{cache:'no-store'}),8000);const d=await r.json();if(!d||!d.v)throw new Error('no version');try{localStorage.setItem('rp_appver',String(d.v))}catch(e){}var q=new URLSearchParams(location.search);q.set('upd',String(d.v));location.href=location.origin+location.pathname+'?'+q.toString()}catch(e){hideUpdScreen();checkUpdate(false)}}
 function doAppUpdate(){try{localStorage.setItem('rp_appver',updVer)}catch(e){}location.href=location.origin+location.pathname+'?upd='+encodeURIComponent(updVer)}
-async function checkUpdate(fromBoot){try{const r=await fetch('/api/version?_='+Date.now(),{cache:'no-store'});const d=await r.json();if(!d||!d.v)return;const cur=String(d.v);let old='';try{old=localStorage.getItem('rp_appver')||''}catch(e){}if(!old){try{localStorage.setItem('rp_appver',cur)}catch(e){}return}if(old!==cur){if(fromBoot)showUpdScreen(cur);else showUpdBar(cur)}}catch(e){}}
+/* STALE-VERSION FIX (10 Dec 2026, stage-call-fixes-v2-a): a version change detected while the app is open used to show only the thin dismissible #updBar (60s interval + reconnect call checkUpdate(false)) — the bar sits at the top of the document and scrolls away inside a chat, so the user never saw it and old code kept running. Now ANY detected change (boot, 60s interval, foreground return) shows the full-screen #updScreen splash; the user taps Update and the page reloads. No silent auto-reload. showUpdBar stays defined but is no longer called from checkUpdate. */
+async function checkUpdate(fromBoot){try{const r=await fetch('/api/version?_='+Date.now(),{cache:'no-store'});const d=await r.json();if(!d||!d.v)return;const cur=String(d.v);let old='';try{old=localStorage.getItem('rp_appver')||''}catch(e){}if(!old){try{localStorage.setItem('rp_appver',cur)}catch(e){}return}if(old!==cur){showUpdScreen(cur)}}catch(e){}}
 setInterval(function(){checkUpdate(false)},60000);
 /* Pull-to-refresh: sirf CURRENT page ko usi jagah refresh karein — reload nahi,
    koi aur page/chat nahi khulta. Home->Home, Inbox->Inbox, chat->usi chat, Profile->Profile. */

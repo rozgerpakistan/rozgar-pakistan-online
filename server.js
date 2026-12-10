@@ -163,15 +163,17 @@ function isOnlineProfile(p) { return !!p && p.lastSeen > 0 && now() - p.lastSeen
 // mode kabhi role nahi badalta — role wahi rehta hai jo sign-up / verification se bana.
 function curMode(p) { if (!p) return 'customer'; if (p.mode === 'worker') return 'worker'; if (p.mode === 'customer') return 'customer'; return p.role === 'worker' ? 'worker' : 'customer'; }
 // INBOX SEPARATION BY ROLE (3 Dec 2026; banner/push rule 7 Dec 2026 se badla): har message/call par dono taraf ka mode save hota hai —
-// sender ka mode (fromRole) aur recipient ka mode (toRole) bhejte waqt ka. Inbox list aur unread
+// sender ka mode (fromRole) aur recipient ka mode (toMode) bhejte waqt ka. Inbox list aur unread
 // badge isi tag + recipient ke CURRENT mode se gate hote hain (inbox SAKHTI se mode-separated —
 // doosre mode ki thread kabhi nahi dikhti). Notification (in-app banner + push) doosre mode ke
 // message par BHI aata hai — sirf notification mode badalta hai (tap par switch), inbox nahi.
-// Tag se pehle ke purane messages ke liye doosri taraf ke base role se andaza lagaya jata hai
+// toRole (10 Dec 2026 se pehle ka tag) ab SIRF send gates ke liye hai — thread/push ka role
+// toMode hai (neeche send handler dekhein). Tag se pehle ke purane messages ke liye doosri taraf ke base role se andaza lagaya jata hai
 // (customer sirf worker ko, worker sirf customer ko message kar sakta tha).
 function msgRoleFor(m, uid) {
   if (!m) return 'customer';
   if (m.fromId === uid && m.fromRole) return m.fromRole;
+  if (m.toId === uid && m.toMode) return m.toMode; // NOTIF-MODESWITCH (10 Dec 2026): recipient ka LIVE mode — toRole nahi (wo base-role gate value hai)
   if (m.toId === uid && m.toRole) return m.toRole;
   const otherId = m.fromId === uid ? m.toId : m.fromId;
   const op = db.profiles.find(p => p.id === otherId);
@@ -919,10 +921,15 @@ const routes = {
     const _meEff = curMode(me);
     // MODE-SEPARATION (6 Dec 2026): contact ke liye recipient ki ROLE dekho, live mode nahi —
     // customer-mode worker ko bhi customer message kar sakta hai (worker side reachable rehti hai).
-    // Message hamesha WORKER thread mein save hota hai (toRole='worker'), taaki worker mode par
-    // wapas aate hi uske worker inbox mein dikhe; customer mode mein na notification aaye, na dikhe.
-    // Owner chat ka toRole pehle jaisa (mode-based) rehta hai — panel threads untouched.
+    // NOTIF-MODESWITCH (10 Dec 2026): _toEff SIRF GATES ke liye hai — thread/push ka role
+    // is se NAHI banta. Pehle _toEff hi toRole banta tha, is liye customer-mode worker ko
+    // bheja gaya message 'worker' thread mein file hota tha: Customer mode mein na dikhta,
+    // na unread mein aata, aur push mein role:'worker' jata tha — tap par bhi ghalat mode
+    // khulta tha. Ab thread/push ke liye alag _toMode = recipient ka LIVE mode (curMode(to)),
+    // aur gates wahi _toEff dekhte hain (worker-in-Customer-mode ko worker message kar sake,
+    // warna customer→customer gate use rok deta).
     const _toEff = (!_ownerChat && to.role === 'worker') ? 'worker' : curMode(to);
+    const _toMode = curMode(to); // THREAD/PUSH ROLE: recipient ka live mode — gates is ko nahi dekhte
     // Customer kabhi doosre customer se rabta nahi kar sakta — sirf worker se.
     if (_meEff === 'customer' && _toEff === 'customer' && !_ownerChat) return { ok: false, error: 'Customer sirf worker se rabta kar sakta hai.' };
     // Worker kabhi doosre worker se rabta nahi kar sakta — sirf customer se.
@@ -945,7 +952,8 @@ const routes = {
     if (b.clientMsgId) { const dup = db.messages.find(x => x.fromId === me.id && x.clientMsgId === b.clientMsgId); if (dup) return { ok: true, message: dup, dup: true }; }
     const m = { id: uid(), clientMsgId: b.clientMsgId || '', reactions: [], fromId: me.id, toId: to.id, kind: b.kind || 'text', text: b.text || '', media: b.media || '', duration: Math.max(0, +b.duration || 0), peaks: Array.isArray(b.peaks) ? b.peaks.slice(0, 40).map(x => Math.max(0, Math.min(1, +x || 0))) : null, read: 0, listened: 0, status: 'sent', createdAt: now() };
     if (b.kind === 'livelocation') { m.liveUntil = +b.liveUntil; m.liveLat = +b.lat; m.liveLng = +b.lng; m.liveUpdatedAt = now(); }
-    m.fromRole = _meEff; m.toRole = _toEff; // ROLE TAG: is thread ka role (recipient ke liye)
+    m.fromRole = _meEff; m.toRole = _toEff; // GATE TAG: send gates ke liye (base-role value) — thread/push is ko nahi dekhte
+    m.toMode = _toMode; // THREAD/PUSH ROLE: recipient ka live mode bhejte waqt ka (msgRoleFor + push role)
     // HELP CENTRE FLAG (4 Dec 2026): sirf help chat se bheje gaye messages par lagta hai
     // (client sendHelpMsg/sendHelpMedia/help:1, ya Owner ka help-chat jawaab). Flag sirf
     // tab store hota hai jab Owner is baat-cheet ka ek taraf ho — warna koi bhi message
@@ -988,8 +996,8 @@ const routes = {
     // kare to /api/unread use 'delivered' bana de ga.
     // ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): push HAMESHA — chahe recipient abhi doosre mode mein ho (6 Dec rule khatam: pehle push sirf same-mode par tha). Notification upar aayega; tap par APK us mode mein switch karke chat khole ga (role payload mein jata hai). HELP message par purana gate rehta hai — Help Centre mein mode switch nahi hota.
     // HELP CENTRE (9 Dec 2026, user order): Owner ke help JAWAAB par KOI push nahi (na FCM, na web push) — user ko Help Center ka notification nahi aana chahiye, wo Help Center khud kholega aur jawaab wahan dekhega. Push ka 'delivered' mark bhi nahi — help thread mein ticks dikhte hi nahi. User ki help SHIKAYAT (user -> Owner) par push pehle jaisa rehta hai (Owner ko pata chale shikayat aayi).
-    if (!m.help) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
-    else if (!isOwnerAccount(me) && m.toRole === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    if (!m.help) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toMode || m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    else if (!isOwnerAccount(me) && m.toMode === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toMode || m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
@@ -1117,7 +1125,7 @@ const routes = {
     // (kisi bhi role ki) normal Inbox se bahar; sirf panel Chats list mein.
     const _ownerPeers = new Set(); if (isOwnerAccount(me)) { db.messages.forEach(m => { if (m.owner && (m.fromId === me.id || m.toId === me.id)) _ownerPeers.add(m.fromId === me.id ? m.toId : m.fromId); }); }
     const threads = {};
-    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; if (m.help) return; /* HELP CENTRE (9 Dec 2026, user order): help message kabhi normal Inbox thread nahi banata — kisi bhi viewer ke liye nahi. Help reply sirf Help Centre thread mein dikhta hai, Inbox mein Owner ka naam kabhi nahi aata. */ const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : m.toRole; const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
+    db.messages.forEach(m => { const other = m.fromId === me.id ? m.toId : (m.toId === me.id ? m.fromId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = msgRoleFor(m, me.id); if (r !== _myMode) return; if (m.help) return; /* HELP CENTRE (9 Dec 2026, user order): help message kabhi normal Inbox thread nahi banata — kisi bhi viewer ke liye nahi. Help reply sirf Help Centre thread mein dikhta hai, Inbox mein Owner ka naam kabhi nahi aata. */ const k = other + ':' + r; const _pm = m.fromId === other ? m.fromRole : (m.toMode || m.toRole); const _pmOk = (_pm === 'worker' || _pm === 'customer') ? _pm : null; if (!threads[k]) threads[k] = { peerId: other, role: r, last: m, peerMode: _pmOk }; else if (m.createdAt >= (threads[k].last.createdAt || 0)) { threads[k].last = m; if (_pmOk) threads[k].peerMode = _pmOk; } });
     // Call bhi inbox mein dikhe — jis se call hui, woh inbox mein aaye (us call ke role mein).
     db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) { const _pm = c.callerId === other ? c.fromRole : c.toRole; threads[k] = { peerId: other, role: r, peerMode: (_pm === 'worker' || _pm === 'customer') ? _pm : null, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; } });
     /* peerMode (4 Dec 2026): is thread mein peer kis mode se bol raha hai — client inbox row /
@@ -1142,7 +1150,7 @@ const routes = {
     if (_dup) return { ok: true, call: _dup, deduped: true };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now(), fromRole: curMode(me), toRole: curMode(_to) };
     db.calls.push(c); saveDb();
-    if (c.toRole === curMode(_to)) sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/', type: 'call', peerId: me.id, peerName: me.fullName || '', callId: c.id }).catch(() => {});
+    if (c.toRole === curMode(_to)) sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/', type: 'call', peerId: me.id, peerName: me.fullName || '', role: c.toRole, callId: c.id }).catch(() => {});
     return { ok: true, call: c };
   },
   'GET /api/getincomingcall': (b) => {

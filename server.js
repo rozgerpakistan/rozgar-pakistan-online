@@ -1134,6 +1134,12 @@ const routes = {
     if (b.toId === me.id) return { ok: false, error: 'Apne aap ko call nahi kar sakte.' };
     // DUAL ROLE: call ki pabandi bhi CURRENT MODE par.
     if (!isOwnerAccount(me) && curMode(me) === 'worker' && curMode(_to) === 'worker') return { ok: false, error: 'Worker doosre worker se rabta nahi kar sakta.' };
+    // DOUBLE-CALL DEDUPE (10 Dec 2026): same caller -> same callee, still ringing and
+    // created <60s ago — return the EXISTING call, no new db.calls record, no second push.
+    // (Client also guards with a synchronous startingCall flag; this is the server backstop
+    // for two rapid taps / two concurrent startCall executions.)
+    const _dup = db.calls.find(x => x.callerId === me.id && x.calleeId === b.toId && x.state === 'ringing' && now() - x.createdAt < 60000);
+    if (_dup) return { ok: true, call: _dup, deduped: true };
     const c = { id: uid(), callerId: me.id, calleeId: b.toId, state: 'ringing', createdAt: now(), fromRole: curMode(me), toRole: curMode(_to) };
     db.calls.push(c); saveDb();
     if (c.toRole === curMode(_to)) sendPushToProfile(b.toId, { title: '📞 Incoming call', body: (me.fullName || '') + ' aap ko call kar raha hai', tag: 'call-' + c.id, url: '/', type: 'call', peerId: me.id, peerName: me.fullName || '', callId: c.id }).catch(() => {});

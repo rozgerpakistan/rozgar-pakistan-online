@@ -75,10 +75,12 @@ function purgeDeleted() {
   db.fcmTokens = (db.fcmTokens || []).filter(x => !ids.has(x.profileId));
   saveDb(); return gone.length;
 }
-// CALLS OFF 3 Dec 2026 (user order: calls nahi jati, masla banta hai) — call ka
-// code LOCKED rakha hai, sirf is flag se band hai. Restore: CALLS_ENABLED=true
-// + client (index.html) mein CALLS_ENABLED=true. Sirf voice + text message rahenge.
-const CALLS_ENABLED = false;
+// CALLS RESTORED 10 Dec 2026 (user order: call wala option wapas add kar do) —
+// call ka code LOCKED rakha tha, sirf is flag se band tha (3 Dec 2026 off).
+// Restore: CALLS_ENABLED=true + client (index.html) mein CALLS_ENABLED=true.
+// Koi time limit nahi — connected call par koi auto-end nahi; 60 sec sirf
+// RING timeout hai (unanswered call), call ki duration par cap nahi.
+const CALLS_ENABLED = true;
 function saveDb() {
   // BACKUP SAFETY (3 Dec 2026): atomic save — pehle temp file, phir rename;
   // kabhi aadhi likhi file nahi banti. Har save par purani file ki .bak copy

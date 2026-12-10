@@ -1175,7 +1175,7 @@ const routes = {
     if (c.callerId !== me.id && c.calleeId !== me.id) return { ok: false, error: 'Ye call aapki nahi hai.' };
     if (c.state === 'ended' || c.state === 'missed' || c.state === 'noanswer' || c.state === 'declined') return { ok: false, error: 'Call khatam ho gayi.' };
     const type = String(b.type || '');
-    if (type !== 'offer' && type !== 'answer' && type !== 'ice') return { ok: false, error: 'Ghalat signal.' };
+    if (type !== 'offer' && type !== 'answer' && type !== 'ice' && type !== 'micfail') return { ok: false, error: 'Ghalat signal.' };
     if (!Array.isArray(c.signals)) c.signals = [];
     const data = String(b.data == null ? '' : b.data).slice(0, 8000);
     c.signals.push({ idx: (c.signals.length ? c.signals[c.signals.length - 1].idx + 1 : 0), from: me.id, type, data, at: now() });

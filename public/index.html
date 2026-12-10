@@ -496,29 +496,47 @@ header.authhead::after{content:"";position:absolute;left:0;right:0;bottom:0;heig
 .trade-infoic{color:#0b7a2e;flex:none;line-height:1.3}
 .trade-infoic svg{width:22px;height:22px}
 body.dark .rolebox.on{background:#1d4a34}
-.calloverlay{position:fixed;inset:0;background-color:#0b141a;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27180%27%20height%3D%27180%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23000000%27%20stroke-opacity%3D%270.05%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2722%27%20cy%3D%2722%27%20r%3D%279%27%2F%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%2720%27%20r%3D%271.2%27%20fill%3D%27%23000%27%2F%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2720%27%20r%3D%271.2%27%20fill%3D%27%23000%27%2F%3E%3Cpath%20d%3D%27M18%2026q4%203%208%200%27%2F%3E%3Cpath%20d%3D%27M70%2018l3%206%206%201-4.5%204.5%201%206.5-5.5-3-5.5%203%201-6.5L61%2025l6-1z%27%2F%3E%3Crect%20x%3D%27120%27%20y%3D%2712%27%20width%3D%2726%27%20height%3D%2720%27%20rx%3D%274%27%2F%3E%3Cpath%20d%3D%27M126%2012v-4h14v4%27%2F%3E%3Ccircle%20cx%3D%27133%27%20cy%3D%2722%27%20r%3D%274%27%2F%3E%3Cpath%20d%3D%27M20%2070q6-6%2012%200t12%200%27%2F%3E%3Cpath%20d%3D%27M80%2062h14l-7%2012z%27%2F%3E%3Ccircle%20cx%3D%27140%27%20cy%3D%2770%27%20r%3D%278%27%2F%3E%3Cpath%20d%3D%27M137%2070h6M140%2067v6%27%2F%3E%3Cpath%20d%3D%27M22%20120c4-5%2010-5%2012%200s-2%208-6%208-10-3-6-8z%27%2F%3E%3Cpath%20d%3D%27M70%20115l4%208%208%201-6%206%201.5%208.5-7.5-4-7.5%204L64%20130l-6-6%208-1z%27%2F%3E%3Cpath%20d%3D%27M125%20118v14M118%20125h14%27%2F%3E%3Cpath%20d%3D%27M150%20130q7-7%2014%200%27%2F%3E%3Ccircle%20cx%3D%2745%27%20cy%3D%27155%27%20r%3D%277%27%2F%3E%3Cpath%20d%3D%27M95%20150l5%205M100%20150l-5%205%27%2F%3E%3Cpath%20d%3D%27M140%20160h16M148%20152v16%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:180px 180px;z-index:100;display:flex;flex-direction:column;align-items:center;color:#fff;padding:14px 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
-.calltop{width:100%;display:flex;justify-content:space-between;align-items:center;flex:none}
-.calltop .icbtn{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;border:0;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.calltop .icbtn svg{display:block}
-.wa-callname{font-size:20px;font-weight:700;margin-top:24px;line-height:1.3}
-.wa-callsub{font-size:14px;color:#aebac1;margin-top:4px}
-.wa-callsub.calltimer{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
-.wa-callmicwarn{font-size:13px;color:#ffb4a8;margin-top:6px;max-width:340px;line-height:1.4}
-.wa-callavatar{width:180px;height:180px;border-radius:50%;background:#dcd6f7;display:flex;align-items:center;justify-content:center;margin-top:32px;flex:none;animation:ringpulse 1.2s infinite}
-.wa-callavatar svg{width:110px;height:110px;display:block}
-.wa-callpanel{margin-top:auto;margin-bottom:24px;width:100%;max-width:430px;background:#1f2c34;border-radius:28px;padding:18px 12px 16px;flex:none}
+/* CALL SCREEN REDESIGN (10 Dec 2026, user screenshot file_0000000041b08211b0e5ca44ec8a7995.png — SAME-TO-SAME): white bg, pale-green top wave + vivid-green bottom wave (same SVG shapes + app greens as .bioedit-wave-t/.bioedit-wave-b), dark-green Back circle top-left, big avatar (green ring + white ring + lavender + purple silhouette / real photo), dark-green bold name, grey status + 3 green dots while ringing, white control pill (Speaker / Mute / End Call, thin dividers). Forced white even in dark mode — the screenshot is the lock. */
+.calloverlay{position:fixed;inset:0;background:#fff;color:#111;z-index:100;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.calloverlay::before{content:"";position:absolute;left:0;right:0;top:0;height:130px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20560%2096%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%2C0%20H560%20V34%20C440%2C78%20340%2C8%20220%2C44%20C130%2C72%2050%2C60%200%2C30%20Z%27%20fill%3D%27%23bfe8cc%27%20fill-opacity%3D%27.55%27%2F%3E%3Cpath%20d%3D%27M0%2C0%20H560%20V18%20C420%2C58%20300%2C0%20180%2C30%20C100%2C52%2040%2C44%200%2C18%20Z%27%20fill%3D%27%23d8f2df%27%20fill-opacity%3D%27.6%27%2F%3E%3C%2Fsvg%3E");background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
+.calloverlay::after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20560%2096%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%2C96%20H560%20V62%20C440%2C18%20340%2C88%20220%2C52%20C130%2C24%2050%2C36%200%2C66%20Z%27%20fill%3D%27%23a9e2bd%27%20fill-opacity%3D%27.55%27%2F%3E%3Cpath%20d%3D%27M0%2C96%20H560%20V78%20C420%2C38%20300%2C96%20180%2C66%20C100%2C44%2040%2C52%200%2C78%20Z%27%20fill%3D%27%2325d366%27%20fill-opacity%3D%27.85%27%2F%3E%3C%2Fsvg%3E");background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
+body.dark .calloverlay{background:#fff;color:#111}
+.call-back{position:absolute;top:20px;left:18px;z-index:2;width:52px;height:52px;border-radius:50%;background:#034b1d;color:#fff;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.call-back svg{width:26px;height:26px;display:block}
+.wa-callavatar{position:relative;z-index:1;width:204px;height:204px;border-radius:50%;background:#10a141;display:flex;align-items:center;justify-content:center;margin-top:clamp(84px,19vh,168px);flex:none}
+.wa-callavatar-w{width:188px;height:188px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.wa-callavatar-core{position:relative;width:176px;height:176px;border-radius:50%;background:#dcd6f7;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.wa-callavatar-core>svg{width:104px;height:104px;display:block}
+.wa-callavatar-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.wa-callname{position:relative;z-index:1;font-size:30px;font-weight:800;color:#034b1d;margin-top:26px;line-height:1.25;padding:0 20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-callsub{position:relative;z-index:1;font-size:20px;color:#6b7280;margin-top:10px}
+.wa-callsub.calltimer{color:#0b7a2e;font-weight:800;font-variant-numeric:tabular-nums}
+.wa-calldots{position:relative;z-index:1;display:flex;gap:12px;margin-top:16px}
+.wa-calldots i{width:10px;height:10px;border-radius:50%;background:#10a141;animation:calldot 1.2s infinite}
+.wa-calldots i:nth-child(2){animation-delay:.2s}
+.wa-calldots i:nth-child(3){animation-delay:.4s}
+@keyframes calldot{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+.wa-callmicwarn{position:relative;z-index:1;font-size:13px;color:#b3261e;margin-top:10px;max-width:340px;line-height:1.4;padding:0 20px}
+.wa-callpanel{position:relative;z-index:1;margin-top:auto;margin-bottom:calc(102px + env(safe-area-inset-bottom));width:calc(100% - 36px);max-width:430px;background:#fff;border-radius:40px;padding:22px 10px 18px;flex:none;box-shadow:0 8px 30px rgba(0,0,0,.14)}
 .wa-callrow{display:flex;justify-content:space-evenly;align-items:flex-start}
-.wa-callbtn2{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:#fff;cursor:pointer;font-size:13px;padding:0}
-.wa-callbtn2 .c{width:56px;height:56px;border-radius:50%;background:#2a3942;color:#fff;display:flex;align-items:center;justify-content:center}
-.wa-callbtn2 .c svg{width:26px;height:26px;display:block}
-.wa-callbtn2.on .c{background:#fff;color:#111}
-.wa-callbtn2.muted .c{background:#7a2e3a;color:#fff}
-.wa-callbtn2.end .c{background:#f5274b;width:64px;height:64px}
-.wa-callbtn2.end .c svg{width:30px;height:30px}
-.wa-callans{display:flex;gap:30px;margin-top:auto;margin-bottom:26px;flex:none}
-.wa-callans .ans{width:76px;height:76px;border-radius:50%;border:0;font-size:32px;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center}
-.wa-callans .ans.green{background:#25d366}.wa-callans .ans.red{background:var(--red)}
-.callminbar{position:fixed;top:0;left:0;right:0;z-index:99;background:#0b7a3e;color:#fff;padding:11px 14px;display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:14px}
+.wa-callbtn2{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:#0b7a2e;cursor:pointer;font-size:16px;padding:0 6px;flex:1;min-width:0}
+.wa-callbtn2>span:last-child{color:#1f2937}
+.wa-callbtn2 .c{width:64px;height:64px;border-radius:50%;background:#fff;color:#0b7a2e;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.wa-callbtn2 .c svg{width:28px;height:28px;display:block}
+.wa-callbtn2.on .c{background:#0b7a2e;color:#fff}
+.wa-callbtn2.muted .c{background:#f5274b;color:#fff}
+.wa-callbtn2.end .c{background:#f5274b;color:#fff}
+.wa-callbtn2.ans .c{background:#25d366;color:#fff}
+.wa-callbtn2.ans .c svg{transform:rotate(-135deg)}
+.wa-calldiv{width:1px;height:64px;background:#e5e7eb;flex:none;align-self:flex-start}
+.callminbar{position:fixed;top:10px;left:12px;right:12px;z-index:99;background:#fff;color:#111;padding:9px 14px;display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:14px;border:1px solid #cfe8d6;border-radius:999px}
+body.chatlocked .callminbar{top:calc(var(--topbars,0px) + 74px)}
+.callminbar .cmb-ic{width:28px;height:28px;flex:none;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center}
+.callminbar .cmb-ic svg{width:16px;height:16px;display:block}
+.callminbar .cmb-tx{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.callminbar .cmb-tx b{color:#034b1d}
+.callminbar .cmb-tx span{color:#6b7280;font-weight:600}
+.callminbar .cmb-re{margin-left:auto;color:#0b7a2e;white-space:nowrap;flex:none}
 #miniToast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:300;display:none;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:90vw;text-align:center}
 .tick-blue{color:#53bdeb;font-weight:700}.tick-grey{color:#8696a0;font-weight:700}.wa-tick{display:inline-block;vertical-align:-2px}.tick-clock{display:inline-block;vertical-align:-2px;color:#667781}
 .notifbar{position:fixed;bottom:70px;left:12px;right:12px;z-index:150;background:#fff;color:#111;border-radius:14px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,.35);border:1px solid #ddd}
@@ -979,7 +997,7 @@ let homeStatsReady=false; // AUTH COUNTERS (8 Dec 2026): true once a REAL count 
 /* CALLS RESTORED 10 Dec 2026 (user order) — calls wapas ON. 3 Dec 2026 ko band hue the, code LOCKED rakha tha.
    Server.js mein bhi CALLS_ENABLED=true zaroori hai (parent karega — is file mein sirf client flag). */
 var CALLS_ENABLED=true;
-let callState=null, callTimer=null, callSecs=0, callTimerRunning=false, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false; let startingCall=false; /* double-tap guard: set BEFORE first await in startCall */
+let callState=null, callTimer=null, callSecs=0, callTimerRunning=false, micStream=null, micOn=true, spkOn=true, ringAudio=null, callPollIv=null, incomingPoll=null, callMinimised=false, callStatusTxt='', callModeCur='caller', callShowE2E=false, callHistPushed=false; let startingCall=false; /* double-tap guard: set BEFORE first await in startCall */
 let rtcPc=null, rtcSigIv=null, rtcSeenIdx=-1, rtcPendingIce=[], rtcRole=null, callAudio=null; /* WebRTC real call voice: peer connection + signal poll + remote audio */
 let callRtcStarted=false, callIceWatchdog=null, callMicPromise=null, micTrackAdded=false, callMicMissing=false, callPeerMicMissing=false, rtcOfferPending=false;
 let spkOnBeforeCall=null; /* caller earpiece rule: dial se pehle wali speaker setting, call khatam par wapas */
@@ -1203,8 +1221,10 @@ function navPush(st){navSeq++;try{var s=history.state;if(s&&s.rp===st.rp&&s.peer
 function navClear(){if(!navDepth)return;navUnwind=navDepth;navDepth=0;setTimeout(function(){navUnwind=0},800);try{history.back()}catch(e){navUnwind=0}}
 function navBackOr(fallback,stillHere){if(navDepth>0){var _sq=navSeq;try{history.back()}catch(e){fallback()}setTimeout(function(){try{if(navSeq===_sq&&stillHere())fallback()}catch(e){}},600)}else fallback()}
 window.addEventListener('popstate',function(e){
-  if(navUnwind>0){navUnwind--;if(navUnwind>0){try{history.back()}catch(x){}}return}
+  if(navUnwind>0){callHistPushed=false;navUnwind--;if(navUnwind>0){try{history.back()}catch(x){}}return}
   var st=null;try{st=e.state||null}catch(x){}
+  /* CALL SCREEN (10 Dec 2026): full call overlay khula ho to system Back call minimise kare — na navigate kare, na call khatam kare. History entry pehle hi pop ho chuki hai; neeche wali state (chat) barkarar rehti hai. */
+  if(callState&&!callMinimised){minimiseCall();callHistPushed=false;navDepth=(st&&st.d)||0;navSeq++;return}
   if(st&&st.rp==='chat'&&st.peer){navSeq++;navDepth=st.d||1;view='chat';peer=st.peer;if(st.role==='worker'||st.role==='customer')chatRole=st.role;if(!peerProfile||peerProfile.id!==st.peer)peerProfile=tradeSeedById[st.peer]||null;render();return}
   if(st&&st.rp==='helpchat'){navSeq++;navDepth=st.d||1;view='helpchat';peer=helpOwnerId;render();return}
   if(st&&st.rp==='worker'&&st.peer){navSeq++;navDepth=st.d||1;view='worker';peer=st.peer;workerFrom=st.from||'home';workerFromPeer=st.fromPeer||null;render();return}
@@ -4226,21 +4246,35 @@ function micSVG(){return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="
 function micOffSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="currentColor" stroke="none"/><path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z" fill="currentColor" stroke="none"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'}
 function addPersonSVG(){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M19 8v6M16 11h6"/></svg>'}
 function fmtCallTime(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function updateCallTimerUI(){const s=fmtCallTime(callSecs);const el=document.getElementById('callStatus');if(el&&callTimerRunning){el.textContent=s;el.classList.add('calltimer')}const mt=document.getElementById('callMinTime');if(mt)mt.textContent=s}
+function updateCallTimerUI(){const s=fmtCallTime(callSecs);const el=document.getElementById('callStatus');if(el&&callTimerRunning){el.textContent=s;el.classList.add('calltimer')}const d=document.getElementById('callDots');if(d)d.style.display=callTimerRunning?'none':'';const mt=document.getElementById('callMinTime');if(mt)mt.textContent=s}
+function callAvatarHtml(p){
+  var src=p&&p.facePhoto?p.facePhoto:'';
+  var inner=personSVG();
+  if(src)inner+='<img class="wa-callavatar-photo" src="'+esc(src)+'" onerror="this.remove()" alt="">';
+  return '<div class="wa-callavatar"><div class="wa-callavatar-w"><div class="wa-callavatar-core">'+inner+'</div></div></div>';
+}
 function callOverlayHtml(p,statusText,mode){
-  const sub=mode==='incoming'?t('incomingCall'):(callShowE2E?t('e2e'):callStatusTxt||statusText);
-  let h='<div class="calloverlay">'
-  +'<div class="calltop"><button class="icbtn" onclick="minimiseCall()" aria-label="Minimise">↙</button><button class="icbtn" onclick="showToast(t(\'groupCallNo\'))" aria-label="Add person">'+addPersonSVG()+'</button></div>'
+  var sub=mode==='incoming'?t('incomingCall'):(callShowE2E?t('e2e'):callStatusTxt||statusText);
+  if(sub===t('calling')||sub===t('ringing'))sub+='...';
+  var h='<div class="calloverlay">'
+  +'<button class="call-back" onclick="minimiseCall()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>'
+  +callAvatarHtml(p)
   +'<div class="wa-callname">'+esc(p.fullName||'')+'</div>'
   +'<div class="wa-callsub" id="callStatus">'+sub+'</div>'
-  +(callMicMissing||callPeerMicMissing?'<div class="wa-callmicwarn">'+esc(callMicMissing?t('micMissing'):t('peerMicMissing'))+'</div>':'')
-  +'<div class="wa-callavatar">'+personSVG()+'</div>';
+  +'<div class="wa-calldots" id="callDots"><i></i><i></i><i></i></div>'
+  +(callMicMissing||callPeerMicMissing?'<div class="wa-callmicwarn">'+esc(callMicMissing?t('micMissing'):t('peerMicMissing'))+'</div>':'');
   if(mode==='incoming'){
-    h+='<div class="wa-callans"><button class="ans red" onclick="answerCall(false)" aria-label="'+t('decline')+'">✕</button><button class="ans green" onclick="answerCall(true)" aria-label="'+t('answer')+'">📞</button></div><div class="small" style="color:#aebac1">'+t('answer')+' / '+t('decline')+'</div>';
+    h+='<div class="wa-callpanel"><div class="wa-callrow">'
+    +'<button class="wa-callbtn2 end" onclick="answerCall(false)" aria-label="'+t('decline')+'"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></span><span>'+t('decline')+'</span></button>'
+    +'<span class="wa-calldiv"></span>'
+    +'<button class="wa-callbtn2 ans" onclick="answerCall(true)" aria-label="'+t('answer')+'"><span class="c">'+handsetSVG()+'</span><span>'+t('answer')+'</span></button>'
+    +'</div></div>';
   }else{
     h+='<div class="wa-callpanel"><div class="wa-callrow">'
     +'<button class="wa-callbtn2'+(spkOn?' on':'')+'" id="spkBtn" onclick="toggleSpk()"><span class="c">'+spkSVG()+'</span><span>'+t('speaker')+'</span></button>'
+    +'<span class="wa-calldiv"></span>'
     +'<button class="wa-callbtn2'+(micOn?'':' muted')+'" id="muteBtn" onclick="toggleMute()"><span class="c">'+(micOn?micSVG():micOffSVG())+'</span><span>'+t('mute')+'</span></button>'
+    +'<span class="wa-calldiv"></span>'
     +'<button class="wa-callbtn2 end" onclick="endCall()"><span class="c">'+handsetSVG()+'</span><span>'+t('endCall')+'</span></button>'
     +'</div></div>';
   }
@@ -4251,9 +4285,13 @@ function renderCallOverlay(){
   const p=callModeCur==='incoming'?(callState.caller||{fullName:''}):(peerProfile||{fullName:''});
   const ui=document.getElementById('callui');if(!ui)return;
   if(callMinimised){
-    ui.innerHTML='<div class="callminbar" onclick="restoreCall()"><span>📞</span><span>'+esc(p.fullName||'')+' — '+esc(callStatusTxt||'')+' · <span id="callMinTime">'+fmtCallTime(callSecs)+'</span></span><span style="margin-left:auto">↗ '+t('reopenCall')+'</span></div>';
+    /* Connected: sirf naam + timer (lambe 'Call connected — talk now.' se timer ellipsis mein kat jata tha). Ringing: naam + status + 0:00. */
+    var minMid=callTimerRunning?'· <span id="callMinTime">'+fmtCallTime(callSecs)+'</span>':'— '+esc(callStatusTxt||'')+' · <span id="callMinTime">'+fmtCallTime(callSecs)+'</span>';
+    ui.innerHTML='<div class="callminbar" onclick="restoreCall()"><span class="cmb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7a2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="cmb-tx"><b>'+esc(p.fullName||'')+'</b> <span>'+minMid+'</span></span><span class="cmb-re">↗ '+t('reopenCall')+'</span></div>';
   }else{
     ui.innerHTML=callOverlayHtml(p,callStatusTxt,callModeCur);
+    /* SYSTEM BACK (10 Dec 2026): full call screen par ek history entry — phone ka Back use pop karega aur popstate minimise karega (call chalti rehti hai), navigate-away / End nahi. */
+    if(!callHistPushed){callHistPushed=true;navPush({rp:'call'})}
   }
   updateCallTimerUI();
 }
@@ -4538,7 +4576,7 @@ async function startCall(){
   callShowE2E=true;
   renderCallOverlay();
   ringStart(online?'normal':'offline');
-  setTimeout(()=>{if(callState&&callModeCur==='caller'&&callStatusTxt!==t('connected')){callShowE2E=false;const el=document.getElementById('callStatus');if(el)el.textContent=callStatusTxt}},900);
+  setTimeout(()=>{if(callState&&callModeCur==='caller'&&callStatusTxt!==t('connected')){callShowE2E=false;const el=document.getElementById('callStatus');if(el)el.textContent=(callStatusTxt===t('calling')||callStatusTxt===t('ringing'))?callStatusTxt+'...':callStatusTxt}},900);
   clearInterval(callPollIv);callPollIv=setInterval(async()=>{
     const st=await api('/api/pollcall?callId='+r.call.id);
     /* Timer yahan NAHI — sirf ICE 'connected' par (onconnectionstatechange). Accept
@@ -4561,7 +4599,7 @@ async function answerCall(accept){
   }else{endCallUI();if(view==='chat')render()}
 }
 async function endCall(){if(!callState)return;ringStop();await api('/api/endcallsignal',{callId:callState.id});endCallUI();if(view==='chat')render()}
-function endCallUI(){startingCall=false;stopRtc();if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callTimerRunning=false;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}document.getElementById('callui').innerHTML=''}
+function endCallUI(){startingCall=false;stopRtc();if(spkOnBeforeCall!==null){spkOn=spkOnBeforeCall;spkOnBeforeCall=null}callState=null;callTimerRunning=false;callMinimised=false;callStatusTxt='';callModeCur='caller';callShowE2E=false;clearInterval(callTimer);clearInterval(callPollIv);clearInterval(incomingPoll);ringStop();if(micStream){micStream.getTracks().forEach(x=>x.stop());micStream=null}if(callHistPushed){callHistPushed=false;if(history.state&&history.state.rp==='call'){navDepth=Math.max(0,navDepth-1);navUnwind=1;setTimeout(function(){navUnwind=0},800);try{history.back()}catch(e){navUnwind=0}}}document.getElementById('callui').innerHTML=''}
 function startIncomingPoll(){clearInterval(incomingPoll);incomingPoll=setInterval(async()=>{if(!callState)return clearInterval(incomingPoll);const st=await api('/api/pollcall?callId='+callState.id).catch(()=>null);if(!st)return;if(st.state==='ended'||st.state==='missed'||st.state==='noanswer'||st.state==='none'){clearInterval(incomingPoll);endCallUI();if(view==='chat')render()}},2000)}
 function toggleMute(){micOn=!micOn;const b=document.getElementById('muteBtn');if(b){b.classList.toggle('muted',!micOn);const c=b.querySelector('.c');if(c)c.innerHTML=micOn?micSVG():micOffSVG()}if(micStream)micStream.getAudioTracks().forEach(x=>x.enabled=micOn)}
 function toggleSpk(){spkOn=!spkOn;const b=document.getElementById('spkBtn');if(b){b.classList.toggle('on',spkOn)}if(voiceAudio){try{if(voiceAudio.setSinkId)voiceAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{voiceAudio.volume=spkOn?1:0.6}catch(e){}}if(callAudio){try{if(callAudio.setSinkId)callAudio.setSinkId(spkOn?'default':'communications').catch(()=>{})}catch(e){}try{callAudio.volume=1}catch(e){}}applyRingSink()}

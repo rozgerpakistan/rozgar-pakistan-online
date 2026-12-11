@@ -786,6 +786,10 @@ body.dark .pendcount{background:#5a4310;color:#ffe08a}
 .inboxcard{padding-left:6px;padding-right:6px}
 .inboxcard .inbox-head{margin-left:-6px;margin-right:-6px}
 .inbox-bigtitle{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 20px 0;margin:0 0 4px;font-size:30px;font-weight:800;color:#111}
+/* INBOX TOP SPACING (11 Dec 2026, user 21:36 PKT): header wave aur Inbox title ke darmiyan jagah bahut zyada thi — head padding-bottom 48->36 (wave 36px bilkul fit, title se overlap nahi) aur bigtitle padding-top 14->4. Title/search/chips/chat rows sab 22px oopar; andar ki spacing (title->search->chips->rows) waisi hi. Customer + worker dono (ek hi inboxcard). Design/rang/text untouched. */
+.inboxcard .inbox-head{padding-bottom:36px}
+/* INBOX TOP SPACING V2 (11 Dec 2026, user 21:49 PKT): v1 ke baad user ne Inbox icon/title aur search bar mazeed oopar kaha — bigtitle padding-top 4->0 aur margin-top -14px, phir user ne 21:54 PKT ek dot neeche kaha to final -10px. Header title aur wave bilkul untouched; Inbox title wave ke neeche saaf gap ke saath hai, overlap nahi. Title/search/chips/chat rows v1 se 18px aur oopar, live se kul 40px oopar. Customer + worker dono. */
+.inboxcard .inbox-bigtitle{padding-top:0;margin-top:-10px}
 .inbox-bigtitle .inbox-bigic{display:flex}
 .inbox-bigtitle .inbox-bigic svg{display:block}
 .inbox-briefcase{display:inline-flex;margin-right:10px;vertical-align:-4px}

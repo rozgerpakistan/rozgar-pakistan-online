@@ -2229,6 +2229,10 @@ function lockOwner(){ownerPin='';ownerData=null;if(IS_OWNER_V2)ownerV2Step='opti
 function ownerBackBtn(){return IS_OWNER_V2?'<button class="btn small grey" onclick="ownerV2Back()">← '+t('back')+'</button>':'<button class="btn small grey" onclick="show(\'profile\')">← '+t('back')+'</button>'}
 function ownerV2Back(){lockOwner();ownerV2Step='option';view='owner';render()}
 function ownerV2GoPin(){ownerV2Step='pin';render()}
+/* Owner app (12 Dec 2026, user order): option + PIN card screen ke darmiyan mein,
+   oopar Urdu/English pill. Sirf IS_OWNER_V2 — link wala panel untouched. */
+function ownerLangPill(){return '<div style="display:flex;justify-content:flex-end"><button class="mu-langpill" style="line-height:1" onclick="toggleLang()"><span class="mu-lp-seg'+(lang==='en'?' on':'')+'" style="line-height:1">English</span><span class="mu-lp-seg'+(lang==='ur'?' on':'')+'" style="line-height:1">اردو</span></button></div>'}
+function ownerCenterWrap(inner){return '<div style="position:fixed;inset:0;display:flex;flex-direction:column;padding:16px 12px;box-sizing:border-box">'+ownerLangPill()+'<div style="flex:1;display:flex;flex-direction:column;justify-content:center">'+inner+'</div></div>'}
 async function ownerPinSession(pin){ /* v2: PIN -> Owner account session. Chat needs a login token (/api/sendinboxmessage refuses without one), so a correct PIN mints a normal session token for the Owner account — same PIN, same privilege the PIN already grants (full adminpanel), nothing new. Session only (no Remember Me): app close = logged out, PIN again. */
   try{const s=await withTimeout(api('/api/ownerpinlogin',{pin}),20000);if(!s||!s.ok||!s.token)return {ok:false,error:(s&&s.error)||t('ownerPinLoginFail')};storeToken(s.token,false);me=s.profile;saveCachedMe();verifyRole=me.role||'customer';startLoops();return {ok:true}}catch(e){return {ok:false,error:t('ownerPinLoginFail')}}}
 /* OWNER BIND (4 Dec 2026): agar server ko Owner account nahi mil raha (email match
@@ -2319,20 +2323,20 @@ function renderOwner(app){
      'Owner' option; tap -> PIN (existing PIN mechanism); correct PIN -> full panel.
      Panel exit / app hide locks again (lockOwner resets step to 'option'). */
   if(IS_OWNER_V2&&!ownerPin&&ownerV2Step!=='pin'){
-    app.innerHTML='<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:52px">👑</div><h2 style="margin:10px 0 4px">👑 '+t('ownerAdmin')+'</h2><p class="small">Rozgar Pakistan Owner</p><button class="btn" style="margin-top:18px;padding:14px 20px;font-size:18px" onclick="ownerV2GoPin()">👑 Owner</button></div>';
+    app.innerHTML=ownerCenterWrap('<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:52px">👑</div><h2 style="margin:10px 0 4px">👑 '+t('ownerAdmin')+'</h2><p class="small">Rozgar Pakistan Owner</p><button class="btn" style="margin-top:18px;padding:14px 20px;font-size:18px" onclick="ownerV2GoPin()">👑 Owner</button></div>');
     return;
   }
   if(!ownerPin){
     if(ownerPinSetKnown===null){
-      app.innerHTML='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2><p class="small">'+t('sending')+'</p></div>';
+      var _oh='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2><p class="small">'+t('sending')+'</p></div>';app.innerHTML=IS_OWNER_V2?ownerCenterWrap(_oh):_oh;
       api('/api/ownerstatus').then(s=>{ownerPinSetKnown=!!(s&&s.pinSet);render()}).catch(()=>{ownerPinSetKnown=true;render()});
       return;
     }
     if(!ownerPinSetKnown){
-      app.innerHTML='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2><p class="small">'+t('noPinSet')+'</p><label>'+t('ownerPin')+'</label><input id="oPin1" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmPin')+'</label><input id="oPin2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eOPin"></div><button class="btn" id="oSetBtn" onclick="ownerSetPin()">'+t('setOwnerPin')+'</button></div>';
+      var _oh='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2><p class="small">'+t('noPinSet')+'</p><label>'+t('ownerPin')+'</label><input id="oPin1" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmPin')+'</label><input id="oPin2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eOPin"></div><button class="btn" id="oSetBtn" onclick="ownerSetPin()">'+t('setOwnerPin')+'</button></div>';app.innerHTML=IS_OWNER_V2?ownerCenterWrap(_oh):_oh;
       return;
     }
-    app.innerHTML='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2><label>'+t('ownerPin')+'</label><input id="oPin" type="password" inputmode="numeric"><div class="err" id="eOPin"></div><button class="btn" id="oLoginBtn" onclick="ownerLogin()">'+t('login')+'</button></div>';
+    var _oh='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2><label>'+t('ownerPin')+'</label><input id="oPin" type="password" inputmode="numeric"><div class="err" id="eOPin"></div><button class="btn" id="oLoginBtn" onclick="ownerLogin()">'+t('login')+'</button></div>';app.innerHTML=IS_OWNER_V2?ownerCenterWrap(_oh):_oh;
     return;
   }
   const d=ownerData||{pending:[],bad:[],reports:[],users:[]};

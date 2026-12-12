@@ -121,7 +121,61 @@ function ownerPinOk(pin) {
 // woh kisi se bhi rabta kar sakta hai, chahe uska account worker ho.
 // (4 Dec 2026) trim + lowercase dono taraf — live DB mein email mein space/typo ho
 // sakti hai; aur /api/bindowner se set ki gayi ownerProfileId bhi match karti hai.
-function isOwnerAccount(p){ if(!p) return false; if(db.settings && db.settings.ownerProfileId && p.id===db.settings.ownerProfileId) return true; return !!(p.email && db.settings && db.settings.appEmail && String(p.email).trim().toLowerCase()===String(db.settings.appEmail).trim().toLowerCase()); }
+// OWNER UNBIND (12 Dec 2026, user order — bar bar): Muhammad Ibrahim ki ID Owner se
+// HATA di gayi hai. Owner ab ek khaas SYSTEM identity hai — koi profile/login/list
+// entry nahi, kisi user list/search mein nahi aati. Saara control sirf Owner app
+// (PIN) mein hai. Ibrahim aam verified worker hai: normal chat/posts/tick waisay hi.
+// Legacy pehchan (ownerProfileId / appEmail) SIRF one-time migration ke liye hai —
+// us ke baad koi account email ya bind se Owner nahi banta.
+const OWNER_SYSTEM_ID = 'rozgar-owner-system';
+function legacyIsOwnerAccount(p){ if(!p) return false; if(db.settings && db.settings.ownerProfileId && p.id===db.settings.ownerProfileId) return true; return !!(p.email && db.settings && db.settings.appEmail && String(p.email).trim().toLowerCase()===String(db.settings.appEmail).trim().toLowerCase()); }
+function legacyFindOwner(){ if(db.settings && db.settings.ownerProfileId){ const o=(db.profiles||[]).find(p=>p.id===db.settings.ownerProfileId); if(o) return o; } return (db.profiles||[]).find(p=>legacyIsOwnerAccount(p)); }
+function ownerIdentity(){ return { id: OWNER_SYSTEM_ID, fullName: 'Rozgar Pakistan Owner', role: 'worker', mode: 'worker', verified: 1, isOwner: 1, isOwnerSystem: 1, email: '', mobile: '', facePhoto: '', trade: '', isPrivate: 0, blocked: 0, deletedAt: 0, lastSeen: 0 }; }
+function isOwnerAccount(p){ return !!(p && p.id === OWNER_SYSTEM_ID); }
+function profileById(id){ if(id === OWNER_SYSTEM_ID) return ownerIdentity(); return (db.profiles||[]).find(p=>p.id===id) || null; }
+// ONE-TIME MIGRATION: purani help + owner-chat messages purani Owner ID se system
+// identity par. Ibrahim ki NORMAL chats usi ke paas — sirf help/owner wali move
+// hoti hain (owner-chat peer ke saath ki poori panel thread samet, jo pehle se hi
+// normal Inbox se bahar thi). Messages delete kabhi nahi. Migration se pehle
+// alag backup snapshot; guard flag; dobara run par kuch nahi hota.
+function migrateOwnerUnbind(){
+  if(!db.settings) db.settings = {};
+  if(db.settings.ownerUnbindV1) return 0;
+  const old = legacyFindOwner();
+  let moved = 0;
+  try {
+    if(fs.existsSync(DB_FILE)){
+      const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
+      const snap = path.join(dir, 'db-before-owner-unbind-' + new Date().toISOString().replace(/[:.]/g,'-') + '.json');
+      if(!fs.existsSync(snap)) fs.copyFileSync(DB_FILE, snap);
+    }
+  } catch(e){ console.log('[migrate] owner-unbind backup fail: ' + e.message); }
+  if(old && old.id !== OWNER_SYSTEM_ID){
+    const ownerPeers = new Set();
+    (db.messages||[]).forEach(m=>{ if(m.owner && (m.fromId===old.id || m.toId===old.id)) ownerPeers.add(m.fromId===old.id ? m.toId : m.fromId); });
+    (db.messages||[]).forEach(m=>{
+      const pair = (m.fromId===old.id || m.toId===old.id);
+      if(!pair) return;
+      const other = m.fromId===old.id ? m.toId : m.fromId;
+      if(m.help || m.owner || ownerPeers.has(other)){
+        if(m.fromId===old.id) m.fromId = OWNER_SYSTEM_ID;
+        if(m.toId===old.id) m.toId = OWNER_SYSTEM_ID;
+        moved++;
+      }
+    });
+    // Purane sessions khatam: PIN se bane panel sessions Ibrahim ki ID par thay —
+    // wo zinda rahe to PIN wala banda Ibrahim ban kar normal app chala sakta tha.
+    // Ibrahim ko ek dafa dobara login karna hoga; us ka data bilkul waisa hi hai.
+    for(const tk of Object.keys(db.sessions||{})) if(db.sessions[tk].profileId===old.id) delete db.sessions[tk];
+    db.settings.ownerUnbindFrom = old.id;
+  }
+  delete db.settings.ownerProfileId;
+  db.settings.ownerSystemId = OWNER_SYSTEM_ID;
+  db.settings.ownerUnbindV1 = 1;
+  saveDb();
+  console.log('[migrate] owner-unbind: ' + moved + ' help/owner messages system identity par');
+  return moved;
+}
 // OWNER LOOKUP (4 Dec 2026): ownerProfileId bind authoritative hai — Fawad jaisi email
 // collision (kisi aur profile ki email bhi trim karke appEmail se match karti hai) se
 // bachne ke liye bind set hone par PEHLE us id ko dhoondhte hain; email match sirf bind
@@ -190,7 +244,8 @@ function markOwnerMessages(aId, bId) {
   });
   return n;
 }
-function findOwner(){ if(db.settings && db.settings.ownerProfileId){ const o=(db.profiles||[]).find(p=>p.id===db.settings.ownerProfileId); if(o) return o; } return (db.profiles||[]).find(p=>isOwnerAccount(p)); }
+function findOwner(){ return ownerIdentity(); }
+try { migrateOwnerUnbind(); } catch (e) { console.log('[migrate] owner-unbind fail: ' + e.message); }
 try { migrateHelpSeparate(); } catch (e) { console.log('[migrate] help-separate fail: ' + e.message); }
 const now = () => Date.now();
 // ONLINE WINDOW (getpresence jaisa hi): lastSeen 45 second ke andar = Online.
@@ -242,9 +297,9 @@ function clientIp(req){const f=String((req&&req.headers&&req.headers['x-forwarde
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function body(req) { return new Promise((res, rej) => { let d = ''; req.on('data', c => { d += c; if (d.length > 128 * 1024 * 1024) req.destroy(); }); req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { res({}); } }); req.on('error', rej); }); }
 // Body cap 128 MB: 80 MB video base64 mein ~112 MB banta hai + JSON overhead — 50 MB photo (~67 MB base64) aur 80 MB video dono ke liye zaroori hai. Is se chhota cap in limits ko tod deta.
-function auth(req, b) { const t = (b && b.token) || (req && req.headers && req.headers['x-token']); if (!t) return null; const s = db.sessions[t]; if (!s) return null; return db.profiles.find(p => p.id === s.profileId) || null; }
+function auth(req, b) { const t = (b && b.token) || (req && req.headers && req.headers['x-token']); if (!t) return null; const s = db.sessions[t]; if (!s) return null; return profileById(s.profileId); }
 function pubProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, ...rest } = p; return { ...rest, isOwner: isOwnerAccount(p) ? 1 : 0 }; } // isOwner: inbox peer objects also carry it (chat header, v2)
-function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cnicFront, cnicBack, ...rest } = p; return rest; } // apni profile: CNIC number sirf khud ko dikhta hai, kisi aur ko nahi
+function pubOwnProfile(p) { if (!p) return null; const { passwordHash, salt, cnicFront, cnicBack, ...rest } = p; return { ...rest, isOwner: isOwnerAccount(p) ? 1 : 0, isOwnerSystem: isOwnerAccount(p) ? 1 : 0 }; } // apni profile: CNIC number sirf khud ko dikhta hai, kisi aur ko nahi
 // Worker list/profile seen by others: NEVER show email or contact number — only location.
 function pubListProfile(p) { if (!p) return null; const { passwordHash, salt, cnicNumber, cnicFront, cnicBack, email, mobile, ...rest } = p; return { ...rest, isOwner: isOwnerAccount(p) ? 1 : 0 }; } // isOwner: chat header shows 'Rozgar Pakistan Owner' (v2, 4 Dec 2026)
 // Work post as seen by the client: counts only, never the raw likes/comments arrays.
@@ -823,7 +878,7 @@ const routes = {
     // ka exact filter (w.city===tradeCity) purani stored value par na gire.
     return { ok: true, profiles: list.map(p => { const o = (me && me.id === p.id) ? pubProfile(p) : pubListProfile(p); o.province = normProvince(o.province); o.city = normCity(o.city); return o; }) };
   },
-  'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = db.profiles.find(x => x.id === q.id); if (!p || p.deletedAt) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
+  'GET /api/getprofile': (b, q) => { const me = auth(null, b); const p = profileById(q.id); if (!p || p.deletedAt) return { ok: true, profile: null }; return { ok: true, profile: (me && me.id === p.id) ? pubOwnProfile(p) : pubListProfile(p) }; },
   'POST /api/updateprofile': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     // NO EDIT WHILE PENDING: verification pending hai to koi edit-save nahi — na detail, na email, na photo. Owner ke Approve/Reject ke baad hi edit khulta hai (tab verifyPending=0 ho jata hai).
@@ -942,7 +997,8 @@ const routes = {
   'POST /api/sendinboxmessage': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
     if (b.toId === me.id) return { ok: false, error: 'Apne aap ko message nahi bhej sakte.' };
-    const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
+    const to = profileById(b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
+    if ((isOwnerAccount(me) || isOwnerAccount(to)) && !b.help && !b.owner) return { ok: false, error: 'Owner se sirf Help Center ya Owner panel chat se rabta ho sakta hai.' };
     // Owner se chat: blocked/suspended banda Owner ko message kar sakta hai (Help Centre/chat), aur Owner blocked/suspended bande ko jawaab de sakta hai. Baaki sab ke liye block/suspend band hai.
     const _ownerChat = isOwnerAccount(me) || isOwnerAccount(to);
     const _s1 = blockSuspended(me);
@@ -1043,7 +1099,7 @@ const routes = {
     // ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): push HAMESHA — chahe recipient abhi doosre mode mein ho (6 Dec rule khatam: pehle push sirf same-mode par tha). Notification upar aayega; tap par APK us mode mein switch karke chat khole ga (role payload mein jata hai). HELP message par purana gate rehta hai — Help Centre mein mode switch nahi hota.
     // HELP CENTRE (9 Dec 2026, user order): Owner ke help JAWAAB par KOI push nahi (na FCM, na web push) — user ko Help Center ka notification nahi aana chahiye, wo Help Center khud kholega aur jawaab wahan dekhega. Push ka 'delivered' mark bhi nahi — help thread mein ticks dikhte hi nahi. User ki help SHIKAYAT (user -> Owner) par push pehle jaisa rehta hai (Owner ko pata chale shikayat aayi).
     if (!m.help) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toMode || m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
-    else if (!isOwnerAccount(me) && m.toMode === curMode(to)) sendPushToProfile(to.id, { title: 'Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'chat-' + me.id, url: '/', type: 'message', peerId: me.id, peerName: me.fullName || '', fcmBody: fcmBodyForMessage(me, m), role: m.toMode || m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
+    else if (!isOwnerAccount(me)) sendPushToProfile(to.id, { title: '🎧 Help Centre — Rozgar Pakistan', body: pushBodyForMessage(me, m), tag: 'help-' + me.id, url: '/?app=owner&ownerv=2', type: 'help', peerId: me.id, peerName: me.fullName || '', fcmBody: pushBodyForMessage(me, m), role: m.toMode || m.toRole, msgId: m.id }).then(r => { if (r && r.delivered && m.status === 'sent' && isOnlineProfile(to)) { m.status = 'delivered'; saveDb(); } }).catch(() => {});
     return { ok: true, message: m };
   },
   /* Reactions: ek user ek message par ek hi reaction — dobara wohi emoji = remove, doosra = replace. */
@@ -1097,7 +1153,7 @@ const routes = {
   },
   'POST /api/typing': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' };
-    const to = db.profiles.find(p => p.id === b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
+    const to = profileById(b.toId); if (!to) return { ok: false, error: 'Woh banda nahi mila.' };
     if (!db.typing) db.typing = {};
     const key = me.id + '>' + to.id;
     if (b.state === 'idle') delete db.typing[key];
@@ -1154,11 +1210,11 @@ const routes = {
     const un = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) === _myMode && !m.help && !(isOwnerAccount(me) && _ownerPeers.has(m.fromId))); // HELP ALAG BOX (12 Dec 2026): help messages KISI ke Inbox badge/banner/latest mein nahi — user ko sirf Profile Help Center badge (helpUnread), Owner ko sirf panel Help Centre box; OWNER CHAT: panel-chat peers ki messages sirf panel Chats list mein
     const byPeer = {}; un.forEach(m => { const _k = m.fromId + ':' + msgRoleFor(m, me.id); byPeer[_k] = (byPeer[_k] || 0) + 1; });
     const latest = un.length ? un[un.length - 1] : null;
-    const lp = latest ? db.profiles.find(p => p.id === latest.fromId) : null;
+    const lp = latest ? profileById(latest.fromId) : null;
     // Doosre mode ka sab se naya unread — SIRF banner ke liye (total/badge/inbox mein nahi).
     const unOther = db.messages.filter(m => m.toId === me.id && !m.read && msgRoleFor(m, me.id) !== _myMode && !m.help && !(isOwnerAccount(me) && _ownerPeers.has(m.fromId))); // HELP CENTRE (9 Dec 2026, user order): help message kabhi doosre-mode banner nahi banata — banner mein Owner ka naam + preview kabhi nahi aata; user Help Center khud kholega.
     const latestOther = unOther.length ? unOther[unOther.length - 1] : null;
-    const lop = latestOther ? db.profiles.find(p => p.id === latestOther.fromId) : null;
+    const lop = latestOther ? profileById(latestOther.fromId) : null;
     // HELP CENTRE UNREAD (9 Dec 2026, user order): Profile Help Center row par dot/count
     // ke liye — mere saare unread help messages (DONO roles, server-side gintee, kabhi
     // fake nahi). Help message mujhe sirf Owner bhej sakta hai (flag sirf tab lagta hai
@@ -1181,14 +1237,15 @@ const routes = {
     db.calls.forEach(c => { const other = c.callerId === me.id ? c.calleeId : (c.calleeId === me.id ? c.callerId : null); if (!other || other === me.id) return; if (_ownerPeers.has(other)) return; const r = callRoleFor(c, me.id); if (r !== _myMode) return; const k = other + ':' + r; if (!threads[k]) { const _pm = c.callerId === other ? c.fromRole : c.toRole; threads[k] = { peerId: other, role: r, peerMode: (_pm === 'worker' || _pm === 'customer') ? _pm : null, last: { kind: 'call', state: c.state, duration: c.durationMin || 0, createdAt: c.createdAt } }; } });
     /* peerMode (4 Dec 2026): is thread mein peer kis mode se bol raha hai — client inbox row /
        chat header mein tick+trade isi se tay karta hai, peer profile ke current mode se nahi. */
-    const chats = Object.values(threads).map(t => ({ peer: pubProfile(db.profiles.find(p => p.id === t.peerId)), role: t.role, last: t.last, peerMode: t.peerMode || null }));
+    const chats = Object.values(threads).map(t => ({ peer: pubProfile(profileById(t.peerId)), role: t.role, last: t.last, peerMode: t.peerMode || null }));
     chats.sort((a, c2) => ((c2.last && c2.last.createdAt) || 0) - ((a.last && a.last.createdAt) || 0));
     return { ok: true, chats };
   },
   // ---------- call signalling (60 sec ringing, Accept par hi connect) ----------
   'POST /api/startcall': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; if (!CALLS_ENABLED) return { ok: false, error: 'Calls band hain — voice message ya text message karein.' }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s };
-    const _to = db.profiles.find(p => p.id === b.toId); if (!_to) return { ok: false, error: 'Woh banda nahi mila.' };
+    const _to = profileById(b.toId); if (!_to) return { ok: false, error: 'Woh banda nahi mila.' };
+    if (isOwnerAccount(me) || isOwnerAccount(_to)) return { ok: false, error: 'Owner panel se call nahi hoti.' };
     if (_to.deletedAt) return { ok: false, error: 'Ye account delete hai.' };
     if (b.toId === me.id) return { ok: false, error: 'Apne aap ko call nahi kar sakte.' };
     // DUAL ROLE: call ki pabandi bhi CURRENT MODE par.
@@ -1207,7 +1264,7 @@ const routes = {
   'GET /api/getincomingcall': (b) => {
     const me = auth(null, b); if (!me) return { ok: false, error: 'Login karein.' }; if (!CALLS_ENABLED) return { ok: true, call: null };
     const c = db.calls.filter(x => x.calleeId === me.id && x.state === 'ringing' && now() - x.createdAt < 60000 && callRoleFor(x, me.id) === curMode(me)).pop();
-    return { ok: true, call: c ? { ...c, caller: pubProfile(db.profiles.find(p => p.id === c.callerId)) } : null };
+    return { ok: true, call: c ? { ...c, caller: pubProfile(profileById(c.callerId)) } : null };
   },
   'GET /api/pollcall': (b, q) => {
     const c = db.calls.find(x => x.id === q.callId); if (!c) return { ok: true, state: 'none' };
@@ -1253,7 +1310,7 @@ const routes = {
   'POST /api/gooffline': (b) => { const me = auth(null, b); if (!me) return { ok: false }; me.lastSeen = 0; saveDb(); return { ok: true }; },
   'GET /api/getpresence': (b, q) => {
     const ids = String(q.ids || '').split(',').filter(Boolean);
-    return { ok: true, presence: ids.map(id => { const p = db.profiles.find(x => x.id === id); return { id, online: isOnlineProfile(p) }; }) };
+    return { ok: true, presence: ids.map(id => { const p = profileById(id); return { id, online: isOnlineProfile(p) }; }) };
   },
   // ---------- friends / reviews / jobs ----------
   'POST /api/sendfriendrequest': (b) => { const me = auth(null, b); if (!me) return { ok: false }; const _s = blockSuspended(me); if (_s) return { ok: false, error: _s }; if (db.friends.find(f => (f.a === me.id && f.b === b.toId) || (f.a === b.toId && f.b === me.id))) return { ok: true, note: 'Pehle se hai.' }; db.friends.push({ id: uid(), a: me.id, b: b.toId, state: 'pending', createdAt: now() }); saveDb(); return { ok: true }; },
@@ -1396,7 +1453,7 @@ const routes = {
     saveDb(); return { ok: true };
   },
   // HELP CENTRE (4 Dec 2026): read-only, no PIN — lets the user-side app learn the Owner's profile id so a help chat (text + photo) can be sent through the existing chat stack. Exposes nothing sensitive: the Owner's name is already public in worker lists and the id is opaque.
-  'GET /api/ownerid': () => { const o=findOwner(); if(!o) return { ok:false, error:'Owner nahi mila.' }; return { ok:true, ownerId:o.id, ownerName:o.fullName||'' }; },
+  'GET /api/ownerid': () => ({ ok:true, ownerId: OWNER_SYSTEM_ID, ownerName: 'Rozgar Pakistan Owner' }),
   // ---------- owner (PIN: env OWNER_PIN, or the in-app PIN stored hashed in db.settings) ----------
   'GET /api/ownerstatus': () => ({ ok: true, pinSet: ownerPinSet() }),
   'POST /api/ownerpinlogin': (b) => {
@@ -1406,26 +1463,16 @@ const routes = {
     // 'Login karein.'. Same privilege the PIN already grants (full adminpanel) — nothing new is
     // exposed, and no new PIN is invented. Token is session-only on the client (no Remember Me).
     if (!ownerPinOk(b.pin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
-    const owner = findOwner();
-    if (!owner) return { ok: false, error: 'Owner account nahi mila.' };
-    if (owner.deletedAt) return { ok: false, error: 'Owner account delete hai.' };
-    const token = uid(); db.sessions[token] = { profileId: owner.id, createdAt: now() }; saveDb();
-    return { ok: true, token, profile: pubOwnProfile(owner) };
+    // OWNER UNBIND: PIN session system identity ka hai — kisi user account ka nahi.
+    const token = uid(); db.sessions[token] = { profileId: OWNER_SYSTEM_ID, createdAt: now() }; saveDb();
+    return { ok: true, token, profile: pubOwnProfile(ownerIdentity()) };
   },
   // OWNER BIND (4 Dec 2026): live DB mein Owner profile ki email appEmail se exact
   // match nahi karti (space/typo) — is liye Owner khud apni ID bind karta hai, ek dafa.
   // Sirf wohi kar sakta hai jo PIN janta hai AUR login hai — wahi privilege jo PIN se
   // adminpanel kholta hai, kuch naya nahi. Bind ke baad ownerid + ownerpinlogin (Owner
   // APK v2 ka PIN step) chalte hain.
-  'POST /api/bindowner': (b) => {
-    if (!ownerPinOk(b.ownerPin || b.pin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
-    const me = auth(null, b);
-    if (!me) return { ok: false, error: 'Login karein.' };
-    if (me.deletedAt) return { ok: false, error: 'Account delete hai.' };
-    if (!db.settings) db.settings = {};
-    db.settings.ownerProfileId = me.id; saveDb();
-    return { ok: true, ownerId: me.id, ownerName: me.fullName || '' };
-  },
+  'POST /api/bindowner': () => ({ ok: false, error: 'Owner ab alag system hai — koi ID Owner bind nahi hoti.' }),
   'POST /api/setownerpin': (b) => {
     if (ownerPinSet()) return { ok: false, error: 'Owner PIN pehle se set hai — panel se Change PIN use karein.' };
     const pin = String(b.pin || ''), confirm = String(b.confirmPin || '');
@@ -1457,7 +1504,7 @@ const routes = {
     });
     const bad = db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' }));
     const reports = (db.reports || []).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', byEmail: r.byEmail || (db.profiles.find(p => p.id === r.by) || {}).email || '', byMobile: r.byMobile || (db.profiles.find(p => p.id === r.by) || {}).mobile || '' }));
-    return { ok: true, pending, bad, reports, users: db.profiles.filter(p => !p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }), deleted: db.profiles.filter(p => p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return rest; }) };
+    return { ok: true, pending, bad, reports, users: db.profiles.filter(p => !p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return { ...rest, isOwner: 0 }; }), deleted: db.profiles.filter(p => p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return { ...rest, isOwner: 0 }; }) };
   },
   'GET /api/adminthread': (b, q) => { if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; const _a = String(q.a || ''), _c = String(q.b || ''); if (!_a || !_c) return { ok: false, error: 'IDs chahiye.' }; const msgs = (db.messages || []).filter(m => ((m.fromId === _a && m.toId === _c) || (m.fromId === _c && m.toId === _a))).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).map(m => ({ id: m.id, fromId: m.fromId, toId: m.toId, kind: m.kind, text: m.text || '', duration: m.duration || 0, createdAt: m.createdAt })); return { ok: true, messages: msgs }; },
   // HELP CENTRE THREADS (4 Dec 2026): Owner panel ki 🎧 list. Help thread = /api/report row

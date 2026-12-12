@@ -1006,7 +1006,13 @@ const routes = {
     // hota hai jab Owner is baat-cheet ka ek taraf ho — warna koi bhi message
     // ko Inbox se chhupa sakta tha.
     if (b.owner && (isOwnerAccount(to) || isOwnerAccount(me))) m.owner = 1;
-    db.messages.push(m); saveDb();
+    db.messages.push(m);
+    // HELP READ BADGE (12 Dec 2026, user report): Help thread mein jawaab dena =
+    // saamne wale ke help messages dekh liye — WhatsApp ki tarah unread saaf.
+    // Owner reply par bande ki help messages Owner ke liye read; user reply par
+    // Owner ke jawaab user ke liye read (Profile badge). Normal chat untouched.
+    if (m.help) { let _hr=false; db.messages.forEach(x => { if (x.help && x.fromId === to.id && x.toId === me.id && (!x.read || x.status !== 'read')) { x.read = 1; x.status = 'read'; _hr = true; } }); if (_hr) saveDb(); }
+    saveDb();
     // HELP CENTRE (4 Dec 2026): pehli HELP message par Owner ke liye report row banao —
     // pehle ye sirf client karta tha (helpFirstMsgReport), is liye offline bheji gayi pehli
     // message ki report kabhi nahi banti thi aur thread Owner panel ki Help Centre list mein
@@ -1122,7 +1128,12 @@ const routes = {
     // view mein sirf jawaab dikhta (Owner ka "H" nahi) aur NEW badge ghalat clear
     // ho jata. Thread sirf panel view (?owner=1) ya Help Centre (?help=1) mein.
     const _ownerPeers = new Set(); if (isOwnerAccount(me)) { db.messages.forEach(m => { if (m.owner && (m.fromId === me.id || m.toId === me.id)) _ownerPeers.add(m.fromId === me.id ? m.toId : m.fromId); }); }
-    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || msgRoleFor(m, me.id) === _role) && (q.help ? !!m.help : !m.help) && !(isOwnerAccount(me) && m.owner && !q.owner && !q.help) && !(isOwnerAccount(me) && _ownerPeers.has(peerId) && !q.owner && !q.help));
+    // HELP READ BADGE (12 Dec 2026, user report): help view par role gate NAHI —
+    // Help box alag hai, mode/role se farq nahi padta. Pehle chatRole (ownerRole
+    // se aaya toRole) msgRoleFor (toMode) se na mile to help messages filter se
+    // bahar reh jate thay: thread khulne par read mark nahi hota tha aur red
+    // unread badge reply ke baad bhi khada rehta tha. Normal view pehle jaisa.
+    let msgs = db.messages.filter(m => ((m.fromId === me.id && m.toId === peerId) || (m.fromId === peerId && m.toId === me.id)) && (!_role || q.help || msgRoleFor(m, me.id) === _role) && (q.help ? !!m.help : !m.help) && !(isOwnerAccount(me) && m.owner && !q.owner && !q.help) && !(isOwnerAccount(me) && _ownerPeers.has(peerId) && !q.owner && !q.help));
     let _chg = false; msgs.forEach(m => { if (m.toId === me.id && (!m.read || m.status !== 'read')) { m.read = 1; m.status = 'read'; _chg = true; } }); if (_chg) saveDb();
     const calls = q.help ? [] : db.calls.filter(c => ((c.callerId === me.id && c.calleeId === peerId) || (c.callerId === peerId && c.calleeId === me.id)) && (!_role || callRoleFor(c, me.id) === _role)).map(c => ({ id: 'call-' + c.id, fromId: c.callerId, toId: c.calleeId, kind: 'call', text: c.state === 'missed' ? 'Missed voice call' : 'Voice call', duration: c.durationMin || 0, state: c.state, createdAt: c.createdAt }));
     return { ok: true, messages: msgs.concat(calls).sort((a, c2) => a.createdAt - c2.createdAt) };

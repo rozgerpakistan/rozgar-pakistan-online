@@ -2474,9 +2474,22 @@ function ownerHelpChat(id){
   if(!id||(me&&id===me.id))return;
   ownerHelpMode=true;ownerHelpPeer=null;
   var th=(ownerHelpThreads||[]).find(function(x){return x.senderId===id});
-  if(th){ownerHelpPeer={role:th.role,mobile:th.mobile||''};if(th.ownerRole==='worker'||th.ownerRole==='customer')chatRole=th.ownerRole;}
-  else{var u=ownerUser(id);if(u)ownerHelpPeer={role:(u.role==='worker'?'worker':'customer'),mobile:u.mobile||''};}
-  lockOwner();ownerChatMode=true;peer=id;view='chat';render();
+  if(th){ownerHelpPeer={name:th.name||'',facePhoto:th.facePhoto||'',role:th.role,mobile:th.mobile||''};if(th.ownerRole==='worker'||th.ownerRole==='customer')chatRole=th.ownerRole;}
+  else{var u=ownerUser(id);if(u)ownerHelpPeer={name:u.fullName||'',facePhoto:u.facePhoto||'',role:(u.role==='worker'?'worker':'customer'),mobile:u.mobile||''};}
+  /* HELP ALAG BOX (12 Dec 2026, user order): yahan lockOwner() NAHI — PIN + panel data
+     memory mein rehta hai taaki header tap se customer profile khule aur wahan
+     Block / Suspend / ID Delete chalein. Panel se bahar jane par lock pehle jaisa. */
+  ownerChatMode=true;peer=id;view='chat';render();
+}
+let ownerUserFromHelp=false;
+function openOwnerHelpProfile(){
+  if(!peer)return;
+  if(!ownerPin||!ownerData||!ownerUser(peer)){showToast('Profile nahi khula — panel se dobara try karein.');return}
+  ownerUserFromHelp=true;ownerPeer=peer;view='owneruser';render();
+}
+function ownerUserBack(){
+  if(ownerUserFromHelp){ownerUserFromHelp=false;view='chat';render();return}
+  show('owner');
 }
 function ownerUser(id){const d=ownerData||{};return (d.users||[]).find(u=>u.id===id)||null}
 /* Report target resolver (4 Dec 2026): old reports carry NO targetId — only the
@@ -2579,7 +2592,7 @@ function renderOwnerUser(app){
   if(!u){view='owner';return renderOwner(app)}
   const isW=u.role==='worker';
   const susp=!!(u.suspendedUntil&&u.suspendedUntil>Date.now());
-  let h='<div class="card"><button class="btn small grey" onclick="show(\'owner\')">← '+t('backUsers')+'</button><h2>👑 '+t('ownerAdmin')+' — '+t('userProfile')+'</h2>';
+  let h='<div class="card"><button class="btn small grey" onclick="ownerUserBack()">← '+(ownerUserFromHelp?t('helpCenterTitle'):t('backUsers'))+'</button><h2>👑 '+t('ownerAdmin')+' — '+t('userProfile')+'</h2>';
   h+='<div style="display:flex;gap:12px;align-items:flex-start"><div>'+photoHtml(u)+'</div><div class="grow"><div style="font-size:19px">'+nameHtml(u,undefined,isW)+ownerRoleBadge(u)+'</div>';
   if(isW&&u.trade)h+='<div style="margin-top:6px">'+tradeBadge(u,'worker')+'</div>';var _vl=visLabelHtml(u,true);if(isW&&_vl)h+='<div style="margin-top:6px">'+_vl+'</div>';if(curMode(u)!==u.role)h+='<div class="small" style="margin-top:6px">Maujooda mode: '+(curMode(u)==='worker'?t('worker'):t('customer'))+'</div>';
   h+='<div class="small" style="margin-top:6px">'+esc([u.province,u.city,u.mohalla,u.mohallaStreet].filter(Boolean).join(' → '))+'</div><div class="small">'+esc(u.email||'')+' • '+esc(u.mobile||'')+'</div>'+suspHtml(u)+(u.blocked?'<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('blockedTxt')+'</div>':'')+'</div></div>';
@@ -2609,7 +2622,11 @@ function renderOwnerUser(app){
       +(u.lastLoginAt?'<div class="small"><b>'+t('lastLogin')+':</b> '+new Date(u.lastLoginAt).toLocaleString()+'</div>':'')
       +'</div>';
   }else{
-    h+='<p class="small" style="margin-top:14px;color:#666">'+t('noActionCust')+'</p>';
+    /* HELP ALAG BOX (12 Dec 2026, user order): customer profile ke andar bhi
+       Block + Suspend options — worker profile jaisay hi buttons. (Delete neeche
+       dono roles ke liye pehle se hai.) Server adminsetblocked/adminsetsuspend
+       pehle se dono roles par chalte hain. */
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn small" style="background:#f57c00" onclick="adminSuspend(\''+u.id+'\',24)">⏸ '+t('suspend24')+'</button><button class="btn small" style="background:#e65100" onclick="adminSuspend(\''+u.id+'\',168)">🕐 '+t('suspend7')+'</button>'+(susp?'<button class="btn small" onclick="adminSuspend(\''+u.id+'\',0)">'+t('unsuspend')+'</button>':'')+'<button class="btn small '+(u.blocked?'':'red')+'" onclick="adminBlock(\''+u.id+'\','+(u.blocked?0:1)+')">'+(u.blocked?t('unblock'):'⛔ '+t('blockPerm'))+'</button></div>';
   }
   /* Delete: BOTH roles, inside profile only (never on list rows). Owner's own account can never be deleted. */
   const isOwnerAcc=u.email&&u.email.toLowerCase()==='rozgerpakistan@gmail.com';
@@ -3212,7 +3229,7 @@ async function renderHelpChat(app){
   if(!helpOwnerId){await ensureOwnerId();if(!helpOwnerId){show('profile');return}}
   peer=helpOwnerId;chatRole=curMode(me);
   const idAtStart=peer;
-  const cached=(chatCache[idAtStart]&&chatCache[idAtStart].role===chatRole)?chatCache[idAtStart]:null;
+  const cached=(chatCache[idAtStart]&&chatCache[idAtStart].role===chatRole&&chatCache[idAtStart].help)?chatCache[idAtStart]:null; /* HELP ALAG BOX: cache bhi alag — normal chat ki cache help mein kabhi nahi */
   let p=(peerProfile&&peerProfile.id===idAtStart)?peerProfile:(cached&&cached.profile)||null;
   if(!p){const c=(inboxChats||[]).find(x=>x.peer&&x.peer.id===idAtStart);if(c&&c.peer)p=c.peer;}
   if(!p)p={fullName:helpOwnerName||'Rozgar Pakistan Owner',id:idAtStart};
@@ -3236,7 +3253,7 @@ async function renderHelpChat(app){
   if(!helpReported){helpThreadEmpty=msgs.length===0;helpReported=!helpThreadEmpty;}
   helpRegisterThread(msgs);
   chatOpenedAt=Date.now();lastChatSig=chatSig(chatMsgsWithQueued(msgs));
-  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole};saveChatSnap(idAtStart);
+  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole,help:1};saveChatSnap(idAtStart);
   const head=document.querySelector('.wa-head');
   if(head)head.outerHTML=helpChatHeadHtml(p,chatPeerOnline);
   window.scrollTo(0,0);
@@ -3339,19 +3356,29 @@ function chatHeadHtml(p,online,modeOv){
   /* HELP CENTRE (Owner side, 4 Dec 2026): header mein bhejne wale ka naam + role + mobile —
      status line: 'Worker • 0310xxxxxxx' — NO Online, no green dot (4 Dec 2026 (2)).
      SIRF Help Centre chat mein (ownerHelpMode); normal chat mein naam/status bilkul pehle jaisa. */
+  /* HELP ALAG BOX (12 Dec 2026, user order): Owner-side Help header par CUSTOMER ka
+     naam + profile photo (jahan user-side par 'Help Center ✓' hota hai), neeche chhoti
+     'Help Center • Customer/Worker' line. Header tap = customer profile (Block/
+     Suspend/Delete). Call icon NAHI. Customer ke naam ke saath tick NAHI (customer
+     ko tick kabhi nahi — green tick sirf user-side Help Center ka hai). */
+  if(ownerChatMode&&ownerHelpMode){
+    var _hp=ownerHelpPeer||{};
+    var _hname=esc(_hp.name||p.fullName||'');
+    var _hrole=(_hp.role||curMode(p))==='worker'?t('worker'):t('customer');
+    return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openOwnerHelpProfile()">'+photoHtml({facePhoto:_hp.facePhoto||p.facePhoto||'',id:p.id})+'</span><div class="grow" style="cursor:pointer" onclick="openOwnerHelpProfile()"><div class="wa-name">'+_hname+'</div><div class="wa-status" id="chatPeerStatus">🎧 '+t('helpCenterTitle')+' • '+_hrole+'</div></div><button class="help-menu" aria-label="Menu">⋮</button><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
+  }
   var _hn=(_op?t('ownerChatName'):esc(p.fullName))+(_op?'':(_pw?' '+tickImg(true):''));
   /* WORKER VISIBILITY (7 Dec 2026): Private worker ki old chat mein status line '🔒 Account Private' — Online/Offline ki jagah. Customer side: peer private worker. Worker side: khud private worker ho to apni worker-thread mein wahi line, taaki use pata chale ke wo kaisa dikhta hai. Help Centre mein nahi. */
   var _privPeer=!_op&&p&&p.role==='worker'&&p.isPrivate&&!(ownerChatMode&&ownerHelpMode);
   var _mePriv=!ownerChatMode&&!ownerHelpMode&&me&&me.role==='worker'&&me.isPrivate&&chatRole==='worker';
   var _showPriv=_privPeer||_mePriv;
   var _hs=(online?t('online'):t('offline'));
-  if(ownerChatMode&&ownerHelpMode){_hn=esc(p.fullName||'');var _hr=(ownerHelpPeer&&ownerHelpPeer.role)||curMode(p);var _hm=(ownerHelpPeer&&ownerHelpPeer.mobile)||'';_hs=(_hr==='worker'?t('worker'):t('customer'))+(_hm?' • '+_hm:'');}
   if(_showPriv)_hs='🔒 Account Private';
-  var _st=(ownerChatMode&&ownerHelpMode)?_hs:(_showPriv?_hs:(online?'<span class="onlinedot"></span>':'')+_hs);
+  var _st=(_showPriv?_hs:(online?'<span class="onlinedot"></span>':'')+_hs);
   return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openWorker(peer)">'+photoHtml(p)+'</span><div class="grow" style="cursor:pointer" onclick="openWorker(peer)"><div class="wa-name">'+_hn+'</div><div class="wa-status" id=\"chatPeerStatus\">'+_st+'</div></div><button class="wa-callbtn" title="'+t('call')+'" onclick="headerCallBtn(event)">'+WA_SVG.call+'</button><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
 }
 /* SHARED Owner text-only composer (bad-review / report / headphone flows): text + Send only — NO mic, NO attach, NO camera, NO location, NO emoji. */
-function ownerTextOnlyComposer(){return '<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.keyCode===13)sendMsg()"></div><button class="micbtn" id="ownerSendBtn" title="'+t('send')+'" onclick="sendMsg()" style="background:#1d7a44;display:flex;align-items:center;justify-content:center">'+WA_SVG.send+'</button></div>'}
+function ownerTextOnlyComposer(){return '<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><input id="chatText" placeholder="'+t(ownerHelpMode?'typeHelpMsg':'typeMsg')+'" oninput="composerInput()" onkeydown="if(event.keyCode===13)sendMsg()"></div><button class="micbtn" id="ownerSendBtn" title="'+t('send')+'" onclick="sendMsg()" style="background:#1d7a44;display:flex;align-items:center;justify-content:center">'+WA_SVG.send+'</button></div>'}
 /* WORKER VISIBILITY (7 Dec 2026): Private worker ki purani chat — customer ke liye LOCKED. Composer ki jagah lock notice; naya message/voice nahi ja sakta. Worker khud (apni taraf) likh sakta hai; Owner (panel chat) ko lock nahi. Public hote hi composer wapas. */
 function isChatLockedForMe(p){
   if(ownerChatMode||ownerHelpMode)return false;
@@ -3363,8 +3390,9 @@ function lockedComposerHtml(){
 }
 function chatComposerHtml(){return '<div class="composer wa-composer" id="composer"><div class="wa-inputbar"><button class="wa-icbtn" title="Emoji" onclick="toggleEmoji()">'+WA_SVG.emoji+'</button><input id="chatText" placeholder="'+t('typeMsg')+'" oninput="composerInput()" onkeydown="if(event.key===\'Enter\')sendMsg()"><button class="wa-icbtn" title="'+t('attach')+'" onclick="openAttach()">'+WA_SVG.clip+'</button><button class="wa-icbtn" title="'+t('camera')+'" onclick="openChatAttach()">'+WA_SVG.camera+'</button><button class="wa-icbtn" title="'+t('location')+'" onclick="openLocationSheet()">'+WA_SVG.pin+'</button></div><button class="micbtn" id="micBtn" title="'+t('voiceMsg')+'" onpointerdown="micPress(event)" onpointermove="micMove(event)" onpointerup="micRelease(event)" onpointercancel="micRelease(event)" onclick="micClick(event)" oncontextmenu="return false">'+WA_SVG.mic+'</button></div>';}
 function chatHtmlFull(p,msgs,online,modeOv){
-  return '<div class="card wa-chatcard">'+chatHeadHtml(p,online,modeOv)
-  +'<div id="chatBox" class="wa-chatbox">'+chatHtml(msgs)+'</div>'
+  var _hc=(ownerChatMode&&ownerHelpMode)?' helpchat':'';
+  return '<div class="card wa-chatcard'+_hc+'">'+chatHeadHtml(p,online,modeOv)
+  +'<div id="chatBox" class="wa-chatbox'+_hc+'">'+chatHtml(msgs)+'</div>'
   +(ownerChatMode?ownerTextOnlyComposer():(isChatLockedForMe(p)?lockedComposerHtml():chatComposerHtml()))
   +'<div class="recbar" id="recBar" style="display:none"><div class="rectop"><span class="rtime" id="recTime">0:00</span><div class="recwave" id="recWave"></div><span class="reclock" id="recLock" title="'+t('slideLock')+'"></span></div><div class="recbottom"><button class="rectrash" title="Cancel" onclick="cancelVoiceRec()">'+WA_SVG.trash+'</button><button class="recpause" id="recPauseBtn" title="Pause" onclick="pauseVoiceRec()"><span class="rp-in">'+WA_SVG.pauseBtn+'<span>Pause</span></span></button><button class="recsend" title="'+t('send')+'" onclick="stopVoiceSend()">'+WA_SVG.send+'</button></div><div class="reccancel" id="recCancelHint">‹ Slide to cancel</div></div>'
   +'<div class="emojipop" id="emojiPop" style="display:none"></div>'
@@ -3381,7 +3409,7 @@ async function renderChat(app){
   if(!chatRole){var _cc=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peer});if(_cc)chatRole=chatRoleOf(_cc);else chatRole=curMode(me);}
   if(me&&chatRole!==curMode(me)&&!(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')){view='inbox';peer=null;peerProfile=null;chatRole='';return renderInbox(app);}
   const idAtStart=peer;
-  const cached=(chatCache[idAtStart]&&chatCache[idAtStart].role===chatRole)?chatCache[idAtStart]:null;
+  const cached=(chatCache[idAtStart]&&chatCache[idAtStart].role===chatRole&&!!chatCache[idAtStart].help===!!ownerHelpMode)?chatCache[idAtStart]:null; /* HELP ALAG BOX: instant paint par bhi doosre box ki chat flash nahi */
   let p=(peerProfile&&peerProfile.id===idAtStart)?peerProfile:(cached&&cached.profile)||null;
   if(!p){const c=(inboxChats||[]).find(x=>x.peer&&x.peer.id===idAtStart);if(c&&c.peer)p=c.peer;}
   if(!p)p={fullName:'',id:idAtStart};
@@ -3411,7 +3439,7 @@ async function renderChat(app){
   chatPeerOnline=effChatOnline(p,!!(_r[1]&&_r[1].presence&&_r[1].presence[0]&&_r[1].presence[0].online));
   const msgs=(_r[2]&&_r[2].messages)||[];
   chatOpenedAt=Date.now();lastChatSig=chatSig(chatMsgsWithQueued(msgs));
-  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole};saveChatSnap(idAtStart);
+  chatCache[idAtStart]={profile:p,msgs:msgs,online:chatPeerOnline,role:chatRole,help:ownerHelpMode?1:0};saveChatSnap(idAtStart);
   /* 3) PATCH — sirf header + messages; composer/recBar/camera/call overlay chhoo nahi (recording na toote). */
   const head=document.querySelector('.wa-head');
   if(head){var _pm1=peerModeFromMsgs(msgs,idAtStart)||_pm0;head.outerHTML=chatHeadHtml(p,chatPeerOnline,_pm1);}
@@ -4719,7 +4747,7 @@ function saveCachedMe(){try{if(me)localStorage.setItem('rp_me',JSON.stringify({i
 function loadCachedMe(){try{var s=localStorage.getItem('rp_me');if(!s)return null;var d=JSON.parse(s);return d&&d.id?d:null}catch(e){return null}}
 function saveInboxSnap(){try{if(me)localStorage.setItem('rp_inbox_'+me.id,JSON.stringify({chats:inboxChats,html:inboxCache,savedAt:Date.now()}))}catch(e){}}
 function loadInboxSnap(){try{if(!me)return;var s=localStorage.getItem('rp_inbox_'+me.id);if(!s)return;var d=JSON.parse(s);if(d&&d.chats){inboxChats=d.chats;sortInboxChats();if(d.html)inboxCache=d.html;/* purana saved HTML (update se pehle ka) mein naye onerror handler nahi hote — chats se taaza HTML dobara banayein taaki offline DP cache / 👤 placeholder kaam kare */try{inboxCache=inboxHtml()}catch(e){}}}catch(e){}}
-function saveChatSnap(pid){try{var c=chatCache[pid];if(!c||!me)return;localStorage.setItem('rp_chat_'+me.id+'_'+pid,JSON.stringify({profile:c.profile,msgs:(c.msgs||[]).slice(-50),online:!!c.online,role:c.role||'',savedAt:Date.now()}))}catch(e){}}
+function saveChatSnap(pid){try{var c=chatCache[pid];if(!c||!me)return;localStorage.setItem('rp_chat_'+me.id+'_'+pid+(c.help?'_help':''),JSON.stringify({profile:c.profile,msgs:(c.msgs||[]).slice(-50),online:!!c.online,role:c.role||'',savedAt:Date.now()}))}catch(e){}}
 function loadChatSnap(pid){try{if(!me)return null;var s=localStorage.getItem('rp_chat_'+me.id+'_'+pid);if(!s)return null;var d=JSON.parse(s);return d&&d.msgs?d:null}catch(e){return null}}
 function saveHomeSnap(){try{localStorage.setItem('rp_home',JSON.stringify({users:homeStatsCache.users||0,workers:homeStatsCache.workers||0,savedAt:Date.now()}))}catch(e){}}
 function loadHomeSnap(){try{var s=localStorage.getItem('rp_home');if(!s)return;var d=JSON.parse(s);if(d){homeStatsCache={users:d.users||0,workers:d.workers||0};homeStatsReady=true}}catch(e){}}
@@ -4727,7 +4755,7 @@ function outboxKey(){return me?('rp_outbox_'+me.id):'rp_outbox'}
 function loadOutbox(){try{var a=JSON.parse(localStorage.getItem(outboxKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function saveOutbox(q){try{localStorage.setItem(outboxKey(),JSON.stringify(q))}catch(e){}}
 function queuedForPeer(pid){if(!me)return[];return loadOutbox().filter(function(x){return x.peerId===pid})}
-function chatMsgsWithQueued(serverMsgs){if(!me)return serverMsgs||[];var q=queuedForPeer(peer);if(!q.length)return serverMsgs||[];var all=(serverMsgs||[]).slice();q.forEach(function(x){all.push({id:x.qid,fromId:me.id,toId:x.peerId,kind:x.kind||'text',text:x.text,createdAt:x.createdAt,status:'queued'})});all.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});return all}
+function chatMsgsWithQueued(serverMsgs){if(!me)return serverMsgs||[];var _helpCtx=(view==='helpchat'||(ownerChatMode&&ownerHelpMode));var q=queuedForPeer(peer).filter(function(x){return _helpCtx?!!x.help:!x.help}); /* HELP ALAG BOX: queued bubble bhi sirf apne box mein */if(!q.length)return serverMsgs||[];var all=(serverMsgs||[]).slice();q.forEach(function(x){all.push({id:x.qid,fromId:me.id,toId:x.peerId,kind:x.kind||'text',text:x.text,createdAt:x.createdAt,status:'queued'})});all.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});return all}
 function noteQueuedInInbox(item){touchInboxChat(item.peerId,{kind:'text',text:item.text,createdAt:item.createdAt})}
 function queueOfflineMsg(txt,help,skipInbox){
   var qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);

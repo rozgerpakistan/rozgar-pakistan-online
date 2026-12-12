@@ -2416,10 +2416,10 @@ function renderOwner(app){
   +ownerBoxesHtml(d,newBadN,newRepN)
   +'<h3>💬 '+t('ownerChats')+' (<span id="ownerChatCount">'+(ownerChatThreads==null?'…':ownerChatThreads.length)+'</span>)</h3>'
   +'<div id="ownerChatList">'+(ownerChatThreads?ownerChatListHtml():'<p class="small">'+t('helpLoading')+'</p>')+'</div>'
-  +'<h3>👷 '+t('workersList')+' ('+(d.users||[]).filter(u=>u.role==='worker').length+')</h3>'
-  +((d.users||[]).filter(u=>u.role==='worker').map(function(u){return ownerUserRow(u,'worker')}).join('')||'<p class="small">—</p>')
-  +'<h3>🙋 '+t('customersList')+' ('+(d.users||[]).filter(u=>curMode(u)==='customer'||u.role==='worker').length+')</h3>'
-  +((d.users||[]).filter(u=>curMode(u)==='customer'||u.role==='worker').map(function(u){return ownerUserRow(u,'customer')}).join('')||'<p class="small">—</p>')
+  +'<h3>👷 '+t('workersList')+' ('+(d.users||[]).filter(u=>u.role==='worker'&&!u.inHelp).length+')</h3>'
+  +((d.users||[]).filter(u=>u.role==='worker'&&!u.inHelp).map(function(u){return ownerUserRow(u,'worker')}).join('')||'<p class="small">—</p>')
+  +'<h3>🙋 '+t('customersList')+' ('+(d.users||[]).filter(u=>(curMode(u)==='customer'||u.role==='worker')&&!u.inHelp).length+')</h3>'
+  +((d.users||[]).filter(u=>(curMode(u)==='customer'||u.role==='worker')&&!u.inHelp).map(function(u){return ownerUserRow(u,'customer')}).join('')||'<p class="small">—</p>')
   +'<h3>🗑 '+t('deletedAccounts')+' ('+(d.deleted||[]).length+')</h3>'
   +((d.deleted||[]).length?(d.deleted||[]).map(u=>{const daysLeft=Math.max(0,30-Math.floor((Date.now()-(u.deletedAt||Date.now()))/86400000));return '<div class="listitem"><div class="row">'+photoHtml(u)+'<div class="grow"><div>'+nameHtml(u)+ownerRoleBadge(u)+'</div><div class="small">'+(u.role==='worker'&&u.trade?esc(tradeLabel(u.trade))+' • ':'')+esc([u.province,u.city].filter(Boolean).join(', '))+'</div><div class="small">'+t('deletedOn')+': '+new Date(u.deletedAt).toLocaleDateString()+' • ⏳ '+daysLeft+' '+t('daysLeft')+'</div></div><div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button class="btn small red" onclick="openPermDeletePopup(\''+u.id+'\')">🗑 '+t('delOk')+'</button><button class="btn small" onclick="ownerRestoreUser(\''+u.id+'\')">'+t('restore')+'</button></div></div></div>'}).join(''):'<p class="small">—</p>')
   +'</div>';

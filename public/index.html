@@ -1240,7 +1240,7 @@ function applyTheme(){theme=(window.matchMedia&&matchMedia('(prefers-color-schem
   document.getElementById('hdrSub').textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   document.querySelectorAll('.navt').forEach(el=>{el.textContent=t(el.dataset.k)})}
 function show(v){if(view==='chat'&&v==='owner'&&ownerChatMode&&!ownerHelpMode)ownerChatLoadedAt=0;if(isOwnerView(view)&&!isOwnerView(v))lockOwner();if(v!=='owner'&&v!=='owneruser'&&v!=='ownercheck')ownerBoxView=null;if(v!=='verify'&&v!=='verifyedit')verifyRoleOverride='';if(v!=='chat'&&v!=='worker'&&v!=='workerreviews')navClear();view=v;if(v!=='owneruser')ownerPeer=null;if(v!=='ownercheck')ownerCheckId=null;if(view!=='chat'){ownerChatMode=false;ownerHelpMode=false;ownerHelpPeer=null;clearTypingState();clearInterval(typingPollIv);clearInterval(chatPresenceIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(vRec||nativeRec)cancelVoiceRec();if(typeof clearSelection==='function')clearSelection()}render()}
-function saveView(){try{if(!me)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit','bioedit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,cr:(sv==='chat'?chatRole:''),ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
+function saveView(){try{if(!me||IS_OWNER_V2)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','owner','owneruser','ownercheck','edit','bioedit'];if(ok.indexOf(view)<0)return;var sv=view,sp=peer||null;if(sv==='chat'&&sp===me.id){sv='home';sp=null}localStorage.setItem('rp_view',JSON.stringify({v:sv,peer:sp,cr:(sv==='chat'?chatRole:''),ou:ownerPeer||null,oc:ownerCheckId||null,trade:tradeSel||null,prov:tradeProv||'',city:tradeCity||'',moh:tradeMohalla||''}))}catch(e){}}
 function restoreView(){try{var s=localStorage.getItem('rp_view');if(!s)return;var d=JSON.parse(s);if(!d||!d.v)return;var ok=['home','trade','inbox','chat','profile','verify','verifyedit','worker','workerreviews','reportworker','owner','owneruser','ownercheck','edit','bioedit'];if(ok.indexOf(d.v)<0)return;view=d.v;peer=d.peer||null;ownerPeer=d.ou||null;ownerCheckId=d.oc||null;if(view==='chat'&&(d.cr==='worker'||d.cr==='customer'))chatRole=d.cr;if(view==='chat'&&(!peer||(me&&peer===me.id))){view='home';peer=null;peerProfile=null;chatRole=''}if(d.trade){tradeSel=d.trade;tradeProv=d.prov||'';tradeCity=d.city||'';tradeMohalla=d.moh||''}}catch(e){}}
 /* ============ chat-back history + cold-start (2 Dec 2026) ============
    BUG: chat kholna sirf JS view badalta tha — history mein koi entry nahi
@@ -1265,9 +1265,25 @@ var navDepth=0,navUnwind=0,navSeq=0;
 function navPush(st){navSeq++;try{var s=history.state;if(s&&s.rp===st.rp&&s.peer===st.peer)return;st.d=navDepth+1;history.pushState(st,'');navDepth=st.d}catch(e){}}
 function navClear(){if(!navDepth)return;navUnwind=navDepth;navDepth=0;setTimeout(function(){navUnwind=0},800);try{history.back()}catch(e){navUnwind=0}}
 function navBackOr(fallback,stillHere){if(navDepth>0){var _sq=navSeq;try{history.back()}catch(e){fallback()}setTimeout(function(){try{if(navSeq===_sq&&stillHere())fallback()}catch(e){}},600)}else fallback()}
+/* OWNER PANEL BACK (12 Dec 2026, user shikayat): panel ke screens (box list,
+   Help/panel thread, customer profile) ki history entry banti hai; phone ka
+   Back popstate se panel ke andar hi ek step wapas jata hai — thread se
+   Help Centre list, list se panel home (boxes). Normal chat/Inbox/Home
+   Owner app mein Back se kabhi nahi khulta. Screen ka Back button bhi
+   history.back() chalata hai, dono raste ek hi hain. */
+function ownerLeaveThread(){ownerChatMode=false;ownerHelpMode=false;ownerHelpPeer=null;ownerUserFromHelp=false;try{clearTypingState()}catch(e){}clearInterval(typingPollIv);clearInterval(chatPresenceIv);peer=null;peerProfile=null;clearInterval(pollTimer);if(typeof clearSelection==='function')clearSelection()}
+function ownerNavApply(st){
+  navSeq++;
+  if(st&&st.rp==='ownerthread'&&st.peer){navDepth=st.d||1;ownerUserFromHelp=false;ownerChatMode=true;ownerHelpMode=!!st.help;peer=st.peer;var _th=((st.help?ownerHelpThreads:ownerChatThreads)||[]).find(function(x){return x.senderId===st.peer});if(_th){ownerHelpPeer={name:_th.name||'',facePhoto:_th.facePhoto||'',role:_th.role,mobile:_th.mobile||''};if(_th.ownerRole==='worker'||_th.ownerRole==='customer')chatRole=_th.ownerRole}else{var _u=ownerUser(st.peer);ownerHelpPeer=_u?{name:_u.fullName||'',facePhoto:_u.facePhoto||'',role:(_u.role==='worker'?'worker':'customer'),mobile:_u.mobile||''}:null}view='chat';render();return}
+  if(st&&st.rp==='ownerprofile'&&st.peer){navDepth=st.d||1;var _fh=!!st.fromHelp;ownerLeaveThread();ownerPeer=st.peer;ownerUserFromHelp=_fh;if(_fh)peer=st.peer;view='owneruser';render();return}
+  if(st&&st.rp==='ownercheck'&&st.peer){navDepth=st.d||1;ownerLeaveThread();ownerCheckId=st.peer;view='ownercheck';render();return}
+  if(st&&st.rp==='ownerbox'&&st.box){ownerLeaveThread();navDepth=st.d||1;view='owner';ownerBoxView=st.box;ownerHelpOpen=(st.box==='help');render();if(st.box==='help')loadOwnerHelpThreads(true);return}
+  ownerLeaveThread();navDepth=0;view='owner';ownerBoxView=null;ownerHelpOpen=false;render();
+}
 window.addEventListener('popstate',function(e){
   if(navUnwind>0){callHistPushed=false;navUnwind--;if(navUnwind>0){try{history.back()}catch(x){}}return}
   var st=null;try{st=e.state||null}catch(x){}
+  if(IS_OWNER_V2){ownerNavApply(st);return}
   /* CALL SCREEN (10 Dec 2026): full call overlay khula ho to system Back call minimise kare — na navigate kare, na call khatam kare. History entry pehle hi pop ho chuki hai; neeche wali state (chat) barkarar rehti hai. */
   if(callState&&!callMinimised){minimiseCall();callHistPushed=false;navDepth=(st&&st.d)||0;navSeq++;return}
   if(st&&st.rp==='chat'&&st.peer){navSeq++;navDepth=st.d||1;view='chat';peer=st.peer;if(st.role==='worker'||st.role==='customer')chatRole=st.role;if(!peerProfile||peerProfile.id!==st.peer)peerProfile=tradeSeedById[st.peer]||null;render();return}
@@ -1297,7 +1313,9 @@ function verifyFieldErr(r){if(!r||r.ok)return false;if(r.field==='cnicNumber'){f
 
 /* ================= render ================= */
 async function render(){
-  const _mn=document.querySelector('main');if(_mn)_mn.classList.remove('chatmain');
+   /* OWNER UNBIND: Owner app mein SIRF panel interface — normal Home/Inbox/Profile kabhi nahi. Panel chat/help thread (ownerChatMode) allowed hai. */
+   if(IS_OWNER_V2&&view!=='owner'&&view!=='owneruser'&&view!=='ownercheck'&&!(view==='chat'&&ownerChatMode)){view='owner'}
+   const _mn=document.querySelector('main');if(_mn)_mn.classList.remove('chatmain');
   document.body.classList.toggle('chatlocked',view==='chat'||view==='helpchat');
   document.documentElement.style.overflow=(view==='chat'||view==='helpchat')?'hidden':'';
   document.body.classList.toggle('inboxlocked',view==='inbox');
@@ -1323,7 +1341,7 @@ async function render(){
   if(view==='worker')return renderWorker(app);
   if(view==='reportworker')return renderReportWorker(app);
   if(view==='workerreviews')return renderWorkerReviews(app);
-  if(view==='owner'){if(IS_APK&&!IS_OWNER){view='profile';return renderProfile(app)}return renderOwner(app)}
+  if(view==='owner'){if(!IS_OWNER){view=me?'profile':'home';return me?renderProfile(app):renderHome(app)} /* OWNER UNBIND: panel sirf Owner app mein. */return renderOwner(app)}
   if(view==='owneruser')return renderOwnerUser(app);
   if(view==='ownercheck')return renderOwnerCheck(app);
   if(view==='edit')return renderEdit(app);
@@ -1831,7 +1849,7 @@ function selfDeleteLinkHTML(){
   /* OPTION 2 (user pick, 2 Dec 2026): chhota laal text link, Log Out ke BILKUL neeche — koi button box nahi.
      ADDITIVE ONLY: card, Subscription box, Log Out — sab kuch jaisa hai waisa hi rehta hai; sirf ye link judta hai.
      Owner (rozgerpakistan@gmail.com) ko kabhi nahi dikhta. */
-  if(!me||(me.email||'').toLowerCase()==='rozgerpakistan@gmail.com')return '';
+  if(!me||isOwnerMe())return '';
   return '<div style="text-align:center;margin-top:14px"><a href="javascript:void(0)" onclick="selfDeleteAccount()" style="color:#d92d20;font-size:13px;text-decoration:none">'+t('deleteMyAccount')+'</a><div style="color:#888;font-size:11px;margin-top:3px">30 din ke andar restore ho sakta hai</div></div>';
 }
 function renderVerifiedCard(app){
@@ -2139,7 +2157,7 @@ async function renderProfile(app){
   +(curMode(me)==='worker'?'<div class="mu-card mu-prof-row" onclick="openMyReviews()"><span class="mu-prof-rowic">⭐</span><b style="flex:1;text-align:left">'+t('myReviews')+'</b><span class="mu-prof-chev">›</span></div>':'')
   /* Help Centre — 🎧 headphone option (4 Dec 2026): tap -> separate Owner chat; ungated, both roles + both modes */
   +'<div class="mu-card mu-prof-row" onclick="openHelpChat()"><span class="mu-prof-rowic">'+muIc('headphones')+'</span><b style="flex:1;text-align:left">'+t('helpCenterShort')+'</b>'+(unreadHelpTotal>0?'<span class="mu-help-badge" id="helpBadge">'+unreadHelpTotal+'</span>':'<span class="mu-help-badge" id="helpBadge" style="display:none"></span>')+'<span class="mu-prof-chev">›</span></div>'
-  +((IS_APK&&!IS_OWNER)?'':'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>')
+  +(IS_OWNER?'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>':'') /* OWNER UNBIND: Owner option sirf Owner app mein — normal app mein kisi ko nahi, Ibrahim ko bhi nahi. */
   /* Log Out — ab sirf Profile par (3 Dec 2026); Verification se hata diya gaya */
   +'<div class="mu-prof-bottom"><button class="mu-logout" onclick="confirmLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'+t('logout')+'</button>'
   +'<p class="statline" id="profStats">'+statsLine(st)+'</p></div></div>';
@@ -2278,12 +2296,12 @@ function toggleOwnerPinEye(id,btn){const el=document.getElementById(id);if(!el)r
 function ownerPinField(id,placeholder,autocomplete){return '<div class="owd-pinrow"><span class="owd-lock">'+muIc('lock')+'</span><input id="'+id+'" type="password" inputmode="numeric" placeholder="'+placeholder+'"'+(autocomplete?' autocomplete="'+autocomplete+'"':'')+'><button type="button" class="owd-eye" onclick="toggleOwnerPinEye(\''+id+'\',this)">'+ownerEyeSvg(true)+'</button></div>'}
 function ownerLoginBtnHtml(){return '<span style="display:flex">'+muIc('login')+'</span>'+t('login')}
 async function ownerPinSession(pin){ /* v2: PIN -> Owner account session. Chat needs a login token (/api/sendinboxmessage refuses without one), so a correct PIN mints a normal session token for the Owner account — same PIN, same privilege the PIN already grants (full adminpanel), nothing new. Session only (no Remember Me): app close = logged out, PIN again. */
-  try{const s=await withTimeout(api('/api/ownerpinlogin',{pin}),20000);if(!s||!s.ok||!s.token)return {ok:false,error:(s&&s.error)||t('ownerPinLoginFail')};storeToken(s.token,false);me=s.profile;saveCachedMe();verifyRole=me.role||'customer';startLoops();return {ok:true}}catch(e){return {ok:false,error:t('ownerPinLoginFail')}}}
+  try{const s=await withTimeout(api('/api/ownerpinlogin',{pin}),20000);if(!s||!s.ok||!s.token)return {ok:false,error:(s&&s.error)||t('ownerPinLoginFail')};storeToken(s.token,false);me=s.profile;verifyRole=me.role||'customer';startLoops();return {ok:true} /* OWNER UNBIND: me = system identity; saveCachedMe NAHI — normal app ka cache kharab na ho. */}catch(e){return {ok:false,error:t('ownerPinLoginFail')}}}
 /* OWNER BIND (4 Dec 2026): agar server ko Owner account nahi mil raha (email match
    nahi hoti), to Owner panel mein ek dafa 'Is account ko Owner banao' button dikhta
    hai — tap karte hi ye account Owner bind ho jata hai, phir ownerid + Owner APK v2
    ka PIN step chal jata hai. Panel PIN ke baghair ye button kabhi nahi dikhta. */
-async function checkOwnerBind(){const el=document.getElementById('ownerBindBox');if(!el)return;try{const r=await api('/api/ownerid');/* (4 Dec 2026) Button sirf tab chhupao jab ownerid WAHI account ho jo login hai — agar ownerid kisi AUR account ko Owner bata raha hai (jaise Fawad ki email collision), to button dikhao taaki asal Owner apni ID bind kar sake. */if(r&&r.ok&&r.ownerId&&me&&r.ownerId===me.id){el.innerHTML='';return}el.innerHTML='<div style="margin:10px 0;padding:10px;border:1px solid #f5c6c2;border-radius:10px;background:#fff1f0"><b>⚠️ '+esc(t('bindOwnerNeed'))+'</b><div style="margin-top:8px"><button class="btn" onclick="bindOwnerNow()">'+esc(t('bindOwnerBtn'))+'</button></div><div class="small" id="bindOwnerMsg" style="margin-top:6px"></div></div>'}catch(e){}}
+async function checkOwnerBind(){const el=document.getElementById('ownerBindBox');if(el)el.innerHTML='';return; /* OWNER UNBIND: bind khatam — koi ID Owner nahi banti. */ if(!el)return;try{const r=await api('/api/ownerid');/* (4 Dec 2026) Button sirf tab chhupao jab ownerid WAHI account ho jo login hai — agar ownerid kisi AUR account ko Owner bata raha hai (jaise Fawad ki email collision), to button dikhao taaki asal Owner apni ID bind kar sake. */if(r&&r.ok&&r.ownerId&&me&&r.ownerId===me.id){el.innerHTML='';return}el.innerHTML='<div style="margin:10px 0;padding:10px;border:1px solid #f5c6c2;border-radius:10px;background:#fff1f0"><b>⚠️ '+esc(t('bindOwnerNeed'))+'</b><div style="margin-top:8px"><button class="btn" onclick="bindOwnerNow()">'+esc(t('bindOwnerBtn'))+'</button></div><div class="small" id="bindOwnerMsg" style="margin-top:6px"></div></div>'}catch(e){}}
 async function bindOwnerNow(){const m=document.getElementById('bindOwnerMsg');if(m)m.textContent=t('sending');try{const r=await api('/api/bindowner',{ownerPin});if(r&&r.ok){const c=await api('/api/ownerid');if(c&&c.ok){const el=document.getElementById('ownerBindBox');if(el)el.innerHTML='<div style="margin:10px 0;padding:10px;border:1px solid #b7e4c7;border-radius:10px;background:#eafaf0"><b>✅ '+esc(t('bindOwnerDone'))+' — '+esc(c.ownerName||'')+'</b></div>';return}if(m)m.textContent=t('bindOwnerDone');return}if(m)m.textContent=(r&&r.error)||''}catch(e){if(m)m.textContent=t('ownerPinLoginFail')}}
 async function downloadBackup(){try{const r=await fetch('/api/adminbackup?pin='+encodeURIComponent(ownerPin));if(!r.ok){alert('Backup download nahi hua.');return}const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rozgar-pakistan-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){alert('Backup download nahi hua.')}}
 async function loadDriveBackupStatus(){const el=document.getElementById('driveBackupStatus');if(!el)return;try{const r=await api('/api/drivebackupstatus?pin='+encodeURIComponent(ownerPin));if(!r||!r.ok){el.textContent='—';return}let h='';if(!r.configured){h=esc(t('driveBackupNotSet'))}else{h=esc(t('driveBackupShareWith'))+' <b>'+esc(r.serviceAccountEmail||'')+'</b><br>'+(r.lastOkAt?esc(t('driveBackupLastOk'))+' <b>'+new Date(r.lastOkAt).toLocaleString()+'</b>'+(r.lastFileName?' ('+esc(r.lastFileName)+')':''):'<span style="color:#b26a00">'+esc(t('driveBackupNever'))+'</span>')+'<br>'+esc(t('driveBackupNext'))+' '+(r.nextRunAt?new Date(r.nextRunAt).toLocaleString():'—');if(r.lastError)h+='<br><span style="color:#d92d20;font-weight:700">'+esc(t('driveBackupError'))+esc(r.lastError)+'</span>'}el.innerHTML=h}catch(e){el.textContent='—'}}
@@ -2329,12 +2347,13 @@ let ownerBoxLayout='grid';
    Chaaron sections main panel mein inline NAHI — sirf boxes + Workers/Customers/Deleted. */
 let ownerBoxView=null;
 function ownerBoxGo(k){
+  if(IS_OWNER_V2)navPush({rp:'ownerbox',box:k});
   ownerBoxView=k;
   if(k==='help'){ownerHelpOpen=true;render();loadOwnerHelpThreads(true);return;}
   render();
   if(k==='bad')markBadReviewsSeen();
 }
-function ownerBoxBack(){ownerBoxView=null;ownerHelpOpen=false;render();}
+function ownerBoxBack(){if(IS_OWNER_V2&&navDepth>0){try{history.back();return}catch(e){}}ownerBoxView=null;ownerHelpOpen=false;render();}
 async function markBadReviewsSeen(){try{const r=await api('/api/markbadreviewsseen',{ownerPin});if(r&&r.ok){(ownerData.bad||[]).forEach(function(x){if(x.stars<=2)x.seenByOwner=1});render()}}catch(e){}}
 function ownerBoxesHtml(d,newBadN,newRepN){
   var pendN=(d.pending||[]).length, badN=(d.bad||[]).length, repN=(d.reports||[]).length;
@@ -2390,7 +2409,7 @@ function renderOwner(app){
   const badSorted=(d.bad||[]).slice().sort((a,b)=>((b.seenByOwner===0?1:0)-(a.seenByOwner===0?1:0))||((b.createdAt||0)-(a.createdAt||0)));
   const badRows=badSorted.map(r=>'<div class="listitem" onclick="openOwnerUser(\''+r.by+'\')" style="cursor:pointer'+(r.seenByOwner===0?';background:#fff1f0;border:1px solid #f5c6c2':'')+'"><div><span style="float:right;font-size:22px;color:#999;line-height:1">›</span>'+(r.seenByOwner===0?'<span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 NEW</span> ':'')+'⭐ '+r.stars+' — '+esc(r.text||'')+'</div><div class="small">'+t('reviewBy')+': <b>'+esc(r.byName||ownerName(r.by)||'—')+'</b>'+(ownerUser(r.by)?ownerRoleBadge(ownerUser(r.by)):'')+' • '+t('reviewAgainst')+': <b>'+esc(r.workerName||ownerName(r.workerId)||'—')+'</b>'+(ownerUser(r.workerId)?ownerRoleBadge(ownerUser(r.workerId)):'')+' • '+timeStr(r.createdAt)+'</div>'+(ownerUser(r.workerId)?'<span onclick="event.stopPropagation()">'+devHtml(ownerUser(r.workerId))+'</span>':'')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" onclick="event.stopPropagation()"><button class="btn small red" onclick="adminDeleteReview(\''+r.id+'\')">'+t('delReview')+'</button><button class="btn small red" onclick="adminBlock(\''+r.workerId+'\',1)">'+t('block')+'</button></div>'+'<span onclick="event.stopPropagation()">'+suspBtns(r.workerId,!!(ownerUser(r.workerId)&&ownerUser(r.workerId).suspendedUntil>Date.now()))+'</span></div>').join('');
   if(ownerBoxView)return renderOwnerBoxView(app,d,newBadN,newRepN,repSorted,badSorted,badRows);
-  app.innerHTML='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2>'+'<div id="ownerBindBox"></div>'
+  app.innerHTML='<div class="card">'+ownerBackBtn()+'<h2>👑 '+t('ownerAdmin')+'</h2>'
   +'<details><summary class="small">'+t('changePin')+'</summary><label>'+t('oldPin')+'</label><input id="cOld" type="password" inputmode="numeric"><label>'+t('newPin')+'</label><input id="cNew" type="password" inputmode="numeric" autocomplete="new-password"><label>'+t('confirmNewPin')+'</label><input id="cNew2" type="password" inputmode="numeric" autocomplete="new-password"><div class="err" id="eCPin"></div><button class="btn small" id="cPinBtn" onclick="ownerChangePin()">'+t('changePin')+'</button></details>'
   +'<div style="margin:10px 0"><button class="btn small" onclick="downloadBackup()">'+t('downloadBackup')+'</button></div>'
   +'<div style="margin:10px 0;padding:10px;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7"><b>☁️ '+t('driveBackup')+'</b><div class="small" id="driveBackupStatus" style="margin-top:6px">'+t('sending')+'</div><div style="margin-top:8px"><button class="btn small" onclick="uploadDriveBackupNow()">'+t('driveBackupUploadNow')+'</button></div></div>'
@@ -2528,18 +2547,20 @@ function ownerHelpChat(id){
   /* HELP ALAG BOX (12 Dec 2026, user order): yahan lockOwner() NAHI — PIN + panel data
      memory mein rehta hai taaki header tap se customer profile khule aur wahan
      Block / Suspend / ID Delete chalein. Panel se bahar jane par lock pehle jaisa. */
-  ownerChatMode=true;peer=id;view='chat';render();
+  ownerChatMode=true;peer=id;view='chat';if(IS_OWNER_V2)navPush({rp:'ownerthread',peer:id,help:1});render();
 }
 let ownerUserFromHelp=false;
 function openOwnerHelpProfile(){
   if(!peer)return;
   if(!ownerPin||!ownerData||!ownerUser(peer)){showToast('Profile nahi khula — panel se dobara try karein.');return}
-  ownerUserFromHelp=true;ownerPeer=peer;view='owneruser';render();
+  ownerUserFromHelp=true;ownerPeer=peer;view='owneruser';if(IS_OWNER_V2)navPush({rp:'ownerprofile',peer:peer,fromHelp:1});render();
 }
 function ownerUserBack(){
+  if(IS_OWNER_V2&&navDepth>0){try{history.back();return}catch(e){}}
   if(ownerUserFromHelp){ownerUserFromHelp=false;view='chat';render();return}
   show('owner');
 }
+function ownerCheckBack(){if(IS_OWNER_V2&&navDepth>0){try{history.back();return}catch(e){}}show('owner')}
 function ownerUser(id){const d=ownerData||{};return (d.users||[]).find(u=>u.id===id)||null}
 /* Report target resolver (4 Dec 2026): old reports carry NO targetId — only the
    reported person's NAME (r.person). Resolve that name to an account id from the
@@ -2561,12 +2582,12 @@ function repTargetId(r){
   }
   return null;
 }
-function openOwnerUser(id){ownerPeer=id;view='owneruser';render()}
+function openOwnerUser(id){ownerPeer=id;ownerUserFromHelp=false;view='owneruser';if(IS_OWNER_V2)navPush({rp:'ownerprofile',peer:id,fromHelp:0});render()}
 function ownerPendingRow(p){
   const tr=tradesList().find(x=>x[0]===p.trade);
   return '<div class="listitem" style="cursor:pointer" onclick="openOwnerCheck(\''+p.id+'\')"><div class="row">'+photoHtml(p,'ring')+'<div class="grow"><div style="font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(p.fullName)+'</div><div class="small" style="margin-top:2px">👷 '+t('worker')+(p.trade?' • '+(tr?tr[2]+' ':'')+tradeLabel(p.trade):'')+'</div><div style="margin-top:5px"><span class="pendpill">⏳ '+t('verPendBadge')+'</span></div></div><span style="color:#999;font-size:24px;font-weight:700">›</span></div></div>';
 }
-function openOwnerCheck(id){ownerCheckId=id;view='ownercheck';render()}
+function openOwnerCheck(id){ownerCheckId=id;view='ownercheck';if(IS_OWNER_V2)navPush({rp:'ownercheck',peer:id});render()}
 function renderOwnerCheck(app){
   /* Full check page: big face on top (ONE face photo only), CNIC Front, CNIC Back, details,
      Reports, Approve/Reject. Photos open the full-screen viewer with zoom.
@@ -2579,7 +2600,7 @@ function renderOwnerCheck(app){
   const reps=(ownerData.reports||[]).filter(r=>r.targetId===p.id);
   const badN=(ownerData.bad||[]).filter(r=>r.workerId===p.id).length;
   const namesMatch=p.cnicName?(normName(p.fullName)===normName(p.cnicName)):null;
-  let h='<div class="card"><button class="btn small grey" onclick="show(\'owner\')">← '+t('backUsers')+'</button><h2>👑 '+t('verCheck')+'</h2>'
+  let h='<div class="card"><button class="btn small grey" onclick="ownerCheckBack()">← '+t('backUsers')+'</button><h2>👑 '+t('verCheck')+'</h2>'
   +'<div><span style="background:#fff3cd;color:#7a5b00;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:700">⏳ '+t('verPendBadge')+' — '+esc(p.fullName)+'</span></div>'
   +(face?'<img class="bigface" src="'+esc(face)+'" onclick="openPhotoViewer(\''+esc(face)+'\',\''+t('facePhoto')+'\')"><div style="text-align:center"><span class="zoomchip" onclick="openPhotoViewer(\''+esc(face)+'\',\''+t('facePhoto')+'\')">'+t('verCheckZoom')+'</span></div>':'<p class="small">—</p>')
   +'<div style="text-align:center;font-size:20px;font-weight:700;margin-top:8px">'+esc(p.fullName)+'</div>'
@@ -2678,7 +2699,7 @@ function renderOwnerUser(app){
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn small" style="background:#f57c00" onclick="adminSuspend(\''+u.id+'\',24)">⏸ '+t('suspend24')+'</button><button class="btn small" style="background:#e65100" onclick="adminSuspend(\''+u.id+'\',168)">🕐 '+t('suspend7')+'</button>'+(susp?'<button class="btn small" onclick="adminSuspend(\''+u.id+'\',0)">'+t('unsuspend')+'</button>':'')+'<button class="btn small '+(u.blocked?'':'red')+'" onclick="adminBlock(\''+u.id+'\','+(u.blocked?0:1)+')">'+(u.blocked?t('unblock'):'⛔ '+t('blockPerm'))+'</button></div>';
   }
   /* Delete: BOTH roles, inside profile only (never on list rows). Owner's own account can never be deleted. */
-  const isOwnerAcc=u.email&&u.email.toLowerCase()==='rozgerpakistan@gmail.com';
+  const isOwnerAcc=!!(u.isOwner===1||u.isOwner===true);
   if(!isOwnerAcc)h+='<div style="margin-top:18px;border-top:1px solid #eee;padding-top:14px"><button class="btn small red" onclick="ownerDeleteUser(\''+u.id+'\')">🗑 '+t('deleteUser')+'</button></div>';
   h+='</div>';
   app.innerHTML=h;
@@ -2689,7 +2710,7 @@ function gpsHtml(gps){if(!gps||gps.lat==null)return '—';return '<a href="https
 function devHtml(u){if(!u)return '';return '<div class="small">'+t('deviceGps')+': '+esc(u.deviceName||'—')+' • '+esc(u.deviceId||'—')+'<br>'+gpsHtml(u.lastGps)+(u.lastLoginAt?' • '+t('lastLogin')+': '+new Date(u.lastLoginAt).toLocaleString():'')+'</div>'}
 function suspHtml(u){if(!u||!u.suspendedUntil||u.suspendedUntil<=Date.now())return '';return '<div class="small" style="color:#d92d20;font-weight:700">⛔ '+t('suspended')+' — '+new Date(u.suspendedUntil).toLocaleString()+'</div>'}
 function suspBtns(id,suspended){return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small red" onclick="adminSuspend(\''+id+'\',24)">'+t('suspend24')+'</button><button class="btn small red" onclick="adminSuspend(\''+id+'\',168)">'+t('suspend7')+'</button>'+(suspended?'<button class="btn small" onclick="adminSuspend(\''+id+'\',0)">'+t('unsuspend')+'</button>':'')+'</div>'}
-function ownerChat(id){if(!id||(me&&id===me.id))return;lockOwner();ownerChatMode=true;ownerHelpMode=false;ownerHelpPeer=null;peer=id;view='chat';registerOwnerThread(id);render()}
+function ownerChat(id){if(!id||(me&&id===me.id))return;ownerChatMode=true;ownerHelpMode=false;var th=(ownerChatThreads||[]).find(function(x){return x.senderId===id});if(th){ownerHelpPeer={name:th.name||'',facePhoto:th.facePhoto||'',role:th.role,mobile:th.mobile||''};if(th.ownerRole==='worker'||th.ownerRole==='customer')chatRole=th.ownerRole;th.unread=0}else{var u=ownerUser(id);ownerHelpPeer=u?{name:u.fullName||'',facePhoto:u.facePhoto||'',role:(u.role==='worker'?'worker':'customer'),mobile:u.mobile||''}:null}peer=id;view='chat';if(IS_OWNER_V2)navPush({rp:'ownerthread',peer:id,help:0});registerOwnerThread(id);render()} /* OWNER UNBIND: panel chat bhi panel style mein — lockOwner nahi, PIN memory mein rehta hai jaisay Help thread mein. */
 async function adminDeleteReview(id){if(!confirm(t('confirmDelReview')))return;const r=await api('/api/admindeletereview',{ownerPin,reviewId:id});if(r.ok){if(ownerData)ownerData.bad=(ownerData.bad||[]).filter(function(x){return x.id!==id});render()}else alert(r.error||'')}
 function toggleReport(id){const el=document.getElementById('rep-'+id);if(!el)return;const _open=el.style.display==='none';el.style.display=_open?'block':'none';if(_open){repMarkSeen(id);repRefreshBadge(id);loadReportHistory(id)}}
 
@@ -3101,7 +3122,7 @@ function inboxChatAllowed(c){
   if(helpOwnerId&&c.peer.id===helpOwnerId) return false; // HELP CENTRE THREAD: kabhi Inbox list mein nahi
   if(isOwnerViewer()&&c.last&&c.last.help) return false; // HELP CENTRE (4 Dec 2026): help thread Owner ke normal Inbox mein kabhi nahi — server bhi rokta hai, ye doosri deewar hai
   if(isOwnerViewer()&&c.last&&c.last.owner) return false; // OWNER CHAT (4 Dec 2026): panel chat Owner ke normal Inbox mein kabhi nahi — server bhi rokta hai, ye doosri deewar hai
-  if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com') return true;
+  if(isOwnerMe()) return true;
   return chatRoleOf(c)===curMode(me);
 }
 function unKey(peerId,role){return peerId+':'+role}
@@ -3130,7 +3151,7 @@ function touchInboxChat(peerId,lastObj){
   }catch(e){}
 }
 /* Inbox mein sirf doosri taraf dikhe: customer ko sirf worker, worker ko sirf customer; Owner sab dekh sakta hai. Apni ID kabhi peer nahi. */
-function inboxPeerAllowed(p){if(!p||!me)return false;if(p.id===me.id)return false;if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')return true;if(curMode(me)==='customer')return p.role==='worker';if(curMode(me)==='worker')return p.role==='customer';return true}
+function inboxPeerAllowed(p){if(!p||!me)return false;if(p.id===me.id)return false;if(isOwnerMe())return true;if(curMode(me)==='customer')return p.role==='worker';if(curMode(me)==='worker')return p.role==='customer';return true}
 function inboxFiltered(){
   var q=(inboxSearch||'').toLowerCase();
   var favs=inboxFavs();
@@ -3217,7 +3238,7 @@ let chatRole='';
    server gate phir bhi send rokta hai. Owner chat exempt (server jaisa). */
 function peerModeBlocked(p){
   if(!me||!p||!p.role||ownerChatMode||ownerHelpMode)return false;
-  if(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')return false;
+  if(isOwnerMe())return false;
   if(helpOwnerId&&p.id===helpOwnerId)return false;
   if(curMode(me)==='worker'&&p.role==='worker')return true;
   return false;
@@ -3230,12 +3251,12 @@ function peerModeBlockedMsg(p){
 function openChat(id,callNow,seed,role){ownerChatMode=false;ownerHelpMode=false;ownerHelpPeer=null;if(me&&id===me.id){showToast('Apne aap ko message nahi bhej sakte.');return}if(me&&curMode(me)==='worker'&&!me.verified){alert(t('workerVerifyFirst'));view='verify';render();return}
   // ROLE GATE: purani/stale jagah se doosre role ki chat kholne ki koshish — Inbox par wapas.
   var _r=(role==='worker'||role==='customer')?role:curMode(me);
-  if(me&&!(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')&&_r!==curMode(me)){showToast('Ye chat doosre role ki hai — pehle mode switch karein.');view='inbox';render();return}
+  if(me&&!isOwnerMe()&&_r!==curMode(me)){showToast('Ye chat doosre role ki hai — pehle mode switch karein.');view='inbox';render();return}
   chatRole=_r;
   if(seed&&seed.id===id)peerProfile=seed;else if(tradeSeedById[id])peerProfile=tradeSeedById[id];
   if(peerProfile&&peerModeBlocked(peerProfile)){showToast(peerModeBlockedMsg(peerProfile));view='inbox';render();return}
   peer=id;view='chat';navPush({rp:'chat',peer:id,role:chatRole});render();if(callNow&&CALLS_ENABLED)setTimeout(()=>startCall(),400)}
-function chatBack(){if(ownerChatMode){show('owner');return}var _p=peer;navBackOr(function(){show('inbox')},function(){return view==='chat'&&peer===_p})}
+function chatBack(){if(ownerChatMode){if(IS_OWNER_V2&&navDepth>0){try{history.back();return}catch(e){}}show('owner');return}var _p=peer;navBackOr(function(){show('inbox')},function(){return view==='chat'&&peer===_p})}
 /* ================= Help Centre 🎧 chat (4 Dec 2026): separate Owner chat, user side ================= */
 /* Owner ki id + naam — GET /api/ownerid se, ek dafa cache. */
 let helpOwnerId=null, helpOwnerName='';
@@ -3395,7 +3416,7 @@ let ownerChatMode=false; /* SHARED Owner text-only chat flag — bad-review / re
    skeleton), fetch background mein parallel chalta hai, aur har await ke baad view guard hai. */
 let tradeSeedById={}; // last trade-list / worker-profile objects, for instant chat headers
 let chatCache={}; // peerId -> {profile, msgs, online}: per-peer chat cache (instant re-open)
-function isOwnerPeer(p){return !!(p&&(p.isOwner===1||p.isOwner===true||(p.email&&String(p.email).toLowerCase()==='rozgerpakistan@gmail.com')))} /* Owner chat: header shows 'Rozgar Pakistan Owner' (server sends isOwner on peer profiles; email fallback covers own-profile objects). Name/tick anywhere else unchanged. */
+function isOwnerPeer(p){return !!(p&&(p.isOwner===1||p.isOwner===true||p.isOwnerSystem===1))} /* Owner chat: header shows 'Rozgar Pakistan Owner' (server sends isOwner on peer profiles; email fallback covers own-profile objects). Name/tick anywhere else unchanged. */
 /* ONLINE + NOTIFICATION AUTO-SWITCH (7 Dec 2026): presence account ki hai, mode ki nahi — customer-mode worker bhi ONLINE dikhe jab uska device online ho. 6 Dec rule (customer-mode worker ko OFFLINE force karna) khatam. */
 function effChatOnline(p,online){return !!online;}
 function chatHeadHtml(p,online,modeOv){
@@ -3410,11 +3431,11 @@ function chatHeadHtml(p,online,modeOv){
      'Help Center • Customer/Worker' line. Header tap = customer profile (Block/
      Suspend/Delete). Call icon NAHI. Customer ke naam ke saath tick NAHI (customer
      ko tick kabhi nahi — green tick sirf user-side Help Center ka hai). */
-  if(ownerChatMode&&ownerHelpMode){
+  if(ownerChatMode){ /* OWNER UNBIND: panel Chats + Help Centre dono panel header — naam/photo, call icon kabhi nahi. */
     var _hp=ownerHelpPeer||{};
     var _hname=esc(_hp.name||p.fullName||'');
     var _hrole=(_hp.role||curMode(p))==='worker'?t('worker'):t('customer');
-    return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openOwnerHelpProfile()">'+photoHtml({facePhoto:_hp.facePhoto||p.facePhoto||'',id:p.id})+'</span><div class="grow" style="cursor:pointer" onclick="openOwnerHelpProfile()"><div class="wa-name">'+_hname+'</div><div class="wa-status" id="chatPeerStatus">🎧 '+t('helpCenterTitle')+' • '+_hrole+'</div></div><button class="help-menu" aria-label="Menu">⋮</button><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
+    return '<div class="wa-head"><button class="wa-back" aria-label="Back" onclick="chatBack()">'+WA_SVG.back+'</button><span style="cursor:pointer;display:flex" onclick="openOwnerHelpProfile()">'+photoHtml({facePhoto:_hp.facePhoto||p.facePhoto||'',id:p.id})+'</span><div class="grow" style="cursor:pointer" onclick="openOwnerHelpProfile()"><div class="wa-name">'+_hname+'</div><div class="wa-status" id="chatPeerStatus">'+(ownerHelpMode?'🎧 '+t('helpCenterTitle'):'👑 Owner Panel')+' • '+_hrole+'</div></div><button class="help-menu" aria-label="Menu">⋮</button><div class="selbar" id="selBar" style="display:'+((typeof selMid!=='undefined'&&selMid)?'flex':'none')+'"><button class="selx" aria-label="Close" onclick="clearSelection()">✕</button><span class="selcount">1 selected</span><span class="selfill"></span><button class="selbtn" onclick="openFwdSheet()"><svg viewBox="0 0 24 24" fill="#fff"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>Forward</button><button class="selbtn" onclick="deleteSelMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button></div></div>';
   }
   var _hn=(_op?t('ownerChatName'):esc(p.fullName))+(_op?'':(_pw?' '+tickImg(true):''));
   /* WORKER VISIBILITY (7 Dec 2026): Private worker ki old chat mein status line '🔒 Account Private' — Online/Offline ki jagah. Customer side: peer private worker. Worker side: khud private worker ho to apni worker-thread mein wahi line, taaki use pata chale ke wo kaisa dikhta hai. Help Centre mein nahi. */
@@ -3456,7 +3477,7 @@ async function renderChat(app){
   if(me&&peer===me.id){view='inbox';peer=null;peerProfile=null;return renderInbox(app);}
   // ROLE GATE: chat ka role nahi pata to inbox entry se lo; doosre role ki chat yahan kabhi na khule.
   if(!chatRole){var _cc=(inboxChats||[]).find(function(x){return x.peer&&x.peer.id===peer});if(_cc)chatRole=chatRoleOf(_cc);else chatRole=curMode(me);}
-  if(me&&chatRole!==curMode(me)&&!(me.email&&me.email.toLowerCase()==='rozgerpakistan@gmail.com')){view='inbox';peer=null;peerProfile=null;chatRole='';return renderInbox(app);}
+  if(me&&chatRole!==curMode(me)&&!isOwnerMe()){view='inbox';peer=null;peerProfile=null;chatRole='';return renderInbox(app);}
   const idAtStart=peer;
   const cached=(chatCache[idAtStart]&&chatCache[idAtStart].role===chatRole&&!!chatCache[idAtStart].help===!!ownerHelpMode)?chatCache[idAtStart]:null; /* HELP ALAG BOX: instant paint par bhi doosre box ki chat flash nahi */
   let p=(peerProfile&&peerProfile.id===idAtStart)?peerProfile:(cached&&cached.profile)||null;
@@ -3691,7 +3712,7 @@ function confirmDelMsg(){if(!selMid){closeDelMsgPopup();return}hideMessageLocal(
    heartbeat + server 45s window pehle se theek hai (peer app kholte hi foran touch karta
    hai), is liye header ab peer ke online aane ke chand second mein Online dikhata hai. */
 async function refreshChatPresence(){
-  if(view!=='chat'||!peer)return;
+  if(view!=='chat'||!peer||ownerChatMode)return; /* OWNER UNBIND: panel header status presence se nahi badalti */
   let r=null;try{r=await api('/api/getpresence?ids='+peer)}catch(e){return}
   if(view!=='chat'||!peer)return;
   if(!r||!r.presence||!r.presence[0])return;
@@ -3708,7 +3729,7 @@ async function refreshChatPresence(){
 let myTypingState='', myTypingSentAt=0;
 function sendTypingState(st){if(!peer||(view!=='chat'&&view!=='helpchat')||isOffline)return;const now=Date.now();if(st===myTypingState&&(st==='idle'||now-myTypingSentAt<4000))return;myTypingState=st;myTypingSentAt=now;api('/api/typing',{toId:peer,state:st}).catch(()=>{})}
 function clearTypingState(){if(myTypingState&&myTypingState!=='idle'&&peer){const p=peer;myTypingState='idle';api('/api/typing',{toId:p,state:'idle'}).catch(()=>{})}myTypingState='idle'}
-async function pollTypingState(){if((view!=='chat'&&view!=='helpchat')||!peer)return;if(view==='helpchat'||(ownerChatMode&&ownerHelpMode))return;/* Help Centre: koi status system nahi — Online/typing kuch nahi */const el=document.getElementById('chatPeerStatus');if(!el)return;/* WORKER VISIBILITY (7 Dec 2026): Private worker ki chat mein status line hamesha '🔒 Account Private' — typing/online kabhi overwrite na karein. */var _pp=peerProfile;if((_pp&&_pp.role==='worker'&&_pp.isPrivate)||(me&&me.role==='worker'&&me.isPrivate&&chatRole==='worker')){el.innerHTML='🔒 Account Private';return;}let r=null;try{r=await api('/api/typing?peerId='+peer)}catch(e){return}if(!r||!r.ok)return;if(r.state==='typing'){el.innerHTML='<span class="typingtxt">'+t('typingNow')+'</span>'}else if(r.state==='recording'){el.innerHTML='<span class="typingtxt">'+t('recordingNow')+'</span>'}else{el.innerHTML=(chatPeerOnline?'<span class="onlinedot"></span>':'')+(chatPeerOnline?t('online'):t('offline'))}}
+async function pollTypingState(){if((view!=='chat'&&view!=='helpchat')||!peer)return;if(view==='helpchat'||ownerChatMode)return;/* Panel chat/Help Centre: koi status system nahi — Online/typing kuch nahi */const el=document.getElementById('chatPeerStatus');if(!el)return;/* WORKER VISIBILITY (7 Dec 2026): Private worker ki chat mein status line hamesha '🔒 Account Private' — typing/online kabhi overwrite na karein. */var _pp=peerProfile;if((_pp&&_pp.role==='worker'&&_pp.isPrivate)||(me&&me.role==='worker'&&me.isPrivate&&chatRole==='worker')){el.innerHTML='🔒 Account Private';return;}let r=null;try{r=await api('/api/typing?peerId='+peer)}catch(e){return}if(!r||!r.ok)return;if(r.state==='typing'){el.innerHTML='<span class="typingtxt">'+t('typingNow')+'</span>'}else if(r.state==='recording'){el.innerHTML='<span class="typingtxt">'+t('recordingNow')+'</span>'}else{el.innerHTML=(chatPeerOnline?'<span class="onlinedot"></span>':'')+(chatPeerOnline?t('online'):t('offline'))}}
 function msgHtml(m){
   const mine=m.fromId===me.id;
   const st=m.status||(m.read?'read':'sent');
@@ -4080,7 +4101,7 @@ function updateHelpBadge(){
   b.style.display=unreadHelpTotal>0?'inline-flex':'none';
 }
 async function checkUnread(){
-  if(!me)return;ensureOwnerId();
+  if(!me||IS_OWNER_V2)return;ensureOwnerId(); /* OWNER UNBIND: Owner app mein normal Inbox badge/banner kabhi nahi — panel badges panel se refresh hote hain. */
   let d;try{d=await api('/api/unread')}catch(e){return}
   if(!d||!d.ok)return;
   const prev=unreadTotal;unreadTotal=d.total||0;unreadByPeer=d.byPeer||{};
@@ -4173,7 +4194,8 @@ async function renderWorker(app){
    nahi dikhta — self-review server par bhi blocked hai. Is page par Admin ka
    kuch bhi NAHI hai (na badge, na Block/Suspend/Chat) — bad-review notification
    sirf PIN-gated Owner panel ke andar rehta hai. */
-function isOwnerViewer(){return !!ownerPin||(me&&me.email&&String(me.email).toLowerCase()==='rozgerpakistan@gmail.com')}
+function isOwnerMe(){return !!(me&&(me.isOwnerSystem===1||me.isOwnerSystem===true))} /* OWNER UNBIND (12 Dec 2026): Owner system identity hai, koi user ID nahi — pehchan server ke flag se, email se kabhi nahi. */
+function isOwnerViewer(){return !!ownerPin||isOwnerMe()}
 function openWorkerReviews(){if(!peer)return;navPush({rp:'workerreviews',peer:peer,from:workerFrom,fromPeer:workerFromPeer});view='workerreviews';render()}
 function openMyReviews(){if(!me)return;peer=me.id;peerProfile=me;workerFrom='profile';workerFromPeer=null;navPush({rp:'workerreviews',peer:me.id,from:'profile',fromPeer:null});view='workerreviews';render()}
 function workerReviewsBack(){var _p=peer;navBackOr(function(){if(workerFrom==='profile'){view='profile'}else{view='worker'}render()},function(){return view==='workerreviews'&&peer===_p})}
@@ -4525,7 +4547,7 @@ function clearIceWatchdog(){if(callIceWatchdog){clearTimeout(callIceWatchdog);ca
    window.__onIncomingCall native ke liye hook hai — MainActivity ko handleNotificationIntent
    mein rp_call milne par ise call karna hoga (NATIVE CHANGE, abhi nahi hua — lock note dekhein). */
 async function checkIncomingNow(){
-  if(!CALLS_ENABLED||!me||callState)return;
+  if(!CALLS_ENABLED||!me||callState||IS_OWNER_V2)return; /* OWNER UNBIND: Owner panel mein call kabhi nahi. */
   try{const d=await api('/api/getincomingcall');
     if(d.call&&d.call.caller){callState={id:d.call.id,role:'callee',caller:d.call.caller};peer=d.call.caller.id;peerProfile=d.call.caller;
       callModeCur='incoming';callMinimised=false;callShowE2E=false;callStatusTxt=t('incomingCall');renderCallOverlay();ringStart('incoming');startIncomingPoll();}
@@ -4871,8 +4893,8 @@ window.addEventListener('resize',function(){alignVoicePills();syncTopBars()});
   if(token){
     let who=null,whoErr=null;
     try{who=await withTimeout(fetch('/api/whoami',{headers:{'x-token':token}}).then(function(r){return r.json()}),8000)}catch(e){whoErr=e}
-    if(who&&who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;syncFcmToken();saveCachedMe();startLoops();if(!_coldStart){restoreView();navSeedFromRestore()}}
-    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,mode:cm.mode||'',facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;if(!_coldStart){restoreView();navSeedFromRestore()}loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online,role:cs.role||''}}}}
+    if(who&&who.ok){me=who.profile;verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;syncFcmToken();saveCachedMe();startLoops();if(!_coldStart&&!IS_OWNER_V2){restoreView();navSeedFromRestore()}}
+    else if(whoErr){isOffline=true;var cm=loadCachedMe();if(cm){me={id:cm.id,fullName:cm.fullName,role:cm.role,mode:cm.mode||'',facePhoto:cm.photo||'',verified:cm.verified||0,trade:cm.trade||'',email:cm.email||'',mobile:cm.mobile||'',otpVerified:!!cm.otpVerified};verifyRole=me.role||'customer';otpVerifiedFlag=!!me.otpVerified;if(!_coldStart&&!IS_OWNER_V2){restoreView();navSeedFromRestore()}loadInboxSnap();if(view==='chat'&&peer){var cs=loadChatSnap(peer);if(cs)chatCache[peer]={profile:cs.profile,msgs:cs.msgs,online:!!cs.online,role:cs.role||''}}}}
     else{token='';localStorage.removeItem('rp_token');sessionStorage.removeItem('rp_token');try{localStorage.removeItem('rp_me')}catch(e){}}
   }
   updateOffBar();

@@ -2361,7 +2361,7 @@ function renderOwner(app){
   +((d.deleted||[]).length?(d.deleted||[]).map(u=>{const daysLeft=Math.max(0,30-Math.floor((Date.now()-(u.deletedAt||Date.now()))/86400000));return '<div class="listitem"><div class="row">'+photoHtml(u)+'<div class="grow"><div>'+nameHtml(u)+ownerRoleBadge(u)+'</div><div class="small">'+(u.role==='worker'&&u.trade?esc(tradeLabel(u.trade))+' • ':'')+esc([u.province,u.city].filter(Boolean).join(', '))+'</div><div class="small">'+t('deletedOn')+': '+new Date(u.deletedAt).toLocaleDateString()+' • ⏳ '+daysLeft+' '+t('daysLeft')+'</div></div><div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button class="btn small red" onclick="openPermDeletePopup(\''+u.id+'\')">🗑 '+t('delOk')+'</button><button class="btn small" onclick="ownerRestoreUser(\''+u.id+'\')">'+t('restore')+'</button></div></div></div>'}).join(''):'<p class="small">—</p>')
   +'</div>';
   loadDriveBackupStatus();
-  loadOwnerHelpThreads();
+  loadOwnerHelpThreads(true); /* HELP READ BADGE: panel par badge hamesha fresh */
   loadOwnerChatThreads();
   checkOwnerBind();
 }
@@ -2386,6 +2386,11 @@ function renderOwnerBoxView(app,d,newBadN,newRepN,repSorted,badSorted,badRows){
   }
   h+='</div>';
   app.innerHTML=h;
+  /* HELP READ BADGE (12 Dec 2026, user report): Help box screen par har dafa
+     list server se fresh lao — thread se Back aane par purana unread badge
+     khada rehta tha kyunki yahan refresh hota hi nahi tha (sirf main panel
+     render par hota tha, wo bhi 10s cache ke saath). */
+  if(ownerBoxView==='help')loadOwnerHelpThreads(true);
 }
 async function toggleOwnerBad(){ownerBadOpen=!ownerBadOpen;const l=document.getElementById('ownerBadList');const a=document.getElementById('badArrow');if(l)l.style.display=ownerBadOpen?'block':'none';if(a)a.textContent=ownerBadOpen?'▾':'▸';if(ownerBadOpen){try{const r=await api('/api/markbadreviewsseen',{ownerPin});if(r&&r.ok){(ownerData.bad||[]).forEach(x=>{if(x.stars<=2)x.seenByOwner=1});render()}}catch(e){}}}
 /* ============ Owner panel: 🎧 Help Centre list (4 Dec 2026) ============
@@ -2474,7 +2479,7 @@ function ownerHelpChat(id){
   if(!id||(me&&id===me.id))return;
   ownerHelpMode=true;ownerHelpPeer=null;
   var th=(ownerHelpThreads||[]).find(function(x){return x.senderId===id});
-  if(th){ownerHelpPeer={name:th.name||'',facePhoto:th.facePhoto||'',role:th.role,mobile:th.mobile||''};if(th.ownerRole==='worker'||th.ownerRole==='customer')chatRole=th.ownerRole;}
+  if(th){ownerHelpPeer={name:th.name||'',facePhoto:th.facePhoto||'',role:th.role,mobile:th.mobile||''};if(th.ownerRole==='worker'||th.ownerRole==='customer')chatRole=th.ownerRole;th.unread=0;/* HELP READ BADGE (12 Dec 2026): thread kholte hi red badge saaf — server listinbox?help=1 read mark karta hai, list wapas aane par refresh se confirm hota hai */}
   else{var u=ownerUser(id);if(u)ownerHelpPeer={name:u.fullName||'',facePhoto:u.facePhoto||'',role:(u.role==='worker'?'worker':'customer'),mobile:u.mobile||''};}
   /* HELP ALAG BOX (12 Dec 2026, user order): yahan lockOwner() NAHI — PIN + panel data
      memory mein rehta hai taaki header tap se customer profile khule aur wahan
@@ -3718,6 +3723,7 @@ async function sendMsg(){
     return;
   }
   _dropQ();
+  if(ownerHelpMode){var _th=(ownerHelpThreads||[]).find(function(x){return x.senderId===peer});if(_th)_th.unread=0;helpRefreshBadge();}
   if(!ownerHelpMode&&!ownerChatMode)touchInboxChat(peer,{kind:'text',text:txt,createdAt:Date.now()});
   lastChatSig='';refreshChatBox();
 }

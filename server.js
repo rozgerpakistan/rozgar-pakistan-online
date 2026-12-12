@@ -133,6 +133,12 @@ function legacyFindOwner(){ if(db.settings && db.settings.ownerProfileId){ const
 function ownerIdentity(){ return { id: OWNER_SYSTEM_ID, fullName: 'Rozgar Pakistan Owner', role: 'worker', mode: 'worker', verified: 1, isOwner: 1, isOwnerSystem: 1, email: '', mobile: '', facePhoto: '', trade: '', isPrivate: 0, blocked: 0, deletedAt: 0, lastSeen: 0 }; }
 function isOwnerAccount(p){ return !!(p && p.id === OWNER_SYSTEM_ID); }
 function profileById(id){ if(id === OWNER_SYSTEM_ID) return ownerIdentity(); return (db.profiles||[]).find(p=>p.id===id) || null; }
+// HELP CENTRE PEHCHAN (12 Dec 2026): banda Help Centre mein hai agar us ki help
+// report row ho (person:'', no target) ya us ne help-flagged message bheja ho —
+// bilkul adminhelpthreads wali pehchan. Chats duplicate filter aur Workers/
+// Customers lists se hide, dono yehi helper use karte hain taaki pehchan kabhi
+// alag na ho.
+function helpCentreIds(){ const ids = new Set(); (db.reports||[]).forEach(r=>{ if(!r.targetId && !(r.person||'').trim() && r.by && r.by !== OWNER_SYSTEM_ID) ids.add(r.by); }); (db.messages||[]).forEach(m=>{ if(m.help && m.toId === OWNER_SYSTEM_ID && m.fromId && m.fromId !== OWNER_SYSTEM_ID) ids.add(m.fromId); }); return ids; }
 // ONE-TIME MIGRATION: purani help + owner-chat messages purani Owner ID se system
 // identity par. Ibrahim ki NORMAL chats usi ke paas — sirf help/owner wali move
 // hoti hain (owner-chat peer ke saath ki poori panel thread samet, jo pehle se hi
@@ -1504,7 +1510,8 @@ const routes = {
     });
     const bad = db.reviews.filter(r => r.stars <= 2).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', workerName: r.workerName || (db.profiles.find(p => p.id === r.workerId) || {}).fullName || '' }));
     const reports = (db.reports || []).map(r => ({ ...r, byName: r.byName || (db.profiles.find(p => p.id === r.by) || {}).fullName || '', byEmail: r.byEmail || (db.profiles.find(p => p.id === r.by) || {}).email || '', byMobile: r.byMobile || (db.profiles.find(p => p.id === r.by) || {}).mobile || '' }));
-    return { ok: true, pending, bad, reports, users: db.profiles.filter(p => !p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return { ...rest, isOwner: 0 }; }), deleted: db.profiles.filter(p => p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return { ...rest, isOwner: 0 }; }) };
+    const _helpIds = helpCentreIds();
+    return { ok: true, pending, bad, reports, users: db.profiles.filter(p => !p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return { ...rest, isOwner: 0, inHelp: _helpIds.has(p.id) ? 1 : 0 }; }), deleted: db.profiles.filter(p => p.deletedAt).map(p => { const { passwordHash, salt, ...rest } = p; return { ...rest, isOwner: 0 }; }) };
   },
   'GET /api/adminthread': (b, q) => { if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' }; const _a = String(q.a || ''), _c = String(q.b || ''); if (!_a || !_c) return { ok: false, error: 'IDs chahiye.' }; const msgs = (db.messages || []).filter(m => ((m.fromId === _a && m.toId === _c) || (m.fromId === _c && m.toId === _a))).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).map(m => ({ id: m.id, fromId: m.fromId, toId: m.toId, kind: m.kind, text: m.text || '', duration: m.duration || 0, createdAt: m.createdAt })); return { ok: true, messages: msgs }; },
   // HELP CENTRE THREADS (4 Dec 2026): Owner panel ki 🎧 list. Help thread = /api/report row
@@ -1547,11 +1554,19 @@ const routes = {
   // messages par flag. PIN-gated; unread = peer se Owner ko aaye na-parhe
   // (non-help) messages (read flag — thread kholte hi listinbox?owner=1 read
   // mark karta hai). Help messages is list mein nahi — wo Help Centre ki hain.
+  // DUPLICATE FIX (12 Dec 2026, user report): jo banda Help Centre mein hai wo
+  // Chats mein dobara NAHI aata (Fawad case — help thread bhi thi aur purani
+  // panel-chat "Hi" bhi, banda dono liston mein dikha). Help pehchan bilkul
+  // adminhelpthreads wali hai: help report row (person:'', no target) ya
+  // help-flagged message. Sirf list se duplicate hatta hai — koi message ya
+  // thread delete/move nahi hota, Help Centre bilkul waisa hi rehta hai.
   'GET /api/adminownerthreads': (b, q) => {
     if (!ownerPinOk((q && q.pin) || b.ownerPin || '')) return { ok: false, error: 'Owner PIN ghalat.' };
     const owner = findOwner(); if (!owner) return { ok: false, error: 'Owner nahi mila.' };
+    // Help Centre wale bande Chats se bahar (duplicate fix — upar comment).
+    const helpIds = helpCentreIds();
     const firstAt = {};
-    (db.messages || []).forEach(m => { if (m.owner && !m.help && ((m.fromId === owner.id && m.toId) || (m.toId === owner.id && m.fromId))) { const other = m.fromId === owner.id ? m.toId : m.fromId; if (other && other !== owner.id) { if (!firstAt[other] || (m.createdAt || 0) < firstAt[other]) firstAt[other] = m.createdAt || 0; } } });
+    (db.messages || []).forEach(m => { if (m.owner && !m.help && ((m.fromId === owner.id && m.toId) || (m.toId === owner.id && m.fromId))) { const other = m.fromId === owner.id ? m.toId : m.fromId; if (other && other !== owner.id && !helpIds.has(other)) { if (!firstAt[other] || (m.createdAt || 0) < firstAt[other]) firstAt[other] = m.createdAt || 0; } } });
     const threads = Object.keys(firstAt).map(id => {
       const p = db.profiles.find(x => x.id === id);
       if (!p || p.deletedAt) return null;

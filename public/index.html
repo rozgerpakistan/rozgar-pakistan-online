@@ -2414,8 +2414,8 @@ function renderOwner(app){
   +'<div style="margin:10px 0"><button class="btn small" onclick="downloadBackup()">'+t('downloadBackup')+'</button></div>'
   +'<div style="margin:10px 0;padding:10px;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7"><b>☁️ '+t('driveBackup')+'</b><div class="small" id="driveBackupStatus" style="margin-top:6px">'+t('sending')+'</div><div style="margin-top:8px"><button class="btn small" onclick="uploadDriveBackupNow()">'+t('driveBackupUploadNow')+'</button></div></div>'
   +ownerBoxesHtml(d,newBadN,newRepN)
-  +'<h3>💬 '+t('ownerChats')+' (<span id="ownerChatCount">'+(ownerChatThreads==null?'…':ownerChatThreads.length)+'</span>)</h3>'
-  +'<div id="ownerChatList">'+(ownerChatThreads?ownerChatListHtml():'<p class="small">'+t('helpLoading')+'</p>')+'</div>'
+  /* CHATS SECTION KHATAM (13 Dec 2026, user order): panel home par 💬 Chats
+     heading/count/list nahi — boxes ke neeche seedha Workers. */
   +'<h3>👷 '+t('workersList')+' ('+(d.users||[]).filter(u=>u.role==='worker'&&!u.inHelp).length+')</h3>'
   +((d.users||[]).filter(u=>u.role==='worker'&&!u.inHelp).map(function(u){return ownerUserRow(u,'worker')}).join('')||'<p class="small">—</p>')
   +'<h3>🙋 '+t('customersList')+' ('+(d.users||[]).filter(u=>(curMode(u)==='customer'||u.role==='worker')&&!u.inHelp).length+')</h3>'
@@ -2425,7 +2425,6 @@ function renderOwner(app){
   +'</div>';
   loadDriveBackupStatus();
   loadOwnerHelpThreads(true); /* HELP READ BADGE: panel par badge hamesha fresh */
-  loadOwnerChatThreads();
   checkOwnerBind();
 }
 /* ============ Owner panel: box dedicated views (4 Dec 2026) ============

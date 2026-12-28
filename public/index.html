@@ -1326,7 +1326,7 @@ async function render(){
   document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='chat'&&b.dataset.v==='inbox')||(view==='helpchat'&&b.dataset.v==='profile')||(view==='trade'&&b.dataset.v==='home')||(view==='verifyedit'&&b.dataset.v==='verify')||(view==='bioedit'&&b.dataset.v==='profile')));
   document.getElementById('bottomnav').style.display=(me&&!IS_OWNER_V2&&view!=='chat'&&view!=='helpchat')?'flex':'none';const hdr=document.querySelector('header');if(hdr)hdr.style.display=(me||IS_OWNER_V2)?'none':'';var _hl=document.getElementById('hdrLang');if(_hl)_hl.innerHTML='<span class="mu-lp-seg'+(lang==='en'?' on':'')+'">English</span><span class="mu-lp-seg'+(lang==='ur'?' on':'')+'">اردو</span>';var _hs=document.getElementById('hdrSub');if(_hs)_hs.textContent=me?t('homeSub'):'Jobs & Careers Across Pakistan';
   const app=document.getElementById('app');
-  if(!me){if(IS_OWNER_V2){view='owner';return renderOwner(app)}app.innerHTML=authHtml();refreshAuthStats();return}
+  if(!me){if(IS_OWNER_V2){view='owner';return renderOwner(app)}app.innerHTML=authHtml();return /* PUBLIC COUNTERS KHATAM (28 Dec 2026) */}
   saveView();
   if(view==='home')return renderHome(app);
   if(view==='trade')return renderTrade(app);
@@ -1386,8 +1386,9 @@ function authHtml(){
   h+='<div class="auth-switch"><p style="text-align:center;margin:0">'+(L?t('noAcc'):t('haveAcc'))+' <span class="link" onclick="saveSignupDraft();authMode=\''+(L?'signup':'login')+'\';signupRole=\'\';signupStep=1;render()">'+(L?t('signup'):t('login'))+'</span></p></div>';
   h+='<div class="divider"></div><p class="small" style="text-align:center"><a class="link auth-priv" href="'+PRIVACY+'" target="_blank">'+muIc('shieldCheck')+t('privacy')+'</a></p>';
   h+='</div>';
-  /* AUTH COUNTERS (8 Dec 2026, v2 demo approved): Total Users / Total Workers line at the VERY BOTTOM, below the card + Privacy Policy, same white .statline as Home. Real server count only — no hardcoded number, no base offset. Empty (not '· 0') until a real count is known. */
-  h+='<p class="statline" id="authStats">'+(homeStatsReady?authStatsLine(homeStatsCache):'')+'</p>';
+  /* PUBLIC COUNTERS KHATAM (28 Dec 2026, user order): login/signup par Total
+     Users/Workers line nahi — logon ko ginti pata nahi chalni chahiye.
+     Total ab sirf Owner panel mein hai (ownerBoxesHtml). */
   return h;
 }
 async function doSignup(){
@@ -1516,7 +1517,9 @@ function homeHtml(st){
   +'<h2 class="mu-pop"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="2" fill="#0b7a3e"/><rect x="13" y="2" width="9" height="9" rx="2" fill="#12a150"/><rect x="2" y="13" width="9" height="9" rx="2" fill="#12a150"/><rect x="13" y="13" width="9" height="9" rx="2" fill="#0b7a3e"/></svg> '+t('popularServices')+'</h2>'
   +'<div class="mu-trade-grid" id="tradeGrid">'+tradesList().map(function(tr,i){return tradeCardHtml(tr,i)}).join('')+'</div>'
   +(curMode(me)==='worker'&&!me.verified?'<p class="mu-verify-note">'+t('verifySentence')+'</p>':'')
-  +'<p class="statline" id="homeStats">'+statsLine(st)+'</p></div>';
+  /* PUBLIC COUNTERS KHATAM (28 Dec 2026, user order): Home par Total Users/
+     Workers line nahi — ginti sirf Owner panel mein. */
+  +'</div>';
 }
 async function renderHome(app){
   if(view!=='home')return;
@@ -2160,7 +2163,8 @@ async function renderProfile(app){
   +(IS_OWNER?'<button class="btn" style="background:#f5c518;color:#111" onclick="view=\'owner\';render()">👑 '+t('ownerAdmin')+'</button>':'') /* OWNER UNBIND: Owner option sirf Owner app mein — normal app mein kisi ko nahi, Ibrahim ko bhi nahi. */
   /* Log Out — ab sirf Profile par (3 Dec 2026); Verification se hata diya gaya */
   +'<div class="mu-prof-bottom"><button class="mu-logout" onclick="confirmLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'+t('logout')+'</button>'
-  +'<p class="statline" id="profStats">'+statsLine(st)+'</p></div></div>';
+  /* PUBLIC COUNTERS KHATAM (28 Dec 2026, user order): Profile par bhi nahi. */
+  +'</div></div>';
   loadMyPosts();updateNotifLine();}catch(e){ app.innerHTML='<div class="card"><h3>Profile error</h3><p class="small">'+esc(String(e&&e.message||e))+'</p><p class="small">Home par wapas ja kar dobara Profile dabayein.</p></div>'; }
   };
   _paint(homeStatsCache);
@@ -2356,6 +2360,19 @@ function ownerBoxGo(k){
 function ownerBoxBack(){if(IS_OWNER_V2&&navDepth>0){try{history.back();return}catch(e){}}ownerBoxView=null;ownerHelpOpen=false;render();}
 async function markBadReviewsSeen(){try{const r=await api('/api/markbadreviewsseen',{ownerPin});if(r&&r.ok){(ownerData.bad||[]).forEach(function(x){if(x.stars<=2)x.seenByOwner=1});render()}}catch(e){}}
 function ownerBoxesHtml(d,newBadN,newRepN){
+  /* TOTAL USERS + TOTAL WORKERS SIRF PANEL MEIN (28 Dec 2026, user order +
+     usi din update): dono ginti ab sirf Owner/Admin panel mein show hongi,
+     public app se counters khatam (neeche auth/Home/Profile edits). Ginti
+     asal hai, pehle wale public counter wali hi definition (server
+     gethomestats): users = live profiles (deleted shamil nahi), workers =
+     un mein se role==='worker' wale saare (verified + not verified) —
+     wahi jo neeche Workers list ki ginti hai. Fake bilkul nahi. */
+  var totalUsersN=(d.users||[]).length;
+  var totalWorkersN=(d.users||[]).filter(function(u){return u.role==='worker'}).length;
+  var totalBox='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">'
+    +'<div id="ownerTotalUsers" style="padding:14px 10px 12px;text-align:center;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7"><div style="font-size:28px;line-height:1">👥</div><div style="font-weight:700;font-size:15px;margin-top:8px">'+t('totalUsers')+'</div><div style="font-size:26px;font-weight:800;color:#14532d;margin-top:4px">'+totalUsersN+'</div></div>'
+    +'<div id="ownerTotalWorkers" style="padding:14px 10px 12px;text-align:center;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7"><div style="font-size:28px;line-height:1">👷</div><div style="font-weight:700;font-size:15px;margin-top:8px">'+t('totalWorkers')+'</div><div style="font-size:26px;font-weight:800;color:#14532d;margin-top:4px">'+totalWorkersN+'</div></div>'
+    +'</div>';
   var pendN=(d.pending||[]).length, badN=(d.bad||[]).length, repN=(d.reports||[]).length;
   var helpN=(ownerHelpThreads==null)?null:ownerHelpThreads.length, helpNew=helpUnreadTotal();
   var newBadge=function(n){return n>0?'<span style="background:#d92d20;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700">🔴 '+n+' NEW</span>':'';};
@@ -2368,15 +2385,15 @@ function ownerBoxesHtml(d,newBadN,newRepN){
     {key:'help',icon:'🎧',title:t('helpList'),count:helpCount,badge:helpNewBadge,accent:'#1b7a43'}
   ];
   if(ownerBoxLayout==='grid'){
-    return '<div id="ownerBoxes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">'
+    return totalBox+'<div id="ownerBoxes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">'
       +B.map(function(b){return '<div onclick="ownerBoxGo(\''+b.key+'\')" style="position:relative;padding:16px 10px 12px;text-align:center;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7;cursor:pointer"><span style="position:absolute;top:8px;right:8px">'+b.badge+'</span><div style="font-size:30px;line-height:1">'+b.icon+'</div><div style="font-weight:700;font-size:15px;margin-top:8px">'+esc(b.title)+'</div><div style="font-size:26px;font-weight:800;color:#14532d;margin-top:4px">'+b.count+'</div></div>'}).join('')+'</div>';
   }
   if(ownerBoxLayout==='rows'){
-    return '<div id="ownerBoxes" style="margin:10px 0;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7;overflow:hidden">'
+    return totalBox+'<div id="ownerBoxes" style="margin:10px 0;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7;overflow:hidden">'
       +B.map(function(b,i){return '<div onclick="ownerBoxGo(\''+b.key+'\')" style="display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer'+(i<B.length-1?';border-bottom:1px solid #e5e8eb':'')+'"><span style="font-size:24px">'+b.icon+'</span><span style="flex:1;font-weight:700;font-size:16px">'+esc(b.title)+'</span>'+b.badge+'<span style="font-size:20px;font-weight:800;color:#14532d">'+b.count+'</span><span style="color:#999;font-size:22px;font-weight:700">›</span></div>'}).join('')+'</div>';
   }
   var accent=(ownerBoxLayout==='accent');
-  return '<div id="ownerBoxes">'
+  return totalBox+'<div id="ownerBoxes">'
     +B.map(function(b){return '<div onclick="ownerBoxGo(\''+b.key+'\')" style="margin:10px 0;padding:12px;border:1px solid #dfe3e8;border-radius:10px;background:#f7faf7;cursor:pointer;display:flex;align-items:center;gap:12px'+(accent?';border-left:5px solid '+b.accent:'')+'"><span style="font-size:28px;line-height:1">'+b.icon+'</span><span style="flex:1;min-width:0"><b style="font-size:17px">'+esc(b.title)+'</b>'+(b.badge?' <span>'+b.badge+'</span>':'')+'</span><span style="font-size:24px;font-weight:800;color:#14532d">'+b.count+'</span><span style="color:#999;font-size:24px;font-weight:700">›</span></div>'}).join('')+'</div>';
 }
 function renderOwner(app){
